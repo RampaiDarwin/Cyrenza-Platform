@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Search } from 'lucide-react';
+import { MagnifyingGlass as Search } from '@phosphor-icons/react';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '../overlay/dotted-dialog';
 
 // Simple cn utility function for className merging

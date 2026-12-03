@@ -33,20 +33,6 @@ export {
 // WORKSPACES
 // =============================================================================
 
-export {
-  workspaceKeys,
-  useWorkspaces,
-  useWorkspace,
-  useWorkspaceMembers,
-  useCreateWorkspace,
-  useUpdateWorkspace,
-  useArchiveWorkspace,
-  useRestoreWorkspace,
-  useTransferWorkspaceOwnership,
-  useAddWorkspaceMember,
-  useUpdateWorkspaceMember,
-  useRemoveWorkspaceMember,
-} from './useWorkspaces';
 
 // =============================================================================
 // CHAT CONVERSATIONS

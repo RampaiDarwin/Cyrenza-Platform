@@ -18,105 +18,19 @@ import type { ApiSchema } from './contract';
 // TYPES
 // =============================================================================
 
-/** Valid industry verticals */
-export type Industry =
-  | 'business'
-  | 'commercial_real_estate'
-  | 'consulting'
-  | 'finance'
-  | 'insurance'
-  | 'legal'
-  | 'marketing'
-  | 'residential_real_estate';
-
-/** Organization roles */
 export type OrgRole = 'owner' | 'admin' | 'member';
-
-// --- Invitations ---
-
 export type InvitationCreateRequest = ApiSchema<'FirmInvitationCreate'>;
 export type InvitationCreateResponse = ApiSchema<'FirmInvitationCreateResponse'>;
 export type BulkInviteRequest = ApiSchema<'FirmBulkInvitationCreate'>;
 export type BulkInviteResponse = ApiSchema<'FirmBulkInvitationResponse'>;
 export type Invitation = ApiSchema<'FirmInvitationResponse'>;
-
-// --- Users ---
-
 export type OrgUser = ApiSchema<'FirmUserResponse'>;
-
-// --- Billing ---
-
-export interface OrgBilling {
-  plan: string;
-  enabled_industries: Industry[];
-  billing_period: { start: string; end: string };
-  tokens: {
-    used: number;
-    limit: number;
-    remaining: number;
-    percent_used: number;
-  };
-  cost_usd: number;
-  by_agent: Array<{ agent_id: string; name: string; tokens: number; runs: number }>;
-  by_user: Array<{ user_id: string; email: string; tokens: number; runs: number }>;
-  warning?: string;
-}
-
-// --- Settings ---
-
-export interface OrgBranding {
-  company_name?: string;
-  primary_color?: string;
-  secondary_color?: string;
-  header_text?: string;
-  footer_text?: string;
-  logo_file_id?: string;
-  logo_url?: string;
-}
-
-export interface OrgSettings {
-  name: string;
-  slug: string;
-  plan: string;
-  enabled_industries: Industry[];
-  settings: {
-    disabled_agents: string[];
-    default_model_tier: string;
-    branding: OrgBranding;
-  };
-}
-
-export interface OrgSettingsUpdate {
-  name?: string;
-  disabled_agents?: string[];
-  default_model_tier?: string;
-  branding?: Partial<OrgBranding>;
-}
-
-export interface FirmProfile {
-  name: string;
-  slug: string;
-  logo_url?: string;
-  logo_file_id?: string;
-}
-
-// --- Activity ---
-
-export interface ActivityLogEntry {
-  id: string;
-  actor_id: string;
-  actor_email: string;
-  action: string;
-  resource_type: string;
-  resource_id: string;
-  details?: Record<string, unknown>;
-  created_at: string;
-  /**
-   * v4 April 2026 — GDPR purge audit rows (and other legally-binding records)
-   * are emitted with `immutable: true`. UI should display a lock icon.
-   */
-  immutable?: boolean;
-}
+export type OrgBilling = ApiSchema<'FirmBillingResponse'>;
+export type OrgBranding = ApiSchema<'FirmBranding'>;
+export type OrgSettings = ApiSchema<'FirmSettingsResponse'>;
+export type OrgSettingsUpdate = ApiSchema<'FirmSettingsUpdate'>;
+export type FirmProfile = ApiSchema<'FirmProfileResponse'>;
+export type ActivityLogEntry = ApiSchema<'FirmActivityResponse'>;
 
 // =============================================================================
 // API

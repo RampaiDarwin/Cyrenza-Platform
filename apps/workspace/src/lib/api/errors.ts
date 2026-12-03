@@ -246,8 +246,8 @@ export class ApiError extends Error {
  * Authentication Error (401, 403)
  */
 export class AuthError extends ApiError {
-  constructor(message: string, code: string = 'E3000') {
-    super(message, code, 401);
+  constructor(message: string, code: string = 'E3000', status: 401 | 403 = 401) {
+    super(message, code, status);
     this.name = 'AuthError';
   }
 }

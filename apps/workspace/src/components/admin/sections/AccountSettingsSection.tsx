@@ -1,15 +1,9 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef } from 'react';
-import { Loader2, AlertTriangle, Download } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import {
-  Select,
-  SelectTrigger,
-  SelectValue,
-  SelectContent,
-  SelectItem,
-} from '@/components/ui/forms/select';
+import { useState, useEffect, useCallback } from 'react';
+import { CircleNotch as Loader2, Warning as AlertTriangle, DownloadSimple as Download } from '@phosphor-icons/react';
+import { Input } from '@/components/ui/primitives/input';
+import { Button } from '@/components/ui/primitives/button';
 import { usersApi } from '@/lib/api';
 import type { UserProfileResponse } from '@/lib/api';
 import { useAuthStore, useUIStore } from '@/stores';
@@ -21,32 +15,12 @@ import {
 } from '@/hooks/useGDPR';
 import { notify } from '@/lib/notify';
 import { ConfirmDeleteModal } from '@/components/ui/overlay/confirm-delete-modal';
+import { EditMenuDialog } from '@/components/ui/overlay/edit-menu-dialog';
+import { EditListButton, SettingsFieldRow, WorkspaceListCard, WorkspaceListRow } from '@/components/ui/primitives/workspace-list';
 
 // =============================================================================
 // CONSTANTS
 // =============================================================================
-
-const COMMON_TIMEZONES = [
-  'UTC',
-  'America/New_York',
-  'America/Chicago',
-  'America/Denver',
-  'America/Los_Angeles',
-  'America/Anchorage',
-  'Pacific/Honolulu',
-  'Europe/London',
-  'Europe/Paris',
-  'Europe/Berlin',
-  'Asia/Tokyo',
-  'Asia/Shanghai',
-  'Asia/Kolkata',
-  'Asia/Dubai',
-  'Australia/Sydney',
-  'Pacific/Auckland',
-  'Africa/Johannesburg',
-  'America/Sao_Paulo',
-  'America/Toronto',
-];
 
 type ThemeOption = 'light' | 'dark' | 'system';
 
@@ -59,23 +33,22 @@ export default function AccountSettingsSection() {
   const [profile, setProfile] = useState<UserProfileResponse | null>(null);
   const [localFirstName, setLocalFirstName] = useState('');
   const [localLastName, setLocalLastName] = useState('');
-  const [localUsername, setLocalUsername] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [editor, setEditor] = useState<'profile' | 'appearance' | 'privacy' | null>(null);
+  const [draftTheme, setDraftTheme] = useState<ThemeOption>('system');
+  const [editError, setEditError] = useState('');
 
   // Preferences state — theme is owned by the UI store (which applies the
   // light/dark class to <html>); we just read + write it here.
   const theme = useUIStore((s) => s.theme);
   const setUITheme = useUIStore((s) => s.setTheme);
-  const showThinking = useUIStore((s) => s.showThinking);
-  const setShowThinking = useUIStore((s) => s.setShowThinking);
   // Once the user has manually changed theme this session, don't let a stale
   // backend response override their choice.
-  const themeUserChangedRef = useRef(false);
-  const [timezone, setTimezone] = useState('UTC');
 
   // GDPR — Privacy & Data (v4 April 2026)
-  const { data: deletionStatus } = useDeletionStatus();
+  const deletionQuery = useDeletionStatus();
+  const { data: deletionStatus } = deletionQuery;
   const requestDeletion = useRequestDeletion();
   const cancelDeletion = useCancelDeletion();
   const exportData = useExportData();
@@ -95,10 +68,7 @@ export default function AccountSettingsSection() {
   const handleRequestDeletion = useCallback(async () => {
     try {
       const res = await requestDeletion.mutateAsync();
-      const purge = res.purge_date
-        ? new Date(res.purge_date).toLocaleDateString()
-        : 'in 30 days';
-      notify.success(`Account scheduled for deletion on ${purge}.`);
+      notify.success(res.message || 'Your account deletion request has been recorded.');
       setShowGdprDeleteConfirm(false);
     } catch (err) {
       notify.error(
@@ -122,8 +92,7 @@ export default function AccountSettingsSection() {
   const hasProfileChanges =
     profile !== null &&
     (localFirstName !== (profile.profile?.first_name ?? '') ||
-      localLastName !== (profile.profile?.last_name ?? '') ||
-      localUsername !== (profile.username ?? ''));
+      localLastName !== (profile.profile?.last_name ?? ''));
 
   // ---------------------------------------------------------------------------
   // Helpers
@@ -133,92 +102,58 @@ export default function AccountSettingsSection() {
   // Data fetching
   // ---------------------------------------------------------------------------
 
-  // Hydrate immediately from auth store cache, then refresh from API
-  const cachedUser = useAuthStore((s) => s.user);
-
-  const applyProfile = useCallback((data: UserProfileResponse) => {
-    setProfile(data);
-    setLocalFirstName(typeof data.profile.first_name === 'string' ? data.profile.first_name : '');
-    setLocalLastName(typeof data.profile.last_name === 'string' ? data.profile.last_name : '');
-    setLocalUsername(data.username ?? '');
-    setTimezone((data.profile as Record<string, unknown>)?.timezone as string ?? 'UTC');
-    // Sync UI store from backend preference once per mount, but never override
-    // a user's in-session selection (avoids a stale getMe() response from
-    // clobbering a click that just happened).
-    if (!themeUserChangedRef.current) {
-      const savedTheme = (data.preferences?.theme as ThemeOption) ?? 'system';
-      const current = useUIStore.getState().theme;
-      if (savedTheme !== current) {
-        useUIStore.getState().setTheme(savedTheme);
-      }
-    }
-  }, []);
-
+  const userId = useAuthStore((state) => state.user?.user_id);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  const [savingPreference, setSavingPreference] = useState(false);
   useEffect(() => {
-    // Instant hydration from auth store — no loading spinner
-    if (cachedUser) {
-      const synthetic: UserProfileResponse = {
-        user_id: cachedUser.user_id,
-        tenant_id: cachedUser.tenant_id,
-        email: cachedUser.email,
-        username: cachedUser.name,
-        status: 'active',
-        role: cachedUser.roles?.includes('super_admin')
-          ? 'super_admin'
-          : cachedUser.roles?.includes('admin')
-            ? 'admin'
-            : 'user',
-        profile: {
-          first_name: cachedUser.name?.split(' ')[0],
-          last_name: cachedUser.name?.split(' ').slice(1).join(' '),
-        },
-        preferences: (cachedUser.preferences as unknown as Record<string, unknown>) ?? {},
-        email_verified: true,
-        created_at: cachedUser.created_at,
-        updated_at: cachedUser.created_at,
-      };
-      applyProfile(synthetic);
-      setIsLoading(false);
-    }
-
-    // Then try API for fresh data (non-blocking)
-    usersApi.getMe()
-      .then((data) => {
-        applyProfile(data);
-      })
-      .catch(() => {
-        // API failed — keep the cached data, no error shown
-        if (!cachedUser) {
-          console.warn('[Settings] Could not load profile from API');
-        }
-      })
-      .finally(() => {
-        setIsLoading(false);
-      });
-  }, [cachedUser, applyProfile]);
+    let cancelled = false;
+    setIsLoading(true);
+    setLoadError(null);
+    setProfile(null);
+    setEditor(null);
+    void usersApi.getMe().then((data) => {
+      if (cancelled) return;
+      setProfile(data);
+      setLocalFirstName(typeof data.profile.first_name === 'string' ? data.profile.first_name : '');
+      setLocalLastName(typeof data.profile.last_name === 'string' ? data.profile.last_name : '');
+      const savedTheme = data.preferences.theme;
+      if (savedTheme === 'light' || savedTheme === 'dark' || savedTheme === 'system') setUITheme(savedTheme);
+    }).catch((error) => {
+      if (!cancelled) setLoadError(error instanceof Error ? error.message : 'Could not load your profile.');
+    }).finally(() => { if (!cancelled) setIsLoading(false); });
+    return () => { cancelled = true; };
+  }, [userId, loadAttempt, setUITheme]);
 
   // ---------------------------------------------------------------------------
   // Profile handlers
   // ---------------------------------------------------------------------------
 
   const handleSaveProfile = useCallback(async () => {
+    setEditError('');
     setIsSaving(true);
     try {
       const updated = await usersApi.updateMe({
-        username: localUsername || undefined,
         profile: {
           first_name: localFirstName,
           last_name: localLastName,
         },
       });
       setProfile(updated);
+      const current = useAuthStore.getState().user;
+      if (current?.user_id === updated.user_id) useAuthStore.getState().setUser({
+        ...current, name: [updated.profile.first_name, updated.profile.last_name].filter(Boolean).join(' ') || current.name,
+      });
       notify.success('Profile saved');
+      setEditor(null);
     } catch (err) {
-      console.error('Failed to update profile', err);
+      const message = err instanceof Error ? err.message : 'Could not save your profile. Your changes are still here.';
+      setEditError(message);
+      notify.error(message);
     } finally {
       setIsSaving(false);
     }
-  }, [localFirstName, localLastName, localUsername]);
+  }, [localFirstName, localLastName]);
 
   // ---------------------------------------------------------------------------
   // Preferences handlers
@@ -231,64 +166,43 @@ export default function AccountSettingsSection() {
       // API call fails silently, the next session reverts to whatever
       // the server still has, and the user is left wondering why the
       // change "stuck for a while then unstuck."
-      const priorTheme = (profile?.preferences as { theme?: ThemeOption } | undefined)?.theme;
-      themeUserChangedRef.current = true;
+      const priorTheme = theme;
+      setSavingPreference(true);
       setUITheme(newTheme);
       try {
-        await usersApi.updateMe({
-          preferences: { ...(profile?.preferences ?? {}), theme: newTheme },
-        });
+        const updated = await usersApi.updateMe({ preferences: { theme: newTheme } });
+        setProfile(updated);
+        setEditor(null);
       } catch (err) {
         console.error('Failed to save theme preference', err);
         // Roll back the optimistic DOM update to the prior value (or
         // the system default if no prior preference existed).
-        if (priorTheme) {
-          setUITheme(priorTheme);
-        }
+        setUITheme(priorTheme);
+        setEditError('Could not save theme preference. Please try again.');
         notify.error(
           'Could not save theme preference. The change was reverted; '
             + 'please try again in a moment.',
         );
+      } finally {
+        setSavingPreference(false);
       }
     },
-    [profile, setUITheme]
-  );
-
-  const handleTimezoneChange = useCallback(
-    async (tz: string) => {
-      // Same rollback pattern as theme — preserve the prior value
-      // before the optimistic local update so a save failure restores
-      // it. Otherwise the dropdown shows the new value but the
-      // backend never accepted it.
-      const priorTimezone = timezone;
-      setTimezone(tz);
-      try {
-        await usersApi.updateMe({
-          profile: {
-            first_name: profile?.profile?.first_name,
-            last_name: profile?.profile?.last_name,
-            timezone: tz,
-          },
-        });
-      } catch (err) {
-        console.error('Failed to save timezone', err);
-        setTimezone(priorTimezone);
-        notify.error(
-          'Could not save timezone. The change was reverted; '
-            + 'please try again in a moment.',
-        );
-      }
-    },
-    [profile, timezone]
+    [theme, setUITheme]
   );
 
   // ---------------------------------------------------------------------------
   // Loading
   // ---------------------------------------------------------------------------
 
+  if (loadError) return (
+    <div role="alert" className="w-full min-h-[320px] border border-border/40 bg-card p-6 text-sm text-muted-foreground">
+      <p>Could not load your profile. {loadError}</p>
+      <Button type="button" size="sm" className="mt-4" onClick={() => setLoadAttempt((value) => value + 1)}>Try again</Button>
+    </div>
+  );
   if (isLoading || !profile) {
     return (
-      <div className="flex items-center justify-center py-20">
+      <div role="status" aria-label="Loading account settings" className="flex w-full min-h-[320px] items-center justify-center border border-border/40 bg-card">
         <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
       </div>
     );
@@ -298,79 +212,79 @@ export default function AccountSettingsSection() {
   // Render
   // ---------------------------------------------------------------------------
 
+  const busy = isSaving || savingPreference || exportData.isPending || cancelDeletion.isPending;
+  const openEditor = (next: 'profile' | 'appearance' | 'privacy') => {
+    setLocalFirstName(typeof profile.profile.first_name === 'string' ? profile.profile.first_name : '');
+    setLocalLastName(typeof profile.profile.last_name === 'string' ? profile.profile.last_name : '');
+    setDraftTheme(theme);
+    setEditError('');
+    setEditor(next);
+  };
+  const professionalName = [profile.profile.first_name, profile.profile.last_name].filter(Boolean).join(' ') || 'Name not set';
   return (
-    <div className="space-y-1">
-      {/* Description */}
-      <p className="text-sm font-normal tracking-[-0.025em] mb-6 text-muted-foreground">
-        Profile, preferences, and security
-      </p>
+    <div className="w-full min-h-[320px]">
+      <WorkspaceListCard label="Account settings" className="min-h-[320px]">
+        <WorkspaceListRow title="Name" detail={professionalName}
+          action={<EditListButton label="Edit profile" onClick={() => openEditor('profile')} />} />
+        <WorkspaceListRow title="Email" detail={profile.email} />
+        <WorkspaceListRow title="Theme" detail={theme === 'system' ? 'System' : theme === 'dark' ? 'Dark' : 'Light'}
+          action={<EditListButton label="Edit appearance" onClick={() => openEditor('appearance')} />} />
+        <WorkspaceListRow title="Sign-in" detail="Sign-in methods are managed through your firm’s identity setup." />
+        <WorkspaceListRow title="Privacy and data" detail={<>
+          {deletionStatus?.status === 'deletion_pending'
+            ? 'Account deletion scheduled. Required firm records may delay deletion.'
+            : 'Export your account data or review account deletion.'}
+          {deletionQuery.isError && <p role="alert" className="mt-1">Could not check your deletion request. <button type="button" className="underline" onClick={() => void deletionQuery.refetch()}>Try again</button></p>}
+          {!deletionStatus && !deletionQuery.isError && <p role="status" className="mt-1">Checking account status…</p>}
+          {profile.role === 'owner' && <p className="mt-1">Firm ownership must be transferred before this account can request deletion.</p>}
+        </>} action={<EditListButton label="Edit privacy and data" onClick={() => openEditor('privacy')} />} />
+      </WorkspaceListCard>
+
+      <EditMenuDialog open={editor !== null} onClose={() => setEditor(null)} busy={Boolean(busy)}
+        title={editor === 'profile' ? 'Edit profile' : editor === 'appearance' ? 'Edit appearance' : 'Privacy and data'}
+        description={editor === 'profile' ? 'Update the name shown in the workspace.' : editor === 'appearance' ? 'Choose how the workspace appears.' : 'Your private account data and deletion options.'}>
 
       {/* ================================================================= */}
       {/* PROFILE */}
       {/* ================================================================= */}
-      <div className="border border-border/40 bg-card p-6 space-y-4">
-        <p className="text-sm font-normal tracking-[-0.025em] text-foreground">
-          Profile
-        </p>
+      {editor === 'profile' && <section className="space-y-4">
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
-              First name
-            </label>
-            <input
+        <div className="workspace-edit-fields">
+          <SettingsFieldRow label="First name" htmlFor="settings-first-name">
+            <Input
+              id="settings-first-name"
               type="text"
               value={localFirstName}
+              aria-label="First name"
+              disabled={isSaving}
               onChange={(e) => setLocalFirstName(e.target.value)}
               placeholder="First name"
-              className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b border-border focus:border-foreground focus:outline-none focus:ring-0 font-normal tracking-[-0.025em] text-foreground placeholder:text-muted-foreground"
+              className="h-9 border-0 bg-muted shadow-none"
             />
-          </div>
-          <div>
-            <label className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
-              Last name
-            </label>
-            <input
+          </SettingsFieldRow>
+          <SettingsFieldRow label="Last name" htmlFor="settings-last-name">
+            <Input
+              id="settings-last-name"
               type="text"
               value={localLastName}
+              aria-label="Last name"
+              disabled={isSaving}
               onChange={(e) => setLocalLastName(e.target.value)}
               placeholder="Last name"
-              className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b border-border focus:border-foreground focus:outline-none focus:ring-0 font-normal tracking-[-0.025em] text-foreground placeholder:text-muted-foreground"
+              className="h-9 border-0 bg-muted shadow-none"
             />
-          </div>
+          </SettingsFieldRow>
+          <SettingsFieldRow label="Email" htmlFor="settings-email">
+            <Input id="settings-email" aria-label="Email" readOnly type="email" value={profile.email} className="h-9 border-0 bg-muted shadow-none text-muted-foreground" />
+          </SettingsFieldRow>
         </div>
 
-        <div>
-          <label className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
-            Username
-          </label>
-          <input
-            type="text"
-            value={localUsername}
-            onChange={(e) => setLocalUsername(e.target.value)}
-            placeholder="Username"
-            className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b border-border focus:border-foreground focus:outline-none focus:ring-0 font-normal tracking-[-0.025em] text-foreground placeholder:text-muted-foreground"
-          />
-        </div>
-
-        <div>
-          <label className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
-            Email
-          </label>
-          <p className="py-2 text-sm font-normal tracking-[-0.025em] text-muted-foreground border-b border-border">
-            {profile.email}
-          </p>
-        </div>
-
-        {hasProfileChanges && (
-          <div className="flex justify-end pt-2">
-            <button
+        <div className="flex justify-end gap-2 pt-2">
+            <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => setEditor(null)}>Cancel</Button>
+            <Button
               onClick={handleSaveProfile}
-              disabled={isSaving}
-              className={cn(
-                'ui-control-copy px-4 py-2    bg-foreground text-background hover:bg-foreground/90 rounded-md',
-                isSaving && 'opacity-50 cursor-not-allowed'
-              )}
+              size="sm"
+              disabled={!hasProfileChanges || isSaving || savingPreference}
             >
               {isSaving ? (
                 <span className="flex items-center gap-2">
@@ -380,156 +294,78 @@ export default function AccountSettingsSection() {
               ) : (
                 'Save Profile'
               )}
-            </button>
-          </div>
-        )}
-      </div>
+            </Button>
+        </div>
+      </section>}
 
       {/* ================================================================= */}
       {/* PREFERENCES */}
       {/* ================================================================= */}
-      <div className="border border-border/40 bg-card p-6 space-y-4">
-        <p className="text-sm font-normal tracking-[-0.025em] text-foreground">
-          Preferences
-        </p>
+      {editor === 'appearance' && <section className="space-y-4">
 
         {/* Theme toggle */}
-        <div>
-          <label className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
+        <fieldset>
+          <legend className="sr-only">
             Theme
-          </label>
-          <div className="flex items-center gap-1 mt-2 p-0.5 border border-border rounded-md w-fit">
+          </legend>
+          <SettingsFieldRow label="Theme">
+          <div className="inline-flex h-8 items-center justify-center gap-0.5 rounded-md bg-muted/70 p-0.5 text-muted-foreground">
             {(['light', 'dark', 'system'] as ThemeOption[]).map((opt) => (
               <button
+                type="button"
                 key={opt}
-                onClick={() => handleThemeChange(opt)}
-                className={cn(
-                  'ui-control-copy px-3 py-1.5    rounded transition-colors capitalize',
-                  theme === opt
-                    ? 'bg-foreground text-background'
-                    : 'text-muted-foreground hover:text-foreground'
-                )}
+                onClick={() => setDraftTheme(opt)}
+                aria-pressed={draftTheme === opt}
+                disabled={savingPreference || isSaving}
+                className={`ui-control-copy h-7 min-h-0 transform-none rounded-sm px-2 py-0 capitalize shadow-none transition-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-border focus-visible:ring-offset-0 active:transform-none ${draftTheme === opt ? 'bg-background text-foreground' : 'text-muted-foreground'}`}
               >
                 {opt}
               </button>
             ))}
           </div>
-        </div>
+          </SettingsFieldRow>
+        </fieldset>
 
-        {/* Show reasoning toggle (May 2026) — when off, the backend
-            suppresses thinking-block frames in the SSE stream. The
-            "[Agent] is thinking…" presence indicator still renders
-            between message_start and the first text delta. */}
-        <div>
-          <label className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
-            Working details
-          </label>
-          <div className="flex items-center gap-1 mt-2 p-0.5 border border-border rounded-md w-fit">
-            {(
-              [
-                { value: true, label: 'Show' },
-                { value: false, label: 'Hide' },
-              ] as const
-            ).map((opt) => (
-              <button
-                key={opt.label}
-                onClick={() => setShowThinking(opt.value)}
-                className={cn(
-                  'ui-control-copy px-3 py-1.5    rounded transition-colors',
-                  showThinking === opt.value
-                    ? 'bg-foreground text-background'
-                    : 'text-muted-foreground hover:text-foreground',
-                )}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-          <p className="mt-2 text-[10px] font-normal tracking-[-0.025em] text-muted-foreground/70 max-w-md">
-            Show or hide Cyrenza&apos;s working details while it prepares a response. Progress remains visible either way.
-          </p>
+        <div className="flex justify-end gap-2 pt-2">
+          <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => setEditor(null)}>Cancel</Button>
+          <Button type="button" size="sm" disabled={busy || draftTheme === theme} onClick={() => { setEditError(''); void handleThemeChange(draftTheme); }}>{savingPreference ? 'Saving…' : 'Save changes'}</Button>
         </div>
-
-        {/* Timezone */}
-        <div>
-          <label className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mb-1 block">
-            Timezone
-          </label>
-          <Select value={timezone} onValueChange={handleTimezoneChange}>
-            <SelectTrigger className="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {COMMON_TIMEZONES.map((tz) => (
-                <SelectItem key={tz} value={tz}>
-                  {tz.replace(/_/g, ' ')}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-      </div>
-
-      <div className="border border-border/40 bg-card p-6">
-        <p className="text-sm font-normal tracking-[-0.025em] text-foreground">
-          Sign-in security
-        </p>
-        <p className="mt-1 text-xs font-normal tracking-[-0.025em] text-muted-foreground">
-          Passwords, single sign-on and multi-factor authentication are managed
-          by your firm&apos;s identity provider.
-        </p>
-      </div>
+      </section>}
 
       {/* ================================================================= */}
       {/* PRIVACY & DATA (GDPR) */}
       {/* ================================================================= */}
-      <div className="border border-border/40 bg-card p-6 space-y-4">
-        <div>
-          <p className="text-sm font-normal tracking-[-0.025em] text-foreground">
-            Privacy and data
-          </p>
-          <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mt-1">
-            Export your data or request account deletion under GDPR.
-          </p>
-        </div>
+      {editor === 'privacy' && <section className="space-y-4">
+        <p className="text-sm leading-6 text-muted-foreground">Required firm records may be retained.</p>
 
         {/* Pending deletion banner */}
         {deletionStatus?.status === 'deletion_pending' && (
-          <div className="flex items-start gap-2 px-3 py-2 bg-amber-500/10 border border-amber-500/20">
+          <div className="flex items-start gap-2 rounded-md border border-amber-500/20 bg-amber-500/10 px-3 py-2">
             <AlertTriangle className="w-3.5 h-3.5 text-amber-600 mt-0.5 flex-shrink-0" />
             <div className="flex-1 min-w-0">
               <p className="text-xs font-normal tracking-[-0.025em] text-amber-900 dark:text-amber-200">
                 Account deletion scheduled
               </p>
               <p className="text-xs font-normal tracking-[-0.025em] text-amber-900/80 dark:text-amber-200/80 mt-0.5">
-                Your account and all data will be permanently deleted on{' '}
+                Your request is scheduled for processing{' '}
                 {deletionStatus.purge_date
-                  ? new Date(deletionStatus.purge_date).toLocaleDateString()
-                  : 'the scheduled date'}
-                . Cancel below to keep your account.
+                  ? `on ${new Date(deletionStatus.purge_date).toLocaleDateString()}`
+                  : 'after the waiting period'}
+                . Required firm records may delay deletion. You can cancel before cleanup begins.
               </p>
             </div>
           </div>
         )}
 
         {/* Export data */}
-        <div className="flex items-center justify-between gap-4">
-          <div className="flex-1 min-w-0">
-            <p className="text-xs font-normal tracking-[-0.025em] text-foreground">
-              Export your data
-            </p>
-            <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mt-0.5">
-              Download a ZIP with your profile, conversations, saved context, and Vault metadata.
-            </p>
-          </div>
-          <button
+        <WorkspaceListCard label="Privacy options">
+        <WorkspaceListRow title="Data export" detail="Download a ZIP with your profile, conversations, saved context, and Vault metadata." action={
+          <Button
             type="button"
+            size="sm"
             onClick={handleExportData}
             disabled={exportData.isPending}
-            className={cn(
-              'ui-control-copy inline-flex items-center gap-1.5 px-4 py-2    bg-foreground text-background hover:bg-foreground/90 rounded-md',
-              exportData.isPending && 'opacity-50 cursor-not-allowed',
-            )}
+            className="gap-1.5"
           >
             {exportData.isPending ? (
               <Loader2 className="w-3 h-3 animate-spin" />
@@ -537,47 +373,56 @@ export default function AccountSettingsSection() {
               <Download className="w-3 h-3" />
             )}
             Download my data
-          </button>
-        </div>
+          </Button>
+        } />
 
         {/* Account deletion (GDPR — 30 day grace period) */}
-        <div className="flex items-center justify-between gap-4 pt-3 border-t border-border">
-          <div className="flex-1 min-w-0">
-            <p className="text-xs font-normal tracking-[-0.025em] text-foreground">
-              {deletionStatus?.status === 'deletion_pending'
-                ? 'Deletion pending'
-                : 'Request account deletion'}
-            </p>
-            <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mt-0.5">
+        <WorkspaceListRow title={deletionStatus?.status === 'deletion_pending' ? 'Deletion pending' : 'Account deletion'} detail={<>
+            <p>
               {deletionStatus?.status === 'deletion_pending'
                 ? 'Cancel to stop the scheduled purge.'
-                : 'Schedule permanent deletion of your account after a 30-day grace period.'}
+                : 'Request deletion after the waiting period. Required firm records are handled separately.'}
             </p>
-          </div>
-          {deletionStatus?.status === 'deletion_pending' ? (
-            <button
+          {profile.role === 'owner' ? (
+            <p className="mt-2 text-muted-foreground">
+              Firm ownership must be transferred before this account can request deletion.
+            </p>
+          ) : deletionQuery.isError ? (
+            <p role="alert" className="mt-2 text-muted-foreground">
+              Could not check your deletion request.{' '}
+              <button type="button" className="underline" onClick={() => void deletionQuery.refetch()}>Try again</button>
+            </p>
+          ) : !deletionStatus ? (
+            <p role="status" className="mt-2 text-muted-foreground">Checking account status…</p>
+          ) : null}
+          </>} action={profile.role === 'owner' || deletionQuery.isError || !deletionStatus ? undefined : deletionStatus.status === 'deletion_pending' ? (
+            <Button
               type="button"
+              variant="outline"
+              size="sm"
               onClick={handleCancelDeletion}
               disabled={cancelDeletion.isPending}
-              className={cn(
-                'ui-control-copy inline-flex items-center gap-1.5 px-4 py-2    border border-border text-foreground hover:bg-accent rounded-md',
-                cancelDeletion.isPending && 'opacity-50 cursor-not-allowed',
-              )}
+              className="gap-1.5"
             >
               {cancelDeletion.isPending && <Loader2 className="w-3 h-3 animate-spin" />}
               Cancel deletion
-            </button>
+            </Button>
           ) : (
-            <button
+            <Button
               type="button"
-              onClick={() => setShowGdprDeleteConfirm(true)}
-              className="ui-control-copy px-4 py-2    text-red-500 hover:text-red-600 border border-red-200 dark:border-red-900/30 rounded-md"
+              variant="outline"
+              size="sm"
+              onClick={() => { setEditor(null); setShowGdprDeleteConfirm(true); }}
+              className="border-destructive/30 text-destructive hover:bg-destructive/5 hover:text-destructive"
             >
               Delete my account
-            </button>
-          )}
-        </div>
-      </div>
+            </Button>
+          )} />
+        </WorkspaceListCard>
+        <div className="flex justify-end pt-2"><Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => setEditor(null)}>Close</Button></div>
+      </section>}
+      {editError && <p role="alert" className="text-sm text-destructive">{editError}</p>}
+      </EditMenuDialog>
 
       {/* GDPR — confirm account deletion (v4 April 2026) */}
       <ConfirmDeleteModal
@@ -585,10 +430,11 @@ export default function AccountSettingsSection() {
         onClose={() => setShowGdprDeleteConfirm(false)}
         onConfirm={handleRequestDeletion}
         title="Delete your account?"
-        description="Your account will be scheduled for permanent deletion after a 30-day grace period. You can cancel from this page at any time during the grace period."
+        description="This requests account deletion after the waiting period. Required firm records may be retained or delay cleanup. You can cancel before cleanup begins."
         itemName={profile.email}
         confirmLabel="Schedule deletion"
         isLoading={requestDeletion.isPending}
+        closeOnConfirm={false}
       />
     </div>
   );

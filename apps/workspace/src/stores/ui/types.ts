@@ -98,6 +98,10 @@ export interface SelectedDocument {
   highlightText?: string;
   /** Paragraph number to scroll to (from citation ¶N) */
   scrollToParagraph?: number;
+  /** The cited location, not file metadata. Keep it when switching preview tabs. */
+  sourceLocation?: import('@/lib/source-location').SourceLocation;
+  sourceTableId?: string;
+  sourceConversationId?: string;
 }
 
 // =============================================================================
@@ -183,15 +187,6 @@ export interface UIState {
   theme: Theme;
   resolvedTheme: 'light' | 'dark';
 
-  /**
-   * v4 May 2026 — user preference for showing thinking blocks in the
-   * SSE stream. When false, sendMessage forwards `show_thinking: false`
-   * to the backend which suppresses thinking content_block frames.
-   * Persisted across sessions; default true. Mirror of the backend
-   * `auth.preferences.show_thinking_default`.
-   */
-  showThinking: boolean;
-
   // Sidebar
   sidebar: SidebarState;
 
@@ -221,7 +216,6 @@ export interface UIActions {
   setTheme: (theme: Theme) => void;
 
   // Show-thinking preference (May 2026)
-  setShowThinking: (value: boolean) => void;
 
   // Sidebar actions
   toggleSidebar: () => void;

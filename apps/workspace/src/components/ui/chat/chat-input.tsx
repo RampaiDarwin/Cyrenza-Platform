@@ -1,6 +1,8 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { CONVERSATION_SURFACE_STYLE } from "@/lib/conversation/appearance";
 import { RichTextInput } from "../primitives/rich-text-input";
 import { AttachmentProgressBar } from "./attachment-progress-bar";
 import { useComposer, type ChatMessageWithContext } from "./chat-input/use-composer";
@@ -12,6 +14,7 @@ import { SendButton } from "./chat-input/SendButton";
 export type { ChatMessageWithContext };
 
 interface AnimatedAIChatProps {
+    collectionId?: string | null;
     compact?: boolean;
     /** Simple message callback (string only) - use onMessageWithContext for full context */
     onMessage?: (message: string) => void;
@@ -28,10 +31,6 @@ interface AnimatedAIChatProps {
     isStreaming?: boolean;
     /** Called when user clicks the stop button to cancel the active stream */
     onStop?: () => void;
-    /** When true, shows a thinking indicator */
-    isThinking?: boolean;
-    /** Current thought being processed (shown as subtle hint) */
-    currentThought?: string | null;
     /** When true, model menu opens upward instead of downward */
     menuOpensUp?: boolean;
     /** Files dropped onto the parent container — merged into the attachment list */
@@ -46,9 +45,12 @@ interface AnimatedAIChatProps {
     fullWidthCompact?: boolean;
     /** Landing-page treatment with a roomier, top-aligned writing area. */
     landing?: boolean;
+    /** Context controls that belong in the same toolbar as attachments. */
+    toolbarLeading?: ReactNode;
 }
 
 export function AnimatedAIChat({
+    collectionId,
     compact = false,
     onMessage,
     onMessageWithContext,
@@ -65,8 +67,10 @@ export function AnimatedAIChat({
     roundSendButton = false,
     fullWidthCompact = false,
     landing = false,
+    toolbarLeading,
 }: AnimatedAIChatProps) {
     const c = useComposer({
+        collectionId,
         compact,
         disabled,
         isStreaming,
@@ -90,11 +94,12 @@ export function AnimatedAIChat({
         )}>
             <div className="relative">
                 <div
+                    style={CONVERSATION_SURFACE_STYLE}
                     className={cn(
-                        "relative border shadow-sm flex flex-col justify-end overscroll-none select-none",
+                        "conversation-composer relative border flex flex-col justify-end overscroll-none select-none",
                         landing
-                            ? "landing-composer min-h-[112px] rounded-xl border-border/70 bg-[hsl(var(--composer-bg))]"
-                            : "min-h-[60px] rounded-lg border-border bg-muted/90 backdrop-blur-xl",
+                            ? "landing-composer min-h-[112px] border-border/70 bg-[hsl(var(--composer-bg))]"
+                            : "min-h-[60px] border-border bg-[hsl(var(--conversation-composer-bg))] backdrop-blur-xl",
                         landing
                             ? "transition-[border-color,box-shadow] duration-150 focus-within:border-input focus-within:ring-0"
                             : "transition-[border-color,box-shadow] duration-150 focus-within:border-ring/60 focus-within:ring-1 focus-within:ring-ring/30",
@@ -122,7 +127,7 @@ export function AnimatedAIChat({
                     {/* Upload progress indicators */}
                     {c.uploadProgress.length > 0 && (
                         <div className={cn(compact ? "px-2" : "px-3", "pb-1")}>
-                            <AttachmentProgressBar attachments={c.uploadProgress} onRemove={c.removeUploadProgress} />
+                            <AttachmentProgressBar attachments={c.uploadProgress} onRemove={c.removeUploadProgress} onRetry={(id) => { void c.retryFolderUpload(id); }} />
                         </div>
                     )}
 
@@ -172,6 +177,7 @@ export function AnimatedAIChat({
                         landing ? "px-3 pb-2.5 pt-1" : compact ? "p-2" : "p-2.5",
                     )}>
                         <div className="flex items-center gap-2.5">
+                            {toolbarLeading}
                             {(!compact || showFileUpload) && (
                                 <AttachMenu
                                     attachMenuRef={c.attachMenuRef}
@@ -191,6 +197,7 @@ export function AnimatedAIChat({
                                     selectedVaultFiles={c.selectedVaultFiles}
                                     setSelectedVaultFiles={c.setSelectedVaultFiles}
                                     onFileSelect={c.handleFileSelect}
+                                    onFolderSelect={c.handleFolderSelect}
                                 />
                             )}
                             {!compact && c.value.trim() && (

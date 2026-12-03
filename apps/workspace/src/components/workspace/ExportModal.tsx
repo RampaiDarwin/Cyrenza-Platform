@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/overlay/dotted-dialog';
-import { Download, Check } from 'lucide-react';
+import { DownloadSimple as Download, Check } from '@phosphor-icons/react';
 
 interface ExportModalProps {
   isOpen: boolean;

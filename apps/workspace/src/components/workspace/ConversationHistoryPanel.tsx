@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { PanelRight } from 'lucide-react';
+import { SidebarSimple as PanelRight } from '@phosphor-icons/react';
 
 import { Tooltip } from '@/components/ui/overlay/tooltip';
 import { History } from './History';
@@ -26,11 +26,11 @@ export function ConversationHistoryPanel({
         <p className="text-sm text-foreground">Conversations</p>
         <Tooltip content="Close history" position="bottom-end">
           <button type="button" aria-label="Close history" onClick={onClose} className="ui-control-copy workspace-sidepeek-control">
-            <PanelRight className="h-4 w-4" />
+            <PanelRight mirrored className="h-4 w-4" />
           </button>
         </Tooltip>
       </div>
-      <div className="min-h-0 flex-1"><History compact /></div>
+      <div className="min-h-0 flex-1"><History /></div>
     </motion.aside>}
   </AnimatePresence>;
 }

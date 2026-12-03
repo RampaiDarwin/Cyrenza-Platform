@@ -135,50 +135,6 @@ export interface paths {
         patch: operations["approve_artifact_template_v1_admin_firm_knowledge_artifact_templates__template_id__approve_patch"];
         trace?: never;
     };
-    "/v1/admin/firm-knowledge/corpus": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Firm Knowledge Corpus
-         * @description Browse + audit the tenant's firm-knowledge corpus (M4 Phase 1).
-         *
-         *     Surfaces server-side aggregate counts by Phase-H classification
-         *     (``firm_knowledge_class``) and intake path (``provenance_source``)
-         *     plus a document-level sample page. Read-only; the admin's window into
-         *     "what is actually in our firm knowledge, and how did it get there."
-         *     Admin/owner only.
-         */
-        get: operations["get_firm_knowledge_corpus_v1_admin_firm_knowledge_corpus_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/admin/firm-knowledge/settings": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Firm Knowledge Settings */
-        get: operations["get_firm_knowledge_settings_v1_admin_firm_knowledge_settings_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Patch Firm Knowledge Settings */
-        patch: operations["patch_firm_knowledge_settings_v1_admin_firm_knowledge_settings_patch"];
-        trace?: never;
-    };
     "/v1/admin/spend/daily": {
         parameters: {
             query?: never;
@@ -736,6 +692,125 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/assistant/native/contexts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Bind */
+        post: operations["bind_v1_assistant_native_contexts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/assistant/native/contexts/{context_id}/captures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Capture */
+        post: operations["capture_v1_assistant_native_contexts__context_id__captures_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/assistant/native/contexts/{context_id}/corrections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Correct */
+        post: operations["correct_v1_assistant_native_contexts__context_id__corrections_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/assistant/native/contexts/{context_id}/edits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Plan */
+        post: operations["plan_v1_assistant_native_contexts__context_id__edits_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/assistant/native/contexts/{context_id}/edits/{edit_id}/begin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Begin */
+        post: operations["begin_v1_assistant_native_contexts__context_id__edits__edit_id__begin_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/assistant/native/contexts/{context_id}/edits/{edit_id}/readback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Readback */
+        post: operations["readback_v1_assistant_native_contexts__context_id__edits__edit_id__readback_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/assistant/native/contexts/{context_id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resolve */
+        post: operations["resolve_v1_assistant_native_contexts__context_id__resolve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/accept-invite": {
         parameters: {
             query?: never;
@@ -915,6 +990,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/chat/completions/{stream_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel Chat Completion
+         * @description Request cancellation, not deletion or rollback of completed tool effects.
+         */
+        post: operations["cancel_chat_completion_v1_chat_completions__stream_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/chat/completions/{stream_id}/resume": {
         parameters: {
             query?: never;
@@ -990,6 +1085,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/chat/email/instructions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Email Instruction */
+        post: operations["email_instruction_v1_chat_email_instructions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/chat/email/instructions/{instruction_id}/deliver": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Email Result Delivery */
+        post: operations["email_result_delivery_v1_chat_email_instructions__instruction_id__deliver_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/citations/{handle}/preview-url": {
         parameters: {
             query?: never;
@@ -1007,6 +1136,133 @@ export interface paths {
          *     probed.
          */
         get: operations["resolve_citation_handle_v1_citations__handle__preview_url_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/collections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Collections */
+        get: operations["list_collections_v1_collections_get"];
+        put?: never;
+        /** Create Collection */
+        post: operations["create_collection_v1_collections_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/collections/selection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Collection Selection */
+        get: operations["get_collection_selection_v1_collections_selection_get"];
+        /** Update Collection Selection */
+        put: operations["update_collection_selection_v1_collections_selection_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/collections/{collection_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Collection */
+        get: operations["get_collection_v1_collections__collection_id__get"];
+        put?: never;
+        post?: never;
+        /** Remove Empty Collection */
+        delete: operations["remove_empty_collection_v1_collections__collection_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Collection */
+        patch: operations["update_collection_v1_collections__collection_id__patch"];
+        trace?: never;
+    };
+    "/v1/collections/{collection_id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Archive Collection */
+        post: operations["archive_collection_v1_collections__collection_id__archive_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/collections/{collection_id}/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Files */
+        get: operations["list_files_v1_collections__collection_id__files_get"];
+        put?: never;
+        /** Add Files */
+        post: operations["add_files_v1_collections__collection_id__files_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/collections/{collection_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore Collection */
+        post: operations["restore_collection_v1_collections__collection_id__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/collections/{collection_id}/results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Results
+         * @description Find saved work across private conversations without exposing execution.
+         */
+        get: operations["list_results_v1_collections__collection_id__results_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1318,6 +1574,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/conversations/{conversation_id}/pin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Pin Conversation
+         * @description Persist an owner's navigation preference without exposing raw metadata.
+         */
+        put: operations["pin_conversation_v1_conversations__conversation_id__pin_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/conversations/{conversation_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore Conversation
+         * @description Undo a retained archive; never grant access to another person's work.
+         */
+        post: operations["restore_conversation_v1_conversations__conversation_id__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/conversations/{conversation_id}/title": {
         parameters: {
             query?: never;
@@ -1332,24 +1628,6 @@ export interface paths {
          */
         put: operations["update_conversation_title_v1_conversations__conversation_id__title_put"];
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deal-intakes": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Deal Intakes */
-        get: operations["list_deal_intakes_v1_deal_intakes_get"];
-        put?: never;
-        /** Create Deal Intake */
-        post: operations["create_deal_intake_v1_deal_intakes_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1407,91 +1685,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/deal-intakes/{intake_id}/connected-imports": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Import Connected Deal Evidence */
-        post: operations["import_connected_deal_evidence_v1_deal_intakes__intake_id__connected_imports_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deal-intakes/{intake_id}/events": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Stream Deal Intake Events */
-        get: operations["stream_deal_intake_events_v1_deal_intakes__intake_id__events_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deal-intakes/{intake_id}/files": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Add Deal Intake File */
-        post: operations["add_deal_intake_file_v1_deal_intakes__intake_id__files_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deal-intakes/{intake_id}/files/{intake_file_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Update Deal Intake File */
-        patch: operations["update_deal_intake_file_v1_deal_intakes__intake_id__files__intake_file_id__patch"];
-        trace?: never;
-    };
-    "/v1/deal-intakes/{intake_id}/prepare": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Prepare Deal Intake */
-        post: operations["prepare_deal_intake_v1_deal_intakes__intake_id__prepare_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/v1/deals": {
         parameters: {
             query?: never;
@@ -1502,25 +1695,27 @@ export interface paths {
         /** List Deals */
         get: operations["list_deals_v1_deals_get"];
         put?: never;
-        /** Create Deal */
-        post: operations["create_deal_v1_deals_post"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/v1/deals/contract": {
+    "/v1/deals/context": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Get Deal Contract */
-        get: operations["get_deal_contract_v1_deals_contract_get"];
+        get?: never;
         put?: never;
-        post?: never;
+        /**
+         * Establish Deal Context
+         * @description Bring an existing real-world Deal and its available Vault context.
+         */
+        post: operations["establish_deal_context_v1_deals_context_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1538,19 +1733,10 @@ export interface paths {
         get: operations["get_deal_v1_deals__deal_id__get"];
         put?: never;
         post?: never;
-        /**
-         * Delete Empty Deal
-         * @description Delete only an archived, substantively empty mistaken Deal record.
-         *
-         *     Evidence, accepted results, analysis, diligence or Decision history makes
-         *     a Deal part of the firm's professional record.  Those Deals are retained
-         *     and archived rather than cascade-deleted.
-         */
-        delete: operations["delete_empty_deal_v1_deals__deal_id__delete"];
+        delete?: never;
         options?: never;
         head?: never;
-        /** Update Deal */
-        patch: operations["update_deal_v1_deals__deal_id__patch"];
+        patch?: never;
         trace?: never;
     };
     "/v1/deals/{deal_id}/documents": {
@@ -1571,7 +1757,25 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/deals/{deal_id}/documents/{document_id}": {
+    "/v1/deals/{deal_id}/sharing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Deal Sharing */
+        get: operations["list_deal_sharing_v1_deals__deal_id__sharing_get"];
+        /** Share Deal */
+        put: operations["share_deal_v1_deals__deal_id__sharing_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/deals/{deal_id}/sharing/{user_id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -1581,12 +1785,62 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Unlink Deal Document */
-        delete: operations["unlink_deal_document_v1_deals__deal_id__documents__document_id__delete"];
+        /** Revoke Deal Share */
+        delete: operations["revoke_deal_share_v1_deals__deal_id__sharing__user_id__delete"];
         options?: never;
         head?: never;
-        /** Update Deal Document */
-        patch: operations["update_deal_document_v1_deals__deal_id__documents__document_id__patch"];
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/email/notifications/gmail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Gmail Notification */
+        post: operations["gmail_notification_v1_email_notifications_gmail_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/email/notifications/manage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Manage Mail Notifications */
+        post: operations["manage_mail_notifications_v1_email_notifications_manage_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/email/notifications/outlook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Outlook Notification */
+        post: operations["outlook_notification_v1_email_notifications_outlook_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/v1/firm-intelligence/dimensions": {
@@ -2290,149 +2544,6 @@ export interface paths {
         get: operations["get_tabular_v1_tabular__tabular_id__get"];
         put?: never;
         post?: never;
-        /** Archive Tabular */
-        delete: operations["archive_tabular_v1_tabular__tabular_id__delete"];
-        options?: never;
-        head?: never;
-        /** Update Tabular */
-        patch: operations["update_tabular_v1_tabular__tabular_id__patch"];
-        trace?: never;
-    };
-    "/v1/tabular/{tabular_id}/acceptance": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Accept Tabular */
-        post: operations["accept_tabular_v1_tabular__tabular_id__acceptance_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/tabular/{tabular_id}/cells/{cell_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Update Tabular Cell */
-        patch: operations["update_tabular_cell_v1_tabular__tabular_id__cells__cell_id__patch"];
-        trace?: never;
-    };
-    "/v1/tabular/{tabular_id}/cells/{cell_id}/revisions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Tabular Cell Revisions */
-        get: operations["list_tabular_cell_revisions_v1_tabular__tabular_id__cells__cell_id__revisions_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/tabular/{tabular_id}/changes": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Apply Tabular Change
-         * @description Apply one dynamic table change and populate only the affected cells.
-         */
-        post: operations["apply_tabular_change_v1_tabular__tabular_id__changes_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/tabular/{tabular_id}/columns": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Add Tabular Column */
-        post: operations["add_tabular_column_v1_tabular__tabular_id__columns_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/tabular/{tabular_id}/columns/{column_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Delete Tabular Column */
-        delete: operations["delete_tabular_column_v1_tabular__tabular_id__columns__column_id__delete"];
-        options?: never;
-        head?: never;
-        /** Update Tabular Column */
-        patch: operations["update_tabular_column_v1_tabular__tabular_id__columns__column_id__patch"];
-        trace?: never;
-    };
-    "/v1/tabular/{tabular_id}/comments": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Tabular Comments */
-        get: operations["list_tabular_comments_v1_tabular__tabular_id__comments_get"];
-        put?: never;
-        /** Create Tabular Comment */
-        post: operations["create_tabular_comment_v1_tabular__tabular_id__comments_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/tabular/{tabular_id}/comments/{comment_id}/resolve": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Resolve Tabular Comment */
-        post: operations["resolve_tabular_comment_v1_tabular__tabular_id__comments__comment_id__resolve_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2490,103 +2601,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/tabular/{tabular_id}/position": {
+    "/v1/tabular/{tabular_id}/updates": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Get Tabular Position */
-        get: operations["get_tabular_position_v1_tabular__tabular_id__position_get"];
+        /**
+         * Live Tabular Updates
+         * @description Keep the same table current without exposing internal execution runs.
+         *
+         *     This is a coalescing invalidation stream, not a delta log. On every new
+         *     connection (including Last-Event-ID reconnect), refetch the current grid.
+         */
+        get: operations["live_tabular_updates_v1_tabular__tabular_id__updates_get"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/tabular/{tabular_id}/rows": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Add Tabular Subject */
-        post: operations["add_tabular_subject_v1_tabular__tabular_id__rows_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/tabular/{tabular_id}/rows/{row_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Delete Tabular Subject */
-        delete: operations["delete_tabular_subject_v1_tabular__tabular_id__rows__row_id__delete"];
-        options?: never;
-        head?: never;
-        /** Update Tabular Subject */
-        patch: operations["update_tabular_subject_v1_tabular__tabular_id__rows__row_id__patch"];
-        trace?: never;
-    };
-    "/v1/tabular/{tabular_id}/rows/{row_id}/evidence": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Add Tabular Subject Evidence */
-        post: operations["add_tabular_subject_evidence_v1_tabular__tabular_id__rows__row_id__evidence_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/tabular/{tabular_id}/rows/{row_id}/evidence/{evidence_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Remove Tabular Evidence */
-        delete: operations["remove_tabular_evidence_v1_tabular__tabular_id__rows__row_id__evidence__evidence_id__delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/tabular/{tabular_id}/sync-evidence": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Sync Tabular Evidence */
-        post: operations["sync_tabular_evidence_v1_tabular__tabular_id__sync_evidence_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2642,23 +2673,6 @@ export interface paths {
         put?: never;
         /** Change Password */
         post: operations["change_password_v1_users_me_change_password_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/users/me/delete-account": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Delete Own Account */
-        post: operations["delete_own_account_v1_users_me_delete_account_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2737,8 +2751,8 @@ export interface paths {
         /**
          * Request Account Deletion
          * @description GDPR Article 17: Request account deletion.
-         *     Starts a 30-day retention period. After 30 days, all data is permanently purged.
-         *     User can cancel within the retention period by calling cancel-deletion.
+         *     Starts the configured waiting period. Retained firm records can defer purge.
+         *     User can cancel before cleanup begins by calling cancel-deletion.
          */
         post: operations["request_account_deletion_v1_users_me_request_deletion_post"];
         delete?: never;
@@ -3263,8 +3277,7 @@ export interface paths {
         /** List Workspaces */
         get: operations["list_workspaces_v1_workspaces_get"];
         put?: never;
-        /** Create Workspace */
-        post: operations["create_workspace_v1_workspaces_post"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3282,24 +3295,6 @@ export interface paths {
         get: operations["get_workspace_v1_workspaces__workspace_id__get"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Update Workspace */
-        patch: operations["update_workspace_v1_workspaces__workspace_id__patch"];
-        trace?: never;
-    };
-    "/v1/workspaces/{workspace_id}/archive": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Archive Workspace */
-        post: operations["archive_workspace_v1_workspaces__workspace_id__archive_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3329,94 +3324,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/workspaces/{workspace_id}/members": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Workspace Members */
-        get: operations["list_workspace_members_v1_workspaces__workspace_id__members_get"];
-        put?: never;
-        /** Add Workspace Member */
-        post: operations["add_workspace_member_v1_workspaces__workspace_id__members_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/workspaces/{workspace_id}/members/{user_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Remove Workspace Member */
-        delete: operations["remove_workspace_member_v1_workspaces__workspace_id__members__user_id__delete"];
-        options?: never;
-        head?: never;
-        /** Update Workspace Member */
-        patch: operations["update_workspace_member_v1_workspaces__workspace_id__members__user_id__patch"];
-        trace?: never;
-    };
-    "/v1/workspaces/{workspace_id}/restore": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Restore Workspace */
-        post: operations["restore_workspace_v1_workspaces__workspace_id__restore_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/workspaces/{workspace_id}/settings": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Workspace Settings */
-        get: operations["get_workspace_settings_v1_workspaces__workspace_id__settings_get"];
-        /** Update Workspace Settings */
-        put: operations["update_workspace_settings_v1_workspaces__workspace_id__settings_put"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/workspaces/{workspace_id}/transfer-ownership": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Transfer Workspace Ownership */
-        post: operations["transfer_workspace_ownership_v1_workspaces__workspace_id__transfer_ownership_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3437,6 +3344,42 @@ export interface components {
             password: string;
             /** Token */
             token: string;
+        };
+        /** AccountDeletionCancelResponse */
+        AccountDeletionCancelResponse: {
+            /** Message */
+            message: string;
+            /**
+             * Status
+             * @constant
+             */
+            status: "deletion_cancelled";
+        };
+        /** AccountDeletionRequestResponse */
+        AccountDeletionRequestResponse: {
+            /** Deletion Requested At */
+            deletion_requested_at?: string | null;
+            /** Message */
+            message: string;
+            /** Purge Date */
+            purge_date?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "deletion_scheduled" | "already_pending";
+        };
+        /** AccountDeletionStatusResponse */
+        AccountDeletionStatusResponse: {
+            /** Deletion Requested At */
+            deletion_requested_at?: string | null;
+            /** Purge Date */
+            purge_date?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "active" | "suspended" | "deactivated" | "deletion_pending";
         };
         /** ArtifactConnectToDealRequest */
         ArtifactConnectToDealRequest: {
@@ -3786,6 +3729,8 @@ export interface components {
          * @description Terminal response state; never model, tool or orchestration telemetry.
          */
         AssistantMessageMetadataOut: {
+            /** Duration Ms */
+            duration_ms?: number | null;
             /** Error */
             error?: string | null;
             /** Partial */
@@ -3794,8 +3739,14 @@ export interface components {
             recoverable?: boolean | null;
             /** Safety Warnings */
             safety_warnings?: components["schemas"]["AssistantWarningOut"][];
+            /** Stale */
+            stale?: boolean | null;
+            /** Stale Reason */
+            stale_reason?: string | null;
             /** Stop Reason */
             stop_reason?: string | null;
+            /** Work Notes */
+            work_notes?: string[] | null;
         };
         /**
          * AssistantPresentationAttentionOut
@@ -3938,6 +3889,7 @@ export interface components {
             final_committed_at?: string | null;
             /** Message Id */
             message_id: string;
+            metadata?: components["schemas"]["AssistantMessageMetadataOut"] | null;
             /** Results */
             results: components["schemas"]["AssistantResultOut"][];
             /**
@@ -3998,6 +3950,8 @@ export interface components {
         /** ChatRequest */
         ChatRequest: {
             choice_response?: components["schemas"]["ChoiceResponse"] | null;
+            /** Collection Id */
+            collection_id?: string | null;
             /** Context */
             context?: {
                 [key: string]: unknown;
@@ -4013,6 +3967,8 @@ export interface components {
              * @default
              */
             message?: string;
+            /** Native Contexts */
+            native_contexts?: components["schemas"]["NativeContextReference"][];
             /**
              * Stream
              * @default true
@@ -4044,6 +4000,7 @@ export interface components {
             error?: string | null;
             /** Message Id */
             message_id: string;
+            metadata?: components["schemas"]["AssistantMessageMetadataOut"] | null;
             /** Results */
             results?: components["schemas"]["AssistantResultOut"][];
             /** Stop Reason */
@@ -4069,6 +4026,94 @@ export interface components {
             freeform_text?: string | null;
             /** Option Id */
             option_id: string;
+        };
+        /** CollectionCreate */
+        CollectionCreate: {
+            /** Deal Id */
+            deal_id?: string | null;
+            /** File Ids */
+            file_ids?: string[];
+            /** Name */
+            name: string;
+            /** Workspace Id */
+            workspace_id: string;
+        };
+        /** CollectionFileAdd */
+        CollectionFileAdd: {
+            /** File Ids */
+            file_ids: string[];
+        };
+        /** CollectionFileOut */
+        CollectionFileOut: {
+            /** File Id */
+            file_id: string;
+            /** Filename */
+            filename: string;
+            /** Is Latest */
+            is_latest: boolean;
+            /** Status */
+            status: string;
+            /** Version */
+            version: number;
+        };
+        /** CollectionFilesOut */
+        CollectionFilesOut: {
+            /** Files */
+            files: components["schemas"]["CollectionFileOut"][];
+            /** Unavailable Material */
+            unavailable_material: boolean;
+        };
+        /** CollectionOut */
+        CollectionOut: {
+            /** Archived At */
+            archived_at?: string | null;
+            /** Deal Id */
+            deal_id?: string | null;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Workspace Id */
+            workspace_id: string;
+        };
+        /** CollectionRename */
+        CollectionRename: {
+            /** Name */
+            name: string;
+        };
+        /** CollectionResultOut */
+        CollectionResultOut: {
+            /** Conversation Id */
+            conversation_id: string;
+            /** Conversation Title */
+            conversation_title: string | null;
+            /** Message Id */
+            message_id: string;
+            result: components["schemas"]["AssistantResultOut"];
+        };
+        /** CollectionResultsPage */
+        CollectionResultsPage: {
+            /** Items */
+            items: components["schemas"]["CollectionResultOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /** CollectionSelectionOut */
+        CollectionSelectionOut: {
+            /** Collection Id */
+            collection_id: string | null;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "last_selected" | "recent_activity" | "explicit_none" | "none";
+        };
+        /** CollectionSelectionUpdate */
+        CollectionSelectionUpdate: {
+            /** Collection Id */
+            collection_id: string | null;
+            /** Workspace Id */
+            workspace_id: string;
         };
         /** ConfiguredConnectorListResponse */
         ConfiguredConnectorListResponse: {
@@ -4314,6 +4359,8 @@ export interface components {
         };
         /** ConversationDetail */
         ConversationDetail: {
+            /** Collection Id */
+            collection_id?: string | null;
             /** Conversation Id */
             conversation_id: string;
             /**
@@ -4323,9 +4370,21 @@ export interface components {
             created_at: string;
             /** Deal Id */
             deal_id?: string | null;
+            /**
+             * Is Archived
+             * @default false
+             */
+            is_archived?: boolean;
+            /**
+             * Is Pinned
+             * @default false
+             */
+            is_pinned?: boolean;
             /** Messages */
             messages: components["schemas"]["MessageOut"][];
             pending_user_action?: components["schemas"]["PendingUserActionOut"] | null;
+            /** Tabular Id */
+            tabular_id?: string | null;
             /** Title */
             title?: string | null;
             /**
@@ -4339,8 +4398,22 @@ export interface components {
              */
             updated_at: string;
         };
+        /** ConversationPinState */
+        ConversationPinState: {
+            /** Conversation Id */
+            conversation_id: string;
+            /** Is Pinned */
+            is_pinned: boolean;
+        };
+        /** ConversationPinUpdate */
+        ConversationPinUpdate: {
+            /** Is Pinned */
+            is_pinned: boolean;
+        };
         /** ConversationSummary */
         ConversationSummary: {
+            /** Collection Id */
+            collection_id?: string | null;
             /** Conversation Id */
             conversation_id: string;
             /**
@@ -4351,10 +4424,22 @@ export interface components {
             /** Deal Id */
             deal_id?: string | null;
             /**
+             * Is Archived
+             * @default false
+             */
+            is_archived?: boolean;
+            /**
+             * Is Pinned
+             * @default false
+             */
+            is_pinned?: boolean;
+            /**
              * Message Count
              * @default 0
              */
             message_count?: number;
+            /** Tabular Id */
+            tabular_id?: string | null;
             /** Title */
             title?: string | null;
             /**
@@ -4362,37 +4447,6 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
-        };
-        /** CorpusDocument */
-        CorpusDocument: {
-            /**
-             * Artifact Id
-             * @default
-             */
-            artifact_id?: string;
-            /**
-             * Chunk Count
-             * @default 0
-             */
-            chunk_count?: number;
-            /**
-             * Domain
-             * @default
-             */
-            domain?: string;
-            /** Firm Knowledge Class */
-            firm_knowledge_class: string;
-            /**
-             * Preview
-             * @default
-             */
-            preview?: string;
-            /** Provenance Source */
-            provenance_source: string;
-            /** Source Id */
-            source_id: string;
-            /** Source Name */
-            source_name: string;
         };
         /** CreateApiKeyRequest */
         CreateApiKeyRequest: {
@@ -4408,141 +4462,51 @@ export interface components {
         };
         /** DealCapabilitiesResponse */
         DealCapabilitiesResponse: {
-            /** Analysis Title */
-            analysis_title?: string | null;
-            /** Can Create Deal */
-            can_create_deal: boolean;
-            /** Can Decide Checkpoint */
-            can_decide_checkpoint: boolean | null;
-            /** Can Edit Deal */
-            can_edit_deal: boolean;
-            /** Can Finalize Decision */
-            can_finalize_decision: boolean | null;
-            /** Can Manage Diligence */
-            can_manage_diligence: boolean;
-            /** Can Manage Documents */
-            can_manage_documents: boolean;
-            /** Can Prepare Decision */
-            can_prepare_decision: boolean;
-            /** Can Record Outcome */
-            can_record_outcome: boolean;
-            /** Can Review Analysis */
-            can_review_analysis: boolean;
-            /** Can Review Tables */
-            can_review_tables: boolean;
-            /** Can Review Underwriting */
-            can_review_underwriting: boolean;
-            /** Can Run Analysis */
-            can_run_analysis: boolean;
-            /** Can Run Underwriting */
-            can_run_underwriting: boolean;
-            /** Decision Label */
-            decision_label?: string | null;
-            /** Underwriting Engine */
-            underwriting_engine?: ("acquisition" | "refinance" | "debt_placement" | "development" | "lease_transaction" | "disposition" | "workout" | "asset_review") | null;
-            /** Underwriting Unavailable Reason */
-            underwriting_unavailable_reason?: string | null;
+            /** Can Attach Files */
+            can_attach_files: boolean;
+            /** Can Bring Deal */
+            can_bring_deal: boolean;
+            /**
+             * Can Share
+             * @default false
+             */
+            can_share?: boolean;
             /**
              * Workspace Role
              * @enum {string}
              */
             workspace_role: "viewer" | "editor" | "admin" | "owner";
         };
-        /** DealContractResponse */
-        DealContractResponse: {
-            /** Asset Classes */
-            asset_classes: string[];
-            /** Deal Types */
-            deal_types: string[];
-            /** Default Headline Amount Type By Deal Type */
-            default_headline_amount_type_by_deal_type: {
-                [key: string]: string | null;
-            };
-            /** Headline Amount Types By Deal Type */
-            headline_amount_types_by_deal_type: {
-                [key: string]: string[];
-            };
-            /** Initial Stage By Deal Type */
-            initial_stage_by_deal_type: {
-                [key: string]: string;
-            };
-            /** Stages By Deal Type */
-            stages_by_deal_type: {
-                [key: string]: string[];
-            };
-            /**
-             * Unknown Currency Code
-             * @default XXX
-             * @constant
-             */
-            unknown_currency_code?: "XXX";
-        };
-        /** DealCreate */
-        DealCreate: {
-            /** Additional Property Ids */
-            additional_property_ids?: string[];
-            /** As Of Date */
-            as_of_date?: string | null;
-            /** Assigned User Id */
-            assigned_user_id?: string | null;
-            /** Critical Dates */
-            critical_dates?: components["schemas"]["DealCriticalDateCreate"][];
-            /**
-             * Currency
-             * @default XXX
-             */
-            currency?: string;
-            /** Deal Code */
-            deal_code?: string | null;
+        /**
+         * DealContextEstablish
+         * @description Minimal fallback for bringing an existing commercial matter to Cyrenza.
+         */
+        DealContextEstablish: {
             /**
              * Deal Type
              * @enum {string}
              */
             deal_type: "acquisition" | "refinance" | "debt_placement" | "development" | "lease_transaction" | "disposition" | "workout" | "asset_review";
-            /** Headline Amount */
-            headline_amount?: number | string | null;
-            /** Headline Amount Type */
-            headline_amount_type?: string | null;
-            /** Metadata */
-            metadata?: {
-                [key: string]: unknown;
-            };
             /** Name */
             name: string;
-            origin?: components["schemas"]["DealOriginCreate"] | null;
-            /** Participants */
-            participants?: components["schemas"]["DealParticipantCreate"][];
-            property?: components["schemas"]["DealPropertyCreate"] | null;
             /** Property Id */
             property_id?: string | null;
-            /** Stage */
-            stage?: ("intake" | "screening" | "underwriting" | "offer" | "under_contract" | "due_diligence" | "closing" | "closed" | "passed" | "identified" | "sizing" | "lender_market" | "credit" | "commitment" | "funded" | "mandate" | "lender_outreach" | "term_sheets" | "lender_selection" | "opportunity" | "site_control" | "feasibility" | "predevelopment" | "entitlements" | "design" | "financing" | "construction" | "lease_up" | "stabilized" | "completed" | "requirement" | "market_search" | "touring" | "proposals" | "loi" | "lease_negotiation" | "executed" | "commenced" | "hold_sell" | "preparation" | "marketed" | "bids" | "bafo" | "buyer_selected" | "withdrawn" | "watchlist" | "triggered" | "assessment" | "strategy" | "negotiation" | "execution" | "monitoring" | "resolved" | "opened" | "analysis" | "recommendation" | "authorized_action" | "committee" | "approved" | "declined" | "archived") | null;
-            /**
-             * Status
-             * @default active
-             * @enum {string}
-             */
-            status?: "active" | "on_hold" | "completed" | "archived";
             /** Subject Label */
             subject_label?: string | null;
-            /** Target Close Date */
-            target_close_date?: string | null;
-            /** Target Price */
-            target_price?: number | string | null;
+            /** Vault File Ids */
+            vault_file_ids?: string[];
             /** Workspace Id */
             workspace_id: string;
         };
-        /** DealCriticalDateCreate */
-        DealCriticalDateCreate: {
-            /**
-             * Date
-             * Format: date
-             */
-            date: string;
-            /** Date Type */
-            date_type: string;
-            /** Label */
-            label?: string | null;
+        /** DealContextEstablishResponse */
+        DealContextEstablishResponse: {
+            capabilities: components["schemas"]["DealCapabilitiesResponse"];
+            deal: components["schemas"]["DealResponse"];
+            /** Documents */
+            documents?: components["schemas"]["DealDocumentResponse"][];
+            /** Properties */
+            properties?: components["schemas"]["PropertyResponse"][];
+            property?: components["schemas"]["PropertyResponse"] | null;
         };
         /** DealDetailResponse */
         DealDetailResponse: {
@@ -4639,27 +4603,6 @@ export interface components {
             /** Vault File Id */
             vault_file_id: string;
         };
-        /** DealDocumentUpdate */
-        DealDocumentUpdate: {
-            /** As Of Date */
-            as_of_date?: string | null;
-            /** Classification Confirmed */
-            classification_confirmed?: boolean | null;
-            /** Document Kind */
-            document_kind?: ("offering_memorandum" | "rent_roll" | "operating_statement" | "operating_metrics" | "unit_mix" | "lease" | "lease_amendment" | "lease_proposal" | "heads_of_terms" | "tax_statement" | "insurance" | "appraisal" | "environmental" | "property_condition" | "title" | "survey" | "zoning_report" | "purchase_sale_agreement" | "loan_agreement" | "loan_statement" | "lender_term_sheet" | "borrower_financials" | "default_notice" | "covenant_compliance" | "modification_proposal" | "construction_budget" | "development_programme" | "draw_report" | "leasing_report" | "capital_plan" | "sale_bids" | "broker_correspondence" | "other") | null;
-            /** Effective Date */
-            effective_date?: string | null;
-            /** Is Primary */
-            is_primary?: boolean | null;
-            /** Relevance Reason */
-            relevance_reason?: string | null;
-            /** Relevance Status */
-            relevance_status?: ("relevant" | "irrelevant") | null;
-            /** Review Status */
-            review_status?: ("unreviewed" | "approved" | "corrected" | "rejected") | null;
-            /** Source Party */
-            source_party?: string | null;
-        };
         /** DealIntakeAttentionResponse */
         DealIntakeAttentionResponse: {
             /** Intake File Id */
@@ -4687,34 +4630,6 @@ export interface components {
             intake: components["schemas"]["DealIntakeResponse"];
             /** Property Id */
             property_id?: string | null;
-        };
-        /** DealIntakeConnectedImport */
-        DealIntakeConnectedImport: {
-            /** Connector Id */
-            connector_id: string;
-            /** Idempotency Key */
-            idempotency_key: string;
-            /** Resource Ids */
-            resource_ids: string[];
-        };
-        /** DealIntakeCreate */
-        DealIntakeCreate: {
-            /** Conversation Id */
-            conversation_id: string;
-            /**
-             * Evidence Mode
-             * @default none
-             * @enum {string}
-             */
-            evidence_mode?: "none" | "local" | "connected" | "mixed";
-            /** Idempotency Key */
-            idempotency_key: string;
-            /** Proposal */
-            proposal?: {
-                [key: string]: unknown;
-            };
-            /** Workspace Id */
-            workspace_id: string;
         };
         /** DealIntakeDetailResponse */
         DealIntakeDetailResponse: {
@@ -4747,25 +4662,6 @@ export interface components {
              * @default 0
              */
             unclassified_count?: number;
-        };
-        /** DealIntakeFileCreate */
-        DealIntakeFileCreate: {
-            /** Metadata */
-            metadata?: {
-                [key: string]: unknown;
-            };
-            /** Source Path */
-            source_path?: string | null;
-            /**
-             * Source Provider
-             * @default local
-             * @enum {string}
-             */
-            source_provider?: "local" | "google_drive" | "onedrive" | "gmail" | "outlook";
-            /** Source Reference */
-            source_reference?: string | null;
-            /** Vault File Id */
-            vault_file_id: string;
         };
         /** DealIntakeFileResponse */
         DealIntakeFileResponse: {
@@ -4805,34 +4701,6 @@ export interface components {
             updated_at: string;
             /** Vault File Id */
             vault_file_id: string;
-        };
-        /** DealIntakeFileUpdate */
-        DealIntakeFileUpdate: {
-            /** Attention Reason */
-            attention_reason?: string | null;
-            /** Document Kind */
-            document_kind?: string | null;
-            /** Is Duplicate */
-            is_duplicate?: boolean | null;
-            /**
-             * Requires Confirmation
-             * @default false
-             */
-            requires_confirmation?: boolean;
-        };
-        /** DealIntakeListResponse */
-        DealIntakeListResponse: {
-            /** Count */
-            count: number;
-            /** Intakes */
-            intakes: components["schemas"]["DealIntakeResponse"][];
-        };
-        /** DealIntakePrepare */
-        DealIntakePrepare: {
-            /** Proposal */
-            proposal?: {
-                [key: string]: unknown;
-            };
         };
         /** DealIntakeProcessingErrorResponse */
         DealIntakeProcessingErrorResponse: {
@@ -5115,30 +4983,6 @@ export interface components {
             /** Total */
             total: number;
         };
-        /** DealMutationResponse */
-        DealMutationResponse: {
-            capabilities: components["schemas"]["DealCapabilitiesResponse"];
-            deal: components["schemas"]["DealResponse"];
-            /** Properties */
-            properties?: components["schemas"]["PropertyResponse"][];
-            property?: components["schemas"]["PropertyResponse"] | null;
-        };
-        /** DealOriginCreate */
-        DealOriginCreate: {
-            /** Channel */
-            channel: string;
-            /** Reference */
-            reference?: string | null;
-            /** Relationship */
-            relationship?: string | null;
-        };
-        /** DealParticipantCreate */
-        DealParticipantCreate: {
-            /** Name */
-            name: string;
-            /** Role */
-            role: string;
-        };
         /** DealPrecedentDetailResponse */
         DealPrecedentDetailResponse: {
             /** Asset Class */
@@ -5236,49 +5080,6 @@ export interface components {
             /** Title */
             title: string;
         };
-        /**
-         * DealPropertyCreate
-         * @description Property facts accepted by direct authoritative Deal creation.
-         */
-        DealPropertyCreate: {
-            /** Address Line 1 */
-            address_line_1?: string | null;
-            /** Address Line 2 */
-            address_line_2?: string | null;
-            /** Area Unit */
-            area_unit?: ("sqm" | "sqft") | null;
-            /**
-             * Asset Class
-             * @enum {string}
-             */
-            asset_class: "office" | "retail" | "industrial" | "logistics" | "multifamily" | "hospitality" | "self_storage" | "data_center" | "mixed_use" | "land" | "other";
-            /** City */
-            city?: string | null;
-            /** Country Code */
-            country_code?: string | null;
-            /** Currency */
-            currency?: string | null;
-            /** Gross Leasable Area */
-            gross_leasable_area?: number | string | null;
-            /** Metadata */
-            metadata?: {
-                [key: string]: unknown;
-            };
-            /** Name */
-            name: string;
-            /** Postal Code */
-            postal_code?: string | null;
-            /** Property Code */
-            property_code?: string | null;
-            /** Region */
-            region?: string | null;
-            /**
-             * Status
-             * @default active
-             * @enum {string}
-             */
-            status?: "active" | "under_contract" | "owned" | "disposed" | "archived";
-        };
         /** DealResponse */
         DealResponse: {
             /** As Of Date */
@@ -5339,39 +5140,229 @@ export interface components {
             /** Workspace Id */
             workspace_id: string;
         };
-        /** DealUpdate */
-        DealUpdate: {
-            /** As Of Date */
-            as_of_date?: string | null;
-            /** Assigned User Id */
-            assigned_user_id?: string | null;
-            /** Currency */
-            currency?: string | null;
-            /** Headline Amount */
-            headline_amount?: number | string | null;
-            /** Headline Amount Type */
-            headline_amount_type?: string | null;
-            /** Metadata */
-            metadata?: {
-                [key: string]: unknown;
-            } | null;
+        /** DealShareColleague */
+        DealShareColleague: {
+            /** Email */
+            email: string;
             /** Name */
-            name?: string | null;
-            /** Stage */
-            stage?: ("intake" | "screening" | "underwriting" | "offer" | "under_contract" | "due_diligence" | "closing" | "closed" | "passed" | "identified" | "sizing" | "lender_market" | "credit" | "commitment" | "funded" | "mandate" | "lender_outreach" | "term_sheets" | "lender_selection" | "opportunity" | "site_control" | "feasibility" | "predevelopment" | "entitlements" | "design" | "financing" | "construction" | "lease_up" | "stabilized" | "completed" | "requirement" | "market_search" | "touring" | "proposals" | "loi" | "lease_negotiation" | "executed" | "commenced" | "hold_sell" | "preparation" | "marketed" | "bids" | "bafo" | "buyer_selected" | "withdrawn" | "watchlist" | "triggered" | "assessment" | "strategy" | "negotiation" | "execution" | "monitoring" | "resolved" | "opened" | "analysis" | "recommendation" | "authorized_action" | "committee" | "approved" | "declined" | "archived") | null;
-            /** Status */
-            status?: ("active" | "on_hold" | "completed" | "archived") | null;
-            /** Subject Label */
-            subject_label?: string | null;
-            /** Target Close Date */
-            target_close_date?: string | null;
-            /** Target Price */
-            target_price?: number | string | null;
+            name: string;
+            /** User Id */
+            user_id: string;
         };
-        /** DealUpdateResponse */
-        DealUpdateResponse: {
-            capabilities: components["schemas"]["DealCapabilitiesResponse"];
-            deal: components["schemas"]["DealResponse"];
+        /** DealShareFile */
+        DealShareFile: {
+            /** Basis */
+            basis: string;
+            /** File Id */
+            file_id: string;
+            /** Name */
+            name: string;
+            /** Version */
+            version: number;
+        };
+        /** DealShareRequest */
+        DealShareRequest: {
+            /** Expected Version */
+            expected_version: number;
+            /** Files */
+            files?: components["schemas"]["DealShareSelection"][];
+            /** User Id */
+            user_id: string;
+        };
+        /** DealShareResponse */
+        DealShareResponse: {
+            /** Active */
+            active: boolean;
+            /** File Ids */
+            file_ids: string[];
+            /** Name */
+            name: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** User Id */
+            user_id: string;
+            /** Version */
+            version: number;
+        };
+        /** DealShareSelection */
+        DealShareSelection: {
+            /** Basis */
+            basis: string;
+            /** File Id */
+            file_id: string;
+        };
+        /** DealSharingResponse */
+        DealSharingResponse: {
+            /** Colleagues */
+            colleagues: components["schemas"]["DealShareColleague"][];
+            /** Files */
+            files: components["schemas"]["DealShareFile"][];
+            /** More Colleagues */
+            more_colleagues: boolean;
+            /** Shares */
+            shares: components["schemas"]["DealShareResponse"][];
+        };
+        /** EmailDeliveryOut */
+        EmailDeliveryOut: {
+            /** Error */
+            error?: string | null;
+            /** Instruction Id */
+            instruction_id: string;
+            /** Provider Message Id */
+            provider_message_id?: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "accepted" | "failed" | "uncertain";
+        };
+        /** EmailInstructionIn */
+        EmailInstructionIn: {
+            /** Connector Id */
+            connector_id: string;
+            /** Conversation Id */
+            conversation_id?: string | null;
+            /**
+             * Deliver To Requester
+             * @default false
+             */
+            deliver_to_requester?: boolean;
+            /** Instruction */
+            instruction: string;
+            /** Provider Message Id */
+            provider_message_id: string;
+            /** Vault File Ids */
+            vault_file_ids?: string[];
+        };
+        /** EmailInstructionOut */
+        EmailInstructionOut: {
+            /** Conversation Id */
+            conversation_id: string;
+            delivery?: components["schemas"]["EmailDeliveryOut"] | null;
+            /** Duplicate */
+            duplicate: boolean;
+            /** Instruction Id */
+            instruction_id: string;
+            response?: components["schemas"]["ChatResponse"] | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "completed" | "pending" | "incomplete";
+        };
+        /** FirmActivityResponse */
+        FirmActivityResponse: {
+            /** Action */
+            action: string;
+            /** Actor Email */
+            actor_email: string;
+            /** Actor Id */
+            actor_id?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Details */
+            details?: {
+                [key: string]: unknown;
+            };
+            /** Id */
+            id: string;
+            /**
+             * Immutable
+             * @default false
+             */
+            immutable?: boolean;
+            /** Resource Id */
+            resource_id?: string | null;
+            /** Resource Type */
+            resource_type: string;
+        };
+        /** FirmAgentUsage */
+        FirmAgentUsage: {
+            /** Agent Id */
+            agent_id: string;
+            /** Runs */
+            runs: number;
+            /** Tokens */
+            tokens: number;
+        };
+        /** FirmBillingPeriod */
+        FirmBillingPeriod: {
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+        };
+        /** FirmBillingResponse */
+        FirmBillingResponse: {
+            billing_period: components["schemas"]["FirmBillingPeriod"];
+            /** By Agent */
+            by_agent: components["schemas"]["FirmAgentUsage"][];
+            /** By User */
+            by_user: components["schemas"]["FirmUserUsage"][];
+            /** Cost Usd */
+            cost_usd: number;
+            /** Plan */
+            plan: string;
+            tokens: components["schemas"]["FirmBillingTokens"];
+            /** Warning */
+            warning?: string | null;
+        };
+        /** FirmBillingTokens */
+        FirmBillingTokens: {
+            /** Limit */
+            limit: number;
+            /** Percent Used */
+            percent_used: number;
+            /** Remaining */
+            remaining: number;
+            /** Used */
+            used: number;
+        };
+        /** FirmBranding */
+        FirmBranding: {
+            /** Company Name */
+            company_name?: string | null;
+            /** Footer Text */
+            footer_text?: string | null;
+            /** Header Text */
+            header_text?: string | null;
+            /** Logo File Id */
+            logo_file_id?: string | null;
+            /** Logo Url */
+            logo_url?: string | null;
+            /** Primary Color */
+            primary_color?: string | null;
+            /** Secondary Color */
+            secondary_color?: string | null;
+        };
+        /** FirmBrandingUpdate */
+        FirmBrandingUpdate: {
+            /** Company Name */
+            company_name?: string | null;
+            /** Footer Text */
+            footer_text?: string | null;
+            /** Header Text */
+            header_text?: string | null;
+            /** Logo File Id */
+            logo_file_id?: string | null;
+            /** Logo Url */
+            logo_url?: string | null;
+            /** Primary Color */
+            primary_color?: string | null;
+            /** Secondary Color */
+            secondary_color?: string | null;
         };
         /** FirmBulkInvitationCreate */
         FirmBulkInvitationCreate: {
@@ -5383,8 +5374,6 @@ export interface components {
              * @enum {string}
              */
             role?: "admin" | "member";
-            /** Workspace Assignments */
-            workspace_assignments?: components["schemas"]["InvitationWorkspaceAssignment"][];
         };
         /** FirmBulkInvitationResponse */
         FirmBulkInvitationResponse: {
@@ -5404,6 +5393,19 @@ export interface components {
              * @enum {string}
              */
             status: "invited" | "failed" | "skipped_duplicate";
+        };
+        /** FirmEmailPolicy */
+        FirmEmailPolicy: {
+            /**
+             * Allow Requester Delivery
+             * @default false
+             */
+            allow_requester_delivery?: boolean;
+            /**
+             * Enabled
+             * @default false
+             */
+            enabled?: boolean;
         };
         /** FirmIntelligenceDimensionsResponse */
         FirmIntelligenceDimensionsResponse: {
@@ -5482,8 +5484,6 @@ export interface components {
              * @enum {string}
              */
             role?: "admin" | "member";
-            /** Workspace Assignments */
-            workspace_assignments?: components["schemas"]["InvitationWorkspaceAssignment"][];
         };
         /** FirmInvitationCreateResponse */
         FirmInvitationCreateResponse: {
@@ -5506,8 +5506,6 @@ export interface components {
              * @constant
              */
             status: "pending";
-            /** Workspace Assignments */
-            workspace_assignments: components["schemas"]["InvitationWorkspaceAssignment"][];
         };
         /** FirmInvitationResponse */
         FirmInvitationResponse: {
@@ -5535,54 +5533,16 @@ export interface components {
              * @enum {string}
              */
             status: "pending" | "accepted" | "expired" | "cancellation_pending" | "cancelled";
-            /** Workspace Assignments */
-            workspace_assignments: components["schemas"]["InvitationWorkspaceAssignment"][];
         };
-        /** FirmKnowledgeCorpusResponse */
-        FirmKnowledgeCorpusResponse: {
-            /** Counts By Class */
-            counts_by_class?: {
-                [key: string]: number;
-            };
-            /** Counts By Provenance */
-            counts_by_provenance?: {
-                [key: string]: number;
-            };
-            /** Items */
-            items?: components["schemas"]["CorpusDocument"][];
-            /** Tenant Id */
-            tenant_id: string;
-            /** Total */
-            total: number;
-            /**
-             * Truncated
-             * @default false
-             */
-            truncated?: boolean;
+        /** FirmOnboardingState */
+        FirmOnboardingState: {
+            /** Dismissed */
+            dismissed: boolean;
         };
-        /** FirmKnowledgeSettingsPatch */
-        FirmKnowledgeSettingsPatch: {
-            /** Auto Index */
-            auto_index?: boolean | null;
-            /** Discoverable By */
-            discoverable_by?: string | null;
-            /** Retention Days */
-            retention_days?: number | null;
-        };
-        /** FirmKnowledgeSettingsResponse */
-        FirmKnowledgeSettingsResponse: {
-            /** Auto Index */
-            auto_index: boolean;
-            /** Discoverable By */
-            discoverable_by: string;
-            /** Indexed Artifacts Approx */
-            indexed_artifacts_approx?: number | null;
-            /** Resolved Default Reason */
-            resolved_default_reason: string;
-            /** Retention Days */
-            retention_days: number;
-            /** Tenant Id */
-            tenant_id: string;
+        /** FirmOnboardingUpdate */
+        FirmOnboardingUpdate: {
+            /** Dismissed */
+            dismissed: boolean;
         };
         /** FirmOwnershipTransferRequest */
         FirmOwnershipTransferRequest: {
@@ -5600,6 +5560,17 @@ export interface components {
              * @constant
              */
             status: "transferred";
+        };
+        /** FirmProfileResponse */
+        FirmProfileResponse: {
+            /** Logo File Id */
+            logo_file_id?: string | null;
+            /** Logo Url */
+            logo_url?: string | null;
+            /** Name */
+            name: string;
+            /** Slug */
+            slug: string;
         };
         /** FirmProvisionRequest */
         FirmProvisionRequest: {
@@ -5636,6 +5607,44 @@ export interface components {
             plan?: string;
             /** Slug */
             slug: string;
+        };
+        /** FirmSettingsResponse */
+        FirmSettingsResponse: {
+            /** Name */
+            name: string;
+            /** Plan */
+            plan: string;
+            settings: components["schemas"]["FirmSettingsValues"];
+            /** Slug */
+            slug: string;
+        };
+        /** FirmSettingsUpdate */
+        FirmSettingsUpdate: {
+            assistant_email?: components["schemas"]["FirmEmailPolicy"] | null;
+            branding?: components["schemas"]["FirmBrandingUpdate"] | null;
+            /** Default Model Tier */
+            default_model_tier?: ("basic" | "standard" | "advanced" | "expert" | "frontier") | null;
+            /** Name */
+            name?: string | null;
+        };
+        /** FirmSettingsUpdatedResponse */
+        FirmSettingsUpdatedResponse: {
+            /**
+             * Status
+             * @constant
+             */
+            status: "updated";
+        };
+        /** FirmSettingsValues */
+        FirmSettingsValues: {
+            assistant_email?: components["schemas"]["FirmEmailPolicy"];
+            branding?: components["schemas"]["FirmBranding"];
+            /**
+             * Default Model Tier
+             * @default advanced
+             * @enum {string}
+             */
+            default_model_tier?: "basic" | "standard" | "advanced" | "expert" | "frontier";
         };
         /** FirmStandardApplicabilityResponse */
         FirmStandardApplicabilityResponse: {
@@ -5802,7 +5811,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "pending" | "active" | "suspended" | "deactivated";
+            status: "pending" | "active" | "suspended" | "deactivated" | "deletion_pending";
             /** User Id */
             user_id: string;
             /** Username */
@@ -5848,6 +5857,15 @@ export interface components {
              * @enum {string}
              */
             status: "active" | "suspended";
+        };
+        /** FirmUserUsage */
+        FirmUserUsage: {
+            /** Runs */
+            runs: number;
+            /** Tokens */
+            tokens: number;
+            /** User Id */
+            user_id: string;
         };
         /** FolderDetailResponse */
         FolderDetailResponse: {
@@ -5968,17 +5986,6 @@ export interface components {
             /** Region */
             region?: string | null;
         };
-        /** InvitationWorkspaceAssignment */
-        InvitationWorkspaceAssignment: {
-            /**
-             * Role
-             * @default editor
-             * @enum {string}
-             */
-            role?: "admin" | "editor" | "viewer";
-            /** Workspace Id */
-            workspace_id: string;
-        };
         /** LeaseCreate */
         LeaseCreate: {
             /** Lease Code */
@@ -6042,6 +6049,16 @@ export interface components {
             /** Password */
             password: string;
         };
+        /** MailNotificationOperation */
+        MailNotificationOperation: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "status" | "activate" | "renew" | "reconcile" | "deactivate";
+            /** Confirmed Address */
+            confirmed_address?: string | null;
+        };
         /** MessageOut */
         MessageOut: {
             /** Attachments */
@@ -6067,6 +6084,235 @@ export interface components {
              * @enum {string}
              */
             role: "user" | "assistant";
+        };
+        /** NativeActorIn */
+        NativeActorIn: {
+            /** Connector Id */
+            connector_id: string;
+            /** Object Id */
+            object_id: string;
+            /** Target Id */
+            target_id: string;
+        };
+        /** NativeBeginIn */
+        NativeBeginIn: {
+            /** Connector Id */
+            connector_id: string;
+            /** Content */
+            content: components["schemas"]["NativeText"] | components["schemas"]["NativeGrid"];
+            /** Expected Revision */
+            expected_revision: number;
+            /** External Version */
+            external_version: string;
+            /** Object Id */
+            object_id: string;
+            /** Target Id */
+            target_id: string;
+        };
+        /** NativeBindIn */
+        NativeBindIn: {
+            /** Connector Id */
+            connector_id: string;
+            /** Conversation Id */
+            conversation_id?: string | null;
+            /**
+             * Host
+             * @enum {string}
+             */
+            host: "outlook" | "excel" | "word";
+            /** Object Id */
+            object_id: string;
+            result?: components["schemas"]["NativeResultRef"] | null;
+            /** Target Id */
+            target_id: string;
+        };
+        /** NativeCaptureIn */
+        NativeCaptureIn: {
+            /** Connector Id */
+            connector_id: string;
+            /** Content */
+            content: components["schemas"]["NativeText"] | components["schemas"]["NativeGrid"];
+            /** Expected Revision */
+            expected_revision: number;
+            /** External Version */
+            external_version: string;
+            /** Object Id */
+            object_id: string;
+            /** Target Id */
+            target_id: string;
+        };
+        /** NativeContextOut */
+        NativeContextOut: {
+            /**
+             * Capture Authority
+             * @default authenticated_client_snapshot
+             * @constant
+             */
+            capture_authority?: "authenticated_client_snapshot";
+            /** Capture File Id */
+            capture_file_id: string | null;
+            /** Content Hash */
+            content_hash: string | null;
+            /** Conversation Id */
+            conversation_id: string;
+            /** External Version */
+            external_version: string | null;
+            /**
+             * Host
+             * @enum {string}
+             */
+            host: "outlook" | "excel" | "word";
+            /** Id */
+            id: string;
+            result: components["schemas"]["NativeResultRef"] | null;
+            /** Revision */
+            revision: number;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "empty" | "processing" | "ready" | "failed" | "rejected";
+            /** Workspace Id */
+            workspace_id: string;
+        };
+        /**
+         * NativeContextReference
+         * @description A lookup and revision precondition, never host-supplied authority.
+         */
+        NativeContextReference: {
+            /** Connector Id */
+            connector_id: string;
+            /** Context Id */
+            context_id: string;
+            /** Expected Revision */
+            expected_revision: number;
+            /** Object Id */
+            object_id: string;
+            /** Target Id */
+            target_id: string;
+        };
+        /**
+         * NativeCorrectionIn
+         * @description Explicit human intent; replacement values come only from screened capture.
+         */
+        NativeCorrectionIn: {
+            /** Applied Edit Id */
+            applied_edit_id: string;
+            /** Connector Id */
+            connector_id: string;
+            /** Expected Revision */
+            expected_revision: number;
+            /** Object Id */
+            object_id: string;
+            /** Reason */
+            reason: string;
+            /** Target Id */
+            target_id: string;
+        };
+        /** NativeCorrectionOut */
+        NativeCorrectionOut: {
+            /**
+             * Basis
+             * @default professional_input
+             * @constant
+             */
+            basis?: "professional_input";
+            /** Capture File Id */
+            capture_file_id: string;
+            /** Capture Revision */
+            capture_revision: number;
+            /** Changed Cell Ids */
+            changed_cell_ids: string[];
+            /** Context Id */
+            context_id: string;
+            /** Tabular Id */
+            tabular_id: string;
+        };
+        /** NativeEditOut */
+        NativeEditOut: {
+            /** After Hash */
+            after_hash: string;
+            /** Base Revision */
+            base_revision: number;
+            /** Context Id */
+            context_id: string;
+            /** Id */
+            id: string;
+            /** Operation */
+            operation?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "planned" | "applying" | "applied" | "conflict" | "uncertain" | "outdated";
+            /**
+             * Verification
+             * @enum {string}
+             */
+            verification: "not_observed" | "client_readback_matched" | "client_readback_conflict";
+        };
+        /** NativeGrid */
+        NativeGrid: {
+            /** Formulas */
+            formulas?: string[][] | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "grid";
+            /** Values */
+            values: (string | number | boolean | null)[][];
+        };
+        /** NativePlanIn */
+        NativePlanIn: {
+            /** Connector Id */
+            connector_id: string;
+            /** Expected Revision */
+            expected_revision: number;
+            /** Idempotency Key */
+            idempotency_key: string;
+            /** Object Id */
+            object_id: string;
+            result: components["schemas"]["NativeResultRef"];
+            /** Target Id */
+            target_id: string;
+        };
+        /** NativeReadbackIn */
+        NativeReadbackIn: {
+            /** Connector Id */
+            connector_id: string;
+            /** Content */
+            content: components["schemas"]["NativeText"] | components["schemas"]["NativeGrid"];
+            /** Expected Revision */
+            expected_revision: number;
+            /** External Version */
+            external_version: string;
+            /** Object Id */
+            object_id: string;
+            /** Target Id */
+            target_id: string;
+        };
+        /** NativeResultRef */
+        NativeResultRef: {
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "tabular" | "artifact";
+        };
+        /** NativeText */
+        NativeText: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "text";
+            /** Text */
+            text: string;
         };
         /**
          * PendingUserActionOut
@@ -6685,25 +6931,6 @@ export interface components {
             /** Can Run */
             can_run: boolean;
         };
-        /** TabularCellPatch */
-        TabularCellPatch: {
-            /** Assigned User Id */
-            assigned_user_id?: string | null;
-            /** Display Value */
-            display_value?: string | null;
-            /** Expected Revision */
-            expected_revision: number;
-            /** Flag */
-            flag?: string | null;
-            /** Is Locked */
-            is_locked?: boolean | null;
-            /** Reason */
-            reason: string;
-            /** Review Status */
-            review_status?: ("unreviewed" | "reviewed" | "verified" | "rejected") | null;
-            /** Value */
-            value?: unknown | null;
-        };
         /** TabularCellResource */
         TabularCellResource: {
             /** Api Path */
@@ -6779,28 +7006,6 @@ export interface components {
             /** Verified By User Id */
             verified_by_user_id: string | null;
         };
-        /** TabularCellRevisionResponse */
-        TabularCellRevisionResponse: {
-            /** Cell Id */
-            cell_id: string;
-            /** Changed By User Id */
-            changed_by_user_id: string | null;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Id */
-            id: string;
-            /** Previous Value */
-            previous_value: unknown | null;
-            /** Reason */
-            reason: string;
-            /** Revision Number */
-            revision_number: number;
-            /** Value */
-            value: unknown | null;
-        };
         /** TabularCellSourceResponse */
         TabularCellSourceResponse: {
             /** Bounding Box */
@@ -6843,118 +7048,6 @@ export interface components {
             vault_file_id?: string | null;
             /** Vault File Version */
             vault_file_version?: number | null;
-        };
-        /**
-         * TabularChangeRequest
-         * @description One Assistant-directed structural change and its focused execution.
-         */
-        TabularChangeRequest: {
-            /**
-             * Action
-             * @enum {string}
-             */
-            action: "add_column" | "add_row" | "attach_evidence" | "sync_evidence";
-            column?: components["schemas"]["TabularColumnCreate"] | null;
-            /** Evidence Id */
-            evidence_id?: string | null;
-            /**
-             * Execute
-             * @default true
-             */
-            execute?: boolean;
-            /** Idempotency Key */
-            idempotency_key?: string | null;
-            row?: components["schemas"]["TabularSubjectCreate"] | null;
-            /** Row Id */
-            row_id?: string | null;
-        };
-        /** TabularChangeResponse */
-        TabularChangeResponse: {
-            /** Action */
-            action: string;
-            column?: components["schemas"]["TabularColumnResponse"] | null;
-            row?: components["schemas"]["TabularRowResponse"] | null;
-            /** Rows */
-            rows?: components["schemas"]["TabularRowResponse"][];
-            run?: components["schemas"]["TabularRunResponse"] | null;
-            source?: components["schemas"]["TabularEvidenceResponse"] | null;
-            /** Tabular Id */
-            tabular_id: string;
-            /** Tabular Version */
-            tabular_version: number;
-        };
-        /** TabularColumnCreate */
-        TabularColumnCreate: {
-            /** Calculation */
-            calculation?: {
-                [key: string]: unknown;
-            };
-            /** Conditions */
-            conditions?: {
-                [key: string]: unknown;
-            }[];
-            /**
-             * Data Type
-             * @default text
-             */
-            data_type?: string;
-            /** Dependency Column Ids */
-            dependency_column_ids?: string[];
-            /** Dependency Column Keys */
-            dependency_column_keys?: string[];
-            /** Format Config */
-            format_config?: {
-                [key: string]: unknown;
-            };
-            /** Instruction */
-            instruction?: string | null;
-            /**
-             * Is Required
-             * @default false
-             */
-            is_required?: boolean;
-            /** Key */
-            key: string;
-            /** Label */
-            label: string;
-            /**
-             * Mode
-             * @enum {string}
-             */
-            mode: "extraction" | "analysis" | "classification" | "manual" | "deterministic_calculation" | "conditional" | "native";
-            /** Position */
-            position?: number | null;
-        };
-        /** TabularColumnPatch */
-        TabularColumnPatch: {
-            /** Calculation */
-            calculation?: {
-                [key: string]: unknown;
-            } | null;
-            /** Conditions */
-            conditions?: {
-                [key: string]: unknown;
-            }[] | null;
-            /** Data Type */
-            data_type?: string | null;
-            /** Dependency Column Ids */
-            dependency_column_ids?: string[] | null;
-            /** Expected Version */
-            expected_version: number;
-            /** Format Config */
-            format_config?: {
-                [key: string]: unknown;
-            } | null;
-            /** Instruction */
-            instruction?: string | null;
-            /** Is Required */
-            is_required?: boolean | null;
-            /** Label */
-            label?: string | null;
-            /** Mode */
-            mode?: ("extraction" | "analysis" | "classification" | "manual" | "deterministic_calculation" | "conditional" | "native") | null;
-            /** Position */
-            position?: number | null;
         };
         /** TabularColumnResponse */
         TabularColumnResponse: {
@@ -7013,55 +7106,6 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
-        };
-        /** TabularCommentCreate */
-        TabularCommentCreate: {
-            /** Body */
-            body: string;
-            /** Cell Id */
-            cell_id?: string | null;
-            /** Column Id */
-            column_id?: string | null;
-            /** Row Id */
-            row_id?: string | null;
-        };
-        /** TabularCommentResponse */
-        TabularCommentResponse: {
-            /** Body */
-            body: string;
-            /** Cell Id */
-            cell_id: string | null;
-            /** Column Id */
-            column_id: string | null;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Created By User Id */
-            created_by_user_id: string;
-            /** Id */
-            id: string;
-            /** Resolved At */
-            resolved_at: string | null;
-            /** Resolved By User Id */
-            resolved_by_user_id: string | null;
-            /** Row Id */
-            row_id: string | null;
-            /** Status */
-            status: string;
-            /** Tabular Id */
-            tabular_id: string;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
-        };
-        /** TabularEvidenceLinkCreate */
-        TabularEvidenceLinkCreate: {
-            /** Evidence Id */
-            evidence_id: string;
         };
         /** TabularEvidenceResponse */
         TabularEvidenceResponse: {
@@ -7151,41 +7195,6 @@ export interface components {
             /** Items */
             items: components["schemas"]["TabularSummary"][];
         };
-        /** TabularPatch */
-        TabularPatch: {
-            /** Expected Version */
-            expected_version: number;
-            /** Instructions */
-            instructions?: string | null;
-            /** Owner User Id */
-            owner_user_id?: string | null;
-            /** Purpose */
-            purpose?: string | null;
-            /** Status */
-            status?: ("draft" | "configured" | "ready" | "archived") | null;
-            /** Title */
-            title?: string | null;
-            view_config?: components["schemas"]["TabularViewConfig"] | null;
-        };
-        /** TabularRowPatch */
-        TabularRowPatch: {
-            /** Assigned User Id */
-            assigned_user_id?: string | null;
-            /** Expected Version */
-            expected_version: number;
-            /** Flag */
-            flag?: string | null;
-            /** Is Locked */
-            is_locked?: boolean | null;
-            /** Label */
-            label?: string | null;
-            /** Position */
-            position?: number | null;
-            /** Review Status */
-            review_status?: ("unreviewed" | "reviewed" | "verified" | "rejected") | null;
-            /** Subject Id */
-            subject_id?: string | null;
-        };
         /** TabularRowResponse */
         TabularRowResponse: {
             /** Assigned User Id */
@@ -7229,93 +7238,6 @@ export interface components {
              */
             updated_at: string;
         };
-        /** TabularRunResponse */
-        TabularRunResponse: {
-            /** Completed At */
-            completed_at: string | null;
-            /** Completed Cells */
-            completed_cells: number;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Created By User Id */
-            created_by_user_id: string;
-            /** Error */
-            error: string | null;
-            /** Failed Cells */
-            failed_cells: number;
-            /** Id */
-            id: string;
-            /** Idempotency Key */
-            idempotency_key: string;
-            /** Skipped Cells */
-            skipped_cells: number;
-            /** Started At */
-            started_at: string | null;
-            /** Status */
-            status: string;
-            /** Tabular Id */
-            tabular_id: string;
-            /** Target Column Ids */
-            target_column_ids: string[];
-            /** Target Row Ids */
-            target_row_ids: string[];
-            /** Total Cells */
-            total_cells: number;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
-        };
-        /** TabularScheduleAcceptance */
-        TabularScheduleAcceptance: {
-            /**
-             * Decision
-             * @enum {string}
-             */
-            decision: "accepted" | "returned";
-            /** Note */
-            note: string;
-        };
-        /** TabularSchedulePosition */
-        TabularSchedulePosition: {
-            /** Acceptance Note */
-            acceptance_note?: string | null;
-            /** Accepted At */
-            accepted_at?: string | null;
-            /** Accepted By User Id */
-            accepted_by_user_id?: string | null;
-            /** Blocking Exception Count */
-            blocking_exception_count: number;
-            /**
-             * Blocking Standard Evaluation Count
-             * @default 0
-             */
-            blocking_standard_evaluation_count?: number;
-            /** Can Accept */
-            can_accept: boolean;
-            /** Cell Count */
-            cell_count: number;
-            /** Completed Cell Count */
-            completed_cell_count: number;
-            /** Exception Cell Ids */
-            exception_cell_ids: string[];
-            /** Exception Row Ids */
-            exception_row_ids: string[];
-            /** Firm Standard Evaluations */
-            firm_standard_evaluations?: {
-                [key: string]: unknown;
-            }[];
-            /** Row Count */
-            row_count: number;
-            /** Status */
-            status: string;
-            /** Tabular Id */
-            tabular_id: string;
-        };
         /** TabularSourceResponse */
         TabularSourceResponse: {
             /** Deal Document Id */
@@ -7340,26 +7262,6 @@ export interface components {
             source_role: string;
             /** Vault File Id */
             vault_file_id: string;
-        };
-        /** TabularSubjectCreate */
-        TabularSubjectCreate: {
-            /** Assigned User Id */
-            assigned_user_id?: string | null;
-            /** Evidence Ids */
-            evidence_ids?: string[];
-            /** Label */
-            label: string;
-            /** Position */
-            position?: number | null;
-            /** Record Key */
-            record_key: string;
-            /** Subject Id */
-            subject_id?: string | null;
-            /**
-             * Subject Type
-             * @enum {string}
-             */
-            subject_type: "document" | "document_group" | "lease" | "tenant" | "unit" | "financial_line" | "period" | "lender" | "loan_proposal" | "bid" | "draw" | "scenario" | "comparable_transaction" | "finding" | "report" | "custom" | "deal" | "property" | "firm_intelligence" | "precedent" | "performance_period" | "research_result" | "market_record";
         };
         /** TabularSummary */
         TabularSummary: {
@@ -7403,6 +7305,11 @@ export interface components {
             row_subject_type: string;
             /** Status */
             status: string;
+            /**
+             * Subject Label
+             * @default Subject
+             */
+            subject_label?: string;
             /** Title */
             title: string;
             /**
@@ -7538,7 +7445,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "pending" | "active" | "suspended" | "deactivated";
+            status: "pending" | "active" | "suspended" | "deactivated" | "deletion_pending";
             /** Tenant Id */
             tenant_id: string;
             /**
@@ -7702,6 +7609,12 @@ export interface components {
             };
             /** Owner Id */
             owner_id: string;
+            processing_issue?: components["schemas"]["VaultProcessingIssue"] | null;
+            /**
+             * Security Status
+             * @default pending
+             */
+            security_status?: string;
             /** Size Bytes */
             size_bytes: number;
             /** Status */
@@ -7764,6 +7677,7 @@ export interface components {
             metadata?: {
                 [key: string]: unknown;
             };
+            processing_issue?: components["schemas"]["VaultProcessingIssue"] | null;
             /** Security Scanned At */
             security_scanned_at?: string | null;
             /**
@@ -7910,6 +7824,24 @@ export interface components {
             restored_to_root?: boolean;
             /** Status */
             status: string;
+        };
+        /**
+         * VaultProcessingIssue
+         * @description A professional-facing failure, never raw scanner/provider output.
+         */
+        VaultProcessingIssue: {
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "encrypted_document" | "embedded_content" | "unsafe_document" | "processing_failed";
+            /** Message */
+            message: string;
+            /**
+             * Recovery
+             * @enum {string}
+             */
+            recovery: "replace" | "retry" | "contact_support";
         };
         /** VaultReindexResponse */
         VaultReindexResponse: {
@@ -8169,82 +8101,8 @@ export interface components {
             /** Workspace Id */
             workspace_id?: string | null;
         };
-        /** WorkspaceCreate */
-        WorkspaceCreate: {
-            /** Description */
-            description?: string | null;
-            /** Name */
-            name: string;
-            /** Settings */
-            settings?: {
-                [key: string]: unknown;
-            } | null;
-        };
-        /** WorkspaceLifecycleResponse */
-        WorkspaceLifecycleResponse: {
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "archived" | "restored";
-            /** Workspace Id */
-            workspace_id: string;
-        };
-        /** WorkspaceMemberCreate */
-        WorkspaceMemberCreate: {
-            /** Email */
-            email: string;
-            /**
-             * Role
-             * @default viewer
-             * @enum {string}
-             */
-            role?: "admin" | "editor" | "viewer";
-        };
-        /** WorkspaceMemberResponse */
-        WorkspaceMemberResponse: {
-            /** Email */
-            email: string;
-            /** Is Active */
-            is_active: boolean;
-            /**
-             * Joined At
-             * Format: date-time
-             */
-            joined_at: string;
-            /** Name */
-            name: string;
-            /**
-             * Role
-             * @enum {string}
-             */
-            role: "owner" | "admin" | "editor" | "viewer";
-            /**
-             * Status
-             * @default active
-             * @constant
-             */
-            status?: "active";
-            /** User Id */
-            user_id: string;
-        };
-        /** WorkspaceMemberUpdate */
-        WorkspaceMemberUpdate: {
-            /**
-             * Role
-             * @enum {string}
-             */
-            role: "admin" | "editor" | "viewer";
-        };
-        /** WorkspaceOwnershipTransfer */
-        WorkspaceOwnershipTransfer: {
-            /** User Id */
-            user_id: string;
-        };
         /** WorkspaceResponse */
         WorkspaceResponse: {
-            /** Artifact Count */
-            artifact_count: number;
             /**
              * Created At
              * Format: date-time
@@ -8252,26 +8110,18 @@ export interface components {
             created_at: string;
             /** Description */
             description?: string | null;
-            /** Document Count */
-            document_count: number;
             /** Is Archived */
             is_archived: boolean;
             /** Is Personal */
             is_personal: boolean;
-            /** Member Count */
-            member_count: number;
             /** Name */
             name: string;
-            /** Owner Email */
-            owner_email: string;
             /** Owner Id */
             owner_id: string;
             /** Settings */
             settings: {
                 [key: string]: unknown;
             };
-            /** Shared */
-            shared: boolean;
             /** Slug */
             slug: string;
             /**
@@ -8281,30 +8131,11 @@ export interface components {
             updated_at: string;
             /**
              * User Role
-             * @enum {string}
-             */
-            user_role: "owner" | "admin" | "editor" | "viewer";
-            /** Workspace Id */
-            workspace_id: string;
-        };
-        /** WorkspaceSettingsUpdateResponse */
-        WorkspaceSettingsUpdateResponse: {
-            /** Settings */
-            settings: {
-                [key: string]: unknown;
-            };
-            /**
-             * Status
              * @constant
              */
-            status: "updated";
-        };
-        /** WorkspaceUpdate */
-        WorkspaceUpdate: {
-            /** Description */
-            description?: string | null;
-            /** Name */
-            name?: string | null;
+            user_role: "owner";
+            /** Workspace Id */
+            workspace_id: string;
         };
         /**
          * _SectionSpecIn
@@ -8507,94 +8338,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ArtifactTemplateOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_firm_knowledge_corpus_v1_admin_firm_knowledge_corpus_get: {
-        parameters: {
-            query?: {
-                /** @description Filter to one FirmKnowledgeClass value. */
-                firm_knowledge_class?: string | null;
-                /** @description Filter to one ProvenanceSource value. */
-                provenance_source?: string | null;
-                limit?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FirmKnowledgeCorpusResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_firm_knowledge_settings_v1_admin_firm_knowledge_settings_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FirmKnowledgeSettingsResponse"];
-                };
-            };
-        };
-    };
-    patch_firm_knowledge_settings_v1_admin_firm_knowledge_settings_patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["FirmKnowledgeSettingsPatch"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FirmKnowledgeSettingsResponse"];
                 };
             };
             /** @description Validation Error */
@@ -9468,6 +9211,251 @@ export interface operations {
             };
         };
     };
+    bind_v1_assistant_native_contexts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NativeBindIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NativeContextOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    capture_v1_assistant_native_contexts__context_id__captures_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                context_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NativeCaptureIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NativeContextOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    correct_v1_assistant_native_contexts__context_id__corrections_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                context_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NativeCorrectionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NativeCorrectionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    plan_v1_assistant_native_contexts__context_id__edits_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                context_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NativePlanIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NativeEditOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    begin_v1_assistant_native_contexts__context_id__edits__edit_id__begin_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                context_id: string;
+                edit_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NativeBeginIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NativeEditOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readback_v1_assistant_native_contexts__context_id__edits__edit_id__readback_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                context_id: string;
+                edit_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NativeReadbackIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NativeEditOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resolve_v1_assistant_native_contexts__context_id__resolve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                context_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NativeActorIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NativeContextOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     accept_invite_v1_auth_accept_invite_post: {
         parameters: {
             query?: never;
@@ -9750,6 +9738,35 @@ export interface operations {
             };
         };
     };
+    cancel_chat_completion_v1_chat_completions__stream_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                stream_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     chat_completions_resume_v1_chat_completions__stream_id__resume_get: {
         parameters: {
             query?: never;
@@ -9812,6 +9829,70 @@ export interface operations {
             };
         };
     };
+    email_instruction_v1_chat_email_instructions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailInstructionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailInstructionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    email_result_delivery_v1_chat_email_instructions__instruction_id__deliver_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                instruction_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailDeliveryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     resolve_citation_handle_v1_citations__handle__preview_url_get: {
         parameters: {
             query?: never;
@@ -9832,6 +9913,392 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_collections_v1_collections_get: {
+        parameters: {
+            query: {
+                workspace_id: string;
+                include_archived?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollectionOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_collection_v1_collections_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CollectionCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollectionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_collection_selection_v1_collections_selection_get: {
+        parameters: {
+            query: {
+                workspace_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollectionSelectionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_collection_selection_v1_collections_selection_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CollectionSelectionUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollectionSelectionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_collection_v1_collections__collection_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                collection_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollectionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_empty_collection_v1_collections__collection_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                collection_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_collection_v1_collections__collection_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                collection_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CollectionRename"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollectionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    archive_collection_v1_collections__collection_id__archive_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                collection_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollectionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_files_v1_collections__collection_id__files_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                collection_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollectionFilesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_files_v1_collections__collection_id__files_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                collection_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CollectionFileAdd"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollectionFilesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    restore_collection_v1_collections__collection_id__restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                collection_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollectionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_results_v1_collections__collection_id__results_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                collection_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollectionResultsPage"];
                 };
             };
             /** @description Validation Error */
@@ -10226,10 +10693,12 @@ export interface operations {
     };
     oauth_authorize_v1_connectors__connector_type__oauth_authorize_get: {
         parameters: {
-            query: {
-                workspace_id: string;
+            query?: {
+                workspace_id?: string | null;
                 /** @description Set to 'json' to receive the authorize URL as JSON instead of a 302. The web client uses this because the endpoint sits behind bearer auth — a raw browser navigation could not carry the token, so the SPA fetches the URL (authenticated) and opens it. */
                 response?: string | null;
+                purpose?: "evidence" | "assistant" | "assistant_mailbox" | "native_office";
+                deliver_to_requester?: boolean;
             };
             header?: never;
             path: {
@@ -10272,6 +10741,10 @@ export interface operations {
                 workspace_id: string;
                 limit?: number;
                 offset?: number;
+                include_archived?: boolean;
+                tabular_id?: string | null;
+                deal_id?: string | null;
+                collection_id?: string | null;
             };
             header?: never;
             path?: never;
@@ -10393,6 +10866,70 @@ export interface operations {
             };
         };
     };
+    pin_conversation_v1_conversations__conversation_id__pin_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConversationPinUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationPinState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    restore_conversation_v1_conversations__conversation_id__restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     update_conversation_title_v1_conversations__conversation_id__title_put: {
         parameters: {
             query?: never;
@@ -10417,72 +10954,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_deal_intakes_v1_deal_intakes_get: {
-        parameters: {
-            query: {
-                workspace_id: string;
-                status?: ("draft" | "receiving" | "processing" | "needs_user_input" | "ready_for_confirmation" | "confirming" | "confirmed" | "failed" | "cancelled") | null;
-                limit?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DealIntakeListResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    create_deal_intake_v1_deal_intakes_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DealIntakeCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DealIntakeDetailResponse"];
                 };
             };
             /** @description Validation Error */
@@ -10597,180 +11068,6 @@ export interface operations {
             };
         };
     };
-    import_connected_deal_evidence_v1_deal_intakes__intake_id__connected_imports_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                intake_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DealIntakeConnectedImport"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DealIntakeDetailResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    stream_deal_intake_events_v1_deal_intakes__intake_id__events_get: {
-        parameters: {
-            query?: {
-                after?: number;
-            };
-            header?: never;
-            path: {
-                intake_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    add_deal_intake_file_v1_deal_intakes__intake_id__files_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                intake_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DealIntakeFileCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DealIntakeDetailResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    update_deal_intake_file_v1_deal_intakes__intake_id__files__intake_file_id__patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                intake_id: string;
-                intake_file_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DealIntakeFileUpdate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DealIntakeDetailResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    prepare_deal_intake_v1_deal_intakes__intake_id__prepare_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                intake_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DealIntakePrepare"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DealIntakeDetailResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     list_deals_v1_deals_get: {
         parameters: {
             query: {
@@ -10831,16 +11128,18 @@ export interface operations {
             };
         };
     };
-    create_deal_v1_deals_post: {
+    establish_deal_context_v1_deals_context_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
             path?: never;
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["DealCreate"];
+                "application/json": components["schemas"]["DealContextEstablish"];
             };
         };
         responses: {
@@ -10850,38 +11149,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DealMutationResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_deal_contract_v1_deals_contract_get: {
-        parameters: {
-            query: {
-                workspace_id: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DealContractResponse"];
+                    "application/json": components["schemas"]["DealContextEstablishResponse"];
                 };
             };
             /** @description Validation Error */
@@ -10913,70 +11181,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DealDetailResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    delete_empty_deal_v1_deals__deal_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    update_deal_v1_deals__deal_id__patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DealUpdate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DealUpdateResponse"];
                 };
             };
             /** @description Validation Error */
@@ -11058,13 +11262,81 @@ export interface operations {
             };
         };
     };
-    unlink_deal_document_v1_deals__deal_id__documents__document_id__delete: {
+    list_deal_sharing_v1_deals__deal_id__sharing_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+            };
+            header?: never;
+            path: {
+                deal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DealSharingResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    share_deal_v1_deals__deal_id__sharing_put: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 deal_id: string;
-                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DealShareRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DealShareResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revoke_deal_share_v1_deals__deal_id__sharing__user_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deal_id: string;
+                user_id: string;
             };
             cookie?: never;
         };
@@ -11088,19 +11360,36 @@ export interface operations {
             };
         };
     };
-    update_deal_document_v1_deals__deal_id__documents__document_id__patch: {
+    gmail_notification_v1_email_notifications_gmail_post: {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                deal_id: string;
-                document_id: string;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
             };
+        };
+    };
+    manage_mail_notifications_v1_email_notifications_manage_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["DealDocumentUpdate"];
+                "application/json": components["schemas"]["MailNotificationOperation"];
             };
         };
         responses: {
@@ -11110,7 +11399,38 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DealDocumentEnvelope"];
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    outlook_notification_v1_email_notifications_outlook_post: {
+        parameters: {
+            query?: {
+                validationToken?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */
@@ -11767,7 +12087,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["FirmActivityResponse"][];
                 };
             };
             /** @description Validation Error */
@@ -11796,7 +12116,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["FirmBillingResponse"];
                 };
             };
         };
@@ -11942,7 +12262,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["FirmOnboardingState"];
                 };
             };
         };
@@ -11954,7 +12274,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FirmOnboardingUpdate"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -11962,7 +12286,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["FirmOnboardingState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -12015,7 +12348,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["FirmProfileResponse"];
                 };
             };
         };
@@ -12035,7 +12368,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["FirmSettingsResponse"];
                 };
             };
         };
@@ -12047,7 +12380,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FirmSettingsUpdate"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -12055,7 +12392,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["FirmSettingsUpdatedResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -12552,409 +12898,6 @@ export interface operations {
             };
         };
     };
-    archive_tabular_v1_tabular__tabular_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                tabular_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    update_tabular_v1_tabular__tabular_id__patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                tabular_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TabularPatch"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TabularSummary"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    accept_tabular_v1_tabular__tabular_id__acceptance_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                tabular_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TabularScheduleAcceptance"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TabularSchedulePosition"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    update_tabular_cell_v1_tabular__tabular_id__cells__cell_id__patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                tabular_id: string;
-                cell_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TabularCellPatch"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TabularCellResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_tabular_cell_revisions_v1_tabular__tabular_id__cells__cell_id__revisions_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                tabular_id: string;
-                cell_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TabularCellRevisionResponse"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    apply_tabular_change_v1_tabular__tabular_id__changes_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                tabular_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TabularChangeRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TabularChangeResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    add_tabular_column_v1_tabular__tabular_id__columns_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                tabular_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TabularColumnCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TabularColumnResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    delete_tabular_column_v1_tabular__tabular_id__columns__column_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                tabular_id: string;
-                column_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    update_tabular_column_v1_tabular__tabular_id__columns__column_id__patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                tabular_id: string;
-                column_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TabularColumnPatch"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TabularColumnResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_tabular_comments_v1_tabular__tabular_id__comments_get: {
-        parameters: {
-            query?: {
-                status?: "open" | "resolved" | "all";
-            };
-            header?: never;
-            path: {
-                tabular_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TabularCommentResponse"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    create_tabular_comment_v1_tabular__tabular_id__comments_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                tabular_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TabularCommentCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TabularCommentResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    resolve_tabular_comment_v1_tabular__tabular_id__comments__comment_id__resolve_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                tabular_id: string;
-                comment_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TabularCommentResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     export_tabular_v1_tabular__tabular_id__export_get: {
         parameters: {
             query?: never;
@@ -13056,7 +12999,7 @@ export interface operations {
             };
         };
     };
-    get_tabular_position_v1_tabular__tabular_id__position_get: {
+    live_tabular_updates_v1_tabular__tabular_id__updates_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -13067,212 +13010,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Successful Response */
+            /** @description Authorized live invalidations; initial/reconnected tabular_changed requires a grid refresh. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TabularSchedulePosition"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    add_tabular_subject_v1_tabular__tabular_id__rows_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                tabular_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TabularSubjectCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TabularRowResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    delete_tabular_subject_v1_tabular__tabular_id__rows__row_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                tabular_id: string;
-                row_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    update_tabular_subject_v1_tabular__tabular_id__rows__row_id__patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                tabular_id: string;
-                row_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TabularRowPatch"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TabularRowResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    add_tabular_subject_evidence_v1_tabular__tabular_id__rows__row_id__evidence_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                tabular_id: string;
-                row_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TabularEvidenceLinkCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TabularEvidenceResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    remove_tabular_evidence_v1_tabular__tabular_id__rows__row_id__evidence__evidence_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                tabular_id: string;
-                row_id: string;
-                evidence_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    sync_tabular_evidence_v1_tabular__tabular_id__sync_evidence_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                tabular_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TabularRowResponse"][];
+                    "text/event-stream": unknown;
                 };
             };
             /** @description Validation Error */
@@ -13354,32 +13098,12 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["AccountDeletionCancelResponse"];
                 };
             };
         };
     };
     change_password_v1_users_me_change_password_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-        };
-    };
-    delete_own_account_v1_users_me_delete_account_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -13414,7 +13138,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["AccountDeletionStatusResponse"];
                 };
             };
         };
@@ -13527,7 +13251,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["AccountDeletionRequestResponse"];
                 };
             };
         };
@@ -14222,6 +13946,7 @@ export interface operations {
         parameters: {
             query: {
                 workspace_id: string;
+                collection_id?: string | null;
             };
             header?: never;
             path?: never;
@@ -14253,6 +13978,7 @@ export interface operations {
         parameters: {
             query: {
                 workspace_id: string;
+                collection_id?: string | null;
             };
             header?: never;
             path?: never;
@@ -14285,6 +14011,7 @@ export interface operations {
             query: {
                 workspace_id: string;
                 root_folder_id?: string | null;
+                collection_id?: string | null;
             };
             header: {
                 "Idempotency-Key": string;
@@ -14348,7 +14075,8 @@ export interface operations {
     list_workspaces_v1_workspaces_get: {
         parameters: {
             query?: {
-                include_archived?: boolean;
+                after?: string | null;
+                limit?: number;
             };
             header?: never;
             path?: never;
@@ -14363,39 +14091,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WorkspaceResponse"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    create_workspace_v1_workspaces_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["WorkspaceCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WorkspaceResponse"];
                 };
             };
             /** @description Validation Error */
@@ -14440,72 +14135,6 @@ export interface operations {
             };
         };
     };
-    update_workspace_v1_workspaces__workspace_id__patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                workspace_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["WorkspaceUpdate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WorkspaceResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    archive_workspace_v1_workspaces__workspace_id__archive_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                workspace_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WorkspaceLifecycleResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     list_workspace_artifacts_v1_workspaces__workspace_id__artifacts_get: {
         parameters: {
             query?: {
@@ -14532,268 +14161,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WorkspaceArtifactListResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_workspace_members_v1_workspaces__workspace_id__members_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                workspace_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WorkspaceMemberResponse"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    add_workspace_member_v1_workspaces__workspace_id__members_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                workspace_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["WorkspaceMemberCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WorkspaceMemberResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    remove_workspace_member_v1_workspaces__workspace_id__members__user_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                workspace_id: string;
-                user_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    update_workspace_member_v1_workspaces__workspace_id__members__user_id__patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                workspace_id: string;
-                user_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["WorkspaceMemberUpdate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WorkspaceMemberResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    restore_workspace_v1_workspaces__workspace_id__restore_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                workspace_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WorkspaceLifecycleResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_workspace_settings_v1_workspaces__workspace_id__settings_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                workspace_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    update_workspace_settings_v1_workspaces__workspace_id__settings_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                workspace_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WorkspaceSettingsUpdateResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    transfer_workspace_ownership_v1_workspaces__workspace_id__transfer_ownership_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                workspace_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["WorkspaceOwnershipTransfer"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WorkspaceResponse"];
                 };
             };
             /** @description Validation Error */

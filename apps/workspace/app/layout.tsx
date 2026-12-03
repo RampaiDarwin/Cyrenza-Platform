@@ -1,13 +1,14 @@
 import type { Metadata, Viewport } from 'next';
 import '../src/index.css';
 import { Providers } from './providers';
+import { headers } from 'next/headers';
 
 export const metadata: Metadata = {
   title: {
     default: 'Cyrenza Workspace',
     template: '%s | Cyrenza Workspace',
   },
-  description: 'Cyrenza — the AI platform for commercial real estate. Underwrite deals, abstract leases, and draft investment memos with every figure traced to its source.',
+  description: 'Cyrenza gives commercial real estate professionals one Assistant for sourced answers, populated tables and professional documents.',
   icons: {
     icon: [{ url: '/cyrenza-logo.svg', type: 'image/svg+xml' }],
     apple: '/cyrenza-logo.svg',
@@ -30,18 +31,19 @@ export const viewport: Viewport = {
   ],
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const nonce = (await headers()).get('x-nonce') ?? undefined;
   return (
     <html lang="en" suppressHydrationWarning>
       <body 
         className="workspace-app font-sans antialiased bg-background text-foreground"
         style={{ margin: 0, padding: 0, minHeight: '100dvh' }}
       >
-        <Providers>
+        <Providers nonce={nonce}>
           {children}
         </Providers>
       </body>

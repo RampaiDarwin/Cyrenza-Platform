@@ -38,7 +38,7 @@ describe('product language', () => {
   });
 
   it('does not expose raw Deal-preparation activity', () => {
-    expect(dealPreparationActivity('classifier_agent_running')).toBe('Classifying documents');
-    expect(dealPreparationActivity('unknown_internal_stage')).toBe('Preparing Deal');
+    expect(dealPreparationActivity('classifier_agent_running')).toBe('Reading documents');
+    expect(dealPreparationActivity('unknown_internal_stage')).toBe('Understanding the Deal');
   });
 });

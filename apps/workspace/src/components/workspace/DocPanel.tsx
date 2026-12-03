@@ -2,21 +2,22 @@ import React, { useRef, useEffect, useCallback, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
-import {
-  Loader2,
-  Copy,
-  Download,
-  FileText,
-  PanelRight,
-} from 'lucide-react';
+import { CircleNotch as Loader2, Copy, DownloadSimple as Download, FileText, SidebarSimple as PanelRight } from '@phosphor-icons/react';
 import { Tooltip } from '@/components/ui/overlay/tooltip';
 import { MarkdownRenderer } from '@/components/ui/feedback/markdown-renderer';
 import { DocumentRenderer } from '@/components/workspace/DocumentRenderer';
+import { CitedSourcePreview } from './CitedSourcePreview';
+import dynamic from 'next/dynamic';
+
+const PdfDocumentPreview = dynamic(() => import('./CitedPdfPage'), { ssr: false });
 import { Button } from '@/components/ui/primitives/button';
 import { useUIStore, useChatStore, useAuthStore, useWorkspacesStore } from '@/stores';
 import { vaultApi, getApiBaseUrl } from '@/lib/api';
+import { artifactsApi } from '@/lib/api/artifacts';
+import { ApiError } from '@/lib/api/errors';
 import { formatProductDate, productFieldLabel } from '@/lib/product-language';
 import { notify } from '@/lib/notify';
+import { downloadArtifact } from '@/lib/artifact-download';
 
 // MIME types for Office documents that mammoth can convert
 const DOCX_MIME_TYPES = [
@@ -70,6 +71,7 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose, docked = true }) =
   const [previewFileId, setPreviewFileId] = useState<string | null>(null);
   const [vaultPreviewError, setVaultPreviewError] = useState<string | null>(null);
   const [vaultPreviewUrl, setVaultPreviewUrl] = useState<string | null>(null);
+  const [vaultPdfBytes, setVaultPdfBytes] = useState<Uint8Array | null>(null);
   const [vaultPreviewMimeType, setVaultPreviewMimeType] = useState('');
   const [docxBlob, setDocxBlob] = useState<Blob | null>(null);
   const [pptxBlob, setPptxBlob] = useState<Blob | null>(null);
@@ -91,18 +93,26 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose, docked = true }) =
   
   // Get streaming artifact state from chat store
   const artifacts = useChatStore(state => state.streaming.artifacts);
-  // Prefer streaming artifact; fall back to the most recent completed artifact matching the open doc
-  const currentStreamingArtifact = artifacts.find(a => a.isStreaming)
-    ?? (selectedDocument?.artifact_id ? artifacts.find(a => a.artifact_id === selectedDocument.artifact_id) : null)
-    ?? (artifacts.length > 0 ? artifacts[artifacts.length - 1] : null);
+  // Another returned result must never replace the document being inspected.
+  const currentStreamingArtifact = selectedDocument?.artifact_id
+    ? artifacts.find(a => a.artifact_id === selectedDocument.artifact_id)
+    : null;
   
   // Determine mode
   const isVaultPreview = selectedDocument?.source === 'vault';
   const showingDetails = isVaultPreview && selectedDocument.view === 'details';
   const vaultPreviewLoading = vaultPreviewPending || previewFileId !== selectedDocument?.fileId;
   const workspaceId = useAuthStore(state => state.currentWorkspaceId);
+  const currentUser = useAuthStore(state => state.user);
   const currentWorkspace = useWorkspacesStore(state => workspaceId ? state.workspaces.get(workspaceId) : null);
   const queryClient = useQueryClient();
+  const artifactDetailQuery = useQuery({
+    queryKey: ['artifacts', 'viewer-detail', workspaceId, selectedDocument?.artifact_id],
+    queryFn: () => artifactsApi.get(selectedDocument!.artifact_id),
+    enabled: Boolean(isOpen && !isVaultPreview && selectedDocument?.artifact_id && !currentStreamingArtifact?.isStreaming),
+    retry: false, staleTime: 0,
+  });
+  const artifactReadable = Boolean(isOpen && !isVaultPreview && artifactDetailQuery.data && !artifactDetailQuery.isError && !artifactDetailQuery.isFetching);
   const fileDetailQuery = useQuery({
     queryKey: ['vault', 'file-detail', workspaceId, selectedDocument?.fileId],
     enabled: isOpen && showingDetails && !!selectedDocument?.fileId,
@@ -113,6 +123,10 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose, docked = true }) =
   });
   const detailFile = fileDetailQuery.data?.file;
   const detailMimeType = detailFile?.mime_type || selectedDocument?.mimeType || 'Unknown';
+  const canRetryEvidence = Boolean(
+    currentUser?.roles?.some((role) => ['owner', 'admin', 'super_admin'].includes(role))
+    || ['owner', 'admin'].includes(currentWorkspace?.user_role || ''),
+  );
   const [retryingEvidence, setRetryingEvidence] = useState(false);
   const retryEvidence = async () => {
     if (!selectedDocument?.fileId || retryingEvidence) return;
@@ -212,7 +226,7 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose, docked = true }) =
 
   // Fetch vault file content when previewing a vault file
   useEffect(() => {
-    if (!isOpen || !isVaultPreview || !selectedDocument?.fileId) {
+    if (!isOpen || !isVaultPreview || !selectedDocument?.fileId || selectedDocument.sourceLocation) {
       setPreviewFileId(null);
       setVaultPreviewContent(null);
       setVaultPreviewHtml(null);
@@ -222,6 +236,7 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose, docked = true }) =
       setVaultPreviewError(null);
       setVaultPreviewLoading(false);
       setVaultPreviewUrl(null);
+      setVaultPdfBytes(null);
       return;
     }
 
@@ -233,6 +248,7 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose, docked = true }) =
     setPreviewFileId(fileId);
     setVaultPreviewLoading(true);
     setVaultPreviewUrl(null);
+    setVaultPdfBytes(null);
     setVaultPreviewError(null);
     setVaultPreviewContent(null);
     setVaultPreviewHtml(null);
@@ -291,8 +307,12 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose, docked = true }) =
           });
           setSpreadsheetData({ sheets, activeSheet: 0 });
         }
-        // For images, PDFs — create an object URL
-        else if (mimeType.startsWith('image/') || mimeType === 'application/pdf') {
+        else if (mimeType === 'application/pdf') {
+          const bytes = new Uint8Array(await blob.arrayBuffer());
+          if (!cancelled) setVaultPdfBytes(bytes);
+        }
+        // Images — create an object URL
+        else if (mimeType.startsWith('image/')) {
           objectUrl = URL.createObjectURL(blob);
           setVaultPreviewUrl(objectUrl);
         }
@@ -323,60 +343,40 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose, docked = true }) =
       cancelled = true;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [isOpen, isVaultPreview, selectedDocument?.fileId, selectedDocument?.mimeType, workspaceId]);
+  }, [isOpen, isVaultPreview, selectedDocument?.fileId, selectedDocument?.mimeType, selectedDocument?.sourceLocation, workspaceId]);
 
-  // Fetch artifact content when opening a non-vault artifact with no content
+  // A saved result (including a returned older document) rechecks metadata
+  // before displaying inline text, bytes, embeds or download controls.
   const [artifactLoading, setArtifactLoading] = useState(false);
   const [artifactBlob, setArtifactBlob] = useState<Blob | null>(null);
+  const [artifactError, setArtifactError] = useState<string | null>(null);
+  const [artifactLoadedFor, setArtifactLoadedFor] = useState<string | null>(null);
   useEffect(() => {
-    if (!isOpen || isVaultPreview || !selectedDocument?.artifact_id) return;
-    // If we already have content from streaming or store, skip
-    if (docPanelContent) return;
-    // If actively streaming this artifact, skip — content comes from the stream
-    if (currentStreamingArtifact?.isStreaming) return;
-
+    setArtifactBlob(null); setArtifactLoadedFor(null); setArtifactError(null);
+    if (!isOpen || isVaultPreview || !selectedDocument?.artifact_id || !artifactReadable) { setArtifactLoading(false); return; }
+    const id = selectedDocument.artifact_id;
+    if (docPanelContent) { setArtifactLoadedFor(id); setArtifactLoading(false); return; }
     let cancelled = false;
     setArtifactLoading(true);
-
-    import('@/lib/api/artifacts').then(({ artifactsApi }) => {
+    const fmt = (selectedDocument.format || '').toLowerCase();
+    const isBinary = ['docx', 'doc', 'xlsx', 'xls', 'pdf', 'pptx', 'ppt'].includes(fmt);
+    void artifactsApi.getViewBlob(id).then(async (blob) => {
       if (cancelled) return;
-      // v4 April 2026: use /view endpoint for inline rendering.
-      // For binary formats (docx, xlsx, pdf), store the raw blob and use
-      // DocumentRenderer. Only decode to text for text-based formats.
-      // PPTX is intentionally excluded — it's rendered via Office Online
-      // using the signed download_url, no blob needed.
-      const fmt = (selectedDocument.format || '').toLowerCase();
-      if (fmt === 'pptx' || fmt === 'ppt') {
-        setArtifactLoading(false);
-        return;
+      if (isBinary) setArtifactBlob(blob);
+      else {
+        const text = await blob.text();
+        if (cancelled) return;
+        useUIStore.getState().setDocPanelContent(text);
       }
-      const isBinary = ['docx', 'doc', 'xlsx', 'xls', 'pdf'].includes(fmt);
-
-      artifactsApi.getViewBlob(selectedDocument.artifact_id).then(async (blob) => {
-        if (cancelled) return;
-        if (isBinary) {
-          // Store blob for DocumentRenderer — do NOT call blob.text() on binary
-          setArtifactBlob(blob);
-        } else {
-          // Text-based formats: decode and store as string for markdown rendering
-          const text = await blob.text();
-          useUIStore.getState().setDocPanelContent(text);
-        }
-        setArtifactLoading(false);
-      }).catch(() => {
-        if (cancelled) return;
-        setArtifactLoading(false);
-        // If download fails, try to use the artifact content from the streaming state
-        const streamingArtifacts = useChatStore.getState().streaming.artifacts;
-        const match = streamingArtifacts.find(a => a.artifact_id === selectedDocument.artifact_id);
-        if (match?.content) {
-          useUIStore.getState().setDocPanelContent(match.content);
-        }
-      });
+      setArtifactLoadedFor(id); setArtifactLoading(false);
+    }).catch((cause) => {
+      if (cancelled) return;
+      setArtifactLoading(false);
+      setArtifactError(cause instanceof ApiError && [401, 403, 404, 410].includes(cause.status ?? 0)
+        ? 'This document is no longer available to you.' : 'This document could not be loaded.');
     });
-
     return () => { cancelled = true; };
-  }, [isOpen, isVaultPreview, selectedDocument?.artifact_id, selectedDocument?.format, docPanelContent, currentStreamingArtifact?.isStreaming]);
+  }, [isOpen, isVaultPreview, selectedDocument?.artifact_id, selectedDocument?.format, docPanelContent, artifactReadable]);
 
   // Cleanup object URL on unmount
   useEffect(() => {
@@ -603,15 +603,14 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose, docked = true }) =
                     </button>
                   )}
                   {/* Download button for artifacts */}
-                  {!isVaultPreview && currentStreamingArtifact?.download_url && (
-                    <a
-                      href={resolveApiUrl(currentStreamingArtifact.download_url)}
-                      download
+                  {!isVaultPreview && artifactReadable && !artifactError && (
+                    <button type="button"
+                      onClick={() => { void downloadArtifact({ artifactId: selectedDocument.artifact_id, title: selectedDocument.title, format: selectedDocument.format }); }}
                       className="ui-control-copy workspace-sidepeek-control"
                       aria-label={`Download ${selectedDocument.title}`}
                     >
                       <Download className="w-4 h-4 text-muted-foreground" />
-                    </a>
+                    </button>
                   )}
                 </>
               )}
@@ -631,12 +630,12 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose, docked = true }) =
               className="ui-control-copy workspace-sidepeek-control"
               aria-label="Close document preview"
             >
-              <PanelRight className="h-4 w-4" />
+              <PanelRight mirrored className="h-4 w-4" />
             </button>
           </div>
 
           {/* Copy button bar - hide for vault preview and when both panels are open */}
-          {!isVaultPreview && !showCitationPanel && (
+          {!isVaultPreview && artifactReadable && !artifactError && !showCitationPanel && (
             <div className="flex items-center justify-end px-4 py-2">
               <Tooltip content={copied ? "Copied!" : "Copy content"} position="top">
                 <button
@@ -652,20 +651,33 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose, docked = true }) =
           {/* Content Area */}
           {showingDetails && (
             <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
-              {detailFile?.indexing_status === 'failed' && (
-                <Button variant="secondary" size="sm" className="h-8" disabled={retryingEvidence} onClick={() => void retryEvidence()}>
-                  {retryingEvidence ? 'Retrying…' : 'Retry processing'}
-                </Button>
-              )}
             {fileDetailQuery.isLoading ? <p className="mt-8 text-sm text-muted-foreground">Loading file details…</p> : fileDetailQuery.error ? <p role="alert" className="mt-8 text-sm text-destructive">File details could not be loaded.</p> : fileDetailQuery.data && detailFile && <div className="mt-8 space-y-8">
               <section><h3 className="mb-3 text-sm text-foreground">File information</h3><dl className="grid gap-x-8 gap-y-4 border-y border-border py-4 sm:grid-cols-2"><VaultFact label="Format" value={detailMimeType.split('/').pop()?.toUpperCase() || detailMimeType} /><VaultFact label="Folder" value={detailFile.folder || 'Vault root'} /><VaultFact label="Size" value={formatSize(detailFile.size)} /><VaultFact label="Updated" value={formatProductDate(detailFile.updated_at)} /><VaultFact label="Versions" value={String(fileDetailQuery.data.versions.length)} /></dl></section>
-              {detailFile.error_message && <section><h3 className="mb-3 text-sm text-foreground">Cyrenza needs your attention</h3><p className="border-y border-border py-4 text-sm text-destructive">{detailFile.error_message}</p></section>}
+              {(detailFile.processing_issue || detailFile.error_message) && <section>
+                <h3 className="mb-3 text-sm text-foreground">Cyrenza needs your attention</h3>
+                <div className="space-y-3 border-y border-border py-4">
+                  <p className="text-sm text-foreground">{detailFile.processing_issue?.message || detailFile.error_message}</p>
+                  {detailFile.processing_issue?.recovery === 'replace' && <p className="text-xs text-muted-foreground">Replace this file with a copy that does not contain the unsupported or unsafe content.</p>}
+                  {detailFile.processing_issue?.recovery === 'contact_support' && <p className="text-xs text-muted-foreground">Contact support with this file name and its processing issue code: {detailFile.processing_issue.code}.</p>}
+                  {detailFile.processing_issue?.recovery === 'retry' && canRetryEvidence && (
+                    <Button variant="secondary" size="sm" className="h-8" disabled={retryingEvidence} onClick={() => void retryEvidence()}>
+                      {retryingEvidence ? 'Retrying…' : 'Retry processing'}
+                    </Button>
+                  )}
+                  {detailFile.processing_issue?.recovery === 'retry' && !canRetryEvidence && <p className="text-xs text-muted-foreground">A workspace owner or administrator can retry processing.</p>}
+                </div>
+              </section>}
               <EvidenceVersions versions={fileDetailQuery.data.versions as unknown as Record<string, unknown>[]} />
               <section><h3 className="mb-3 text-sm text-foreground">Access</h3><dl className="grid gap-x-8 gap-y-4 border-y border-border py-4 sm:grid-cols-2"><VaultFact label="Workspace" value={currentWorkspace?.name || 'Current workspace'} /><VaultFact label="Access" value={productFieldLabel(detailFile.access_level)} /><VaultFact label="Available to" value={detailFile.allowed_users?.length ? `${detailFile.allowed_users.length} selected members` : detailFile.access_level === 'workspace' || !detailFile.access_level ? 'All workspace members' : 'Owner and administrators'} /></dl></section>
             </div>}
             </div>
           )}
-          <div hidden={showingDetails} className={`min-h-0 flex-1 overflow-y-auto ${docxBlob ? '' : 'px-4 pb-4'}`} ref={contentRef}>
+          {isVaultPreview && selectedDocument?.sourceLocation && selectedDocument.fileId && !showingDetails ? (
+            <div className="min-h-0 flex-1 overflow-auto px-4 pb-4">
+              <CitedSourcePreview key={`${workspaceId}:${selectedDocument.fileId}:${JSON.stringify(selectedDocument.sourceLocation)}`}
+                fileId={selectedDocument.fileId} title={selectedDocument.title} location={selectedDocument.sourceLocation} />
+            </div>
+          ) : <div hidden={showingDetails} className={`min-h-0 flex-1 overflow-y-auto ${docxBlob ? '' : 'px-4 pb-4'}`} ref={contentRef}>
             {/* Docx preview — Word-style page rendering. The .docx-host class
                 becomes the scroll container (set in index.css); docx-preview
                 emits its own .docx-wrapper inside, with each page as a
@@ -832,12 +844,8 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose, docked = true }) =
                     )}
 
                     {/* PDF preview */}
-                    {vaultPreviewUrl && vaultPreviewMimeType === 'application/pdf' && !vaultPreviewLoading && (
-                      <iframe
-                        src={vaultPreviewUrl}
-                        title={selectedDocument.title}
-                        className="w-full h-[70vh] border-0"
-                      />
+                    {vaultPdfBytes && vaultPreviewMimeType === 'application/pdf' && !vaultPreviewLoading && (
+                      <PdfDocumentPreview bytes={vaultPdfBytes} />
                     )}
 
                     {/* PowerPoint preview — delegate to DocumentRenderer (shows download prompt) */}
@@ -851,7 +859,7 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose, docked = true }) =
                     )}
 
                     {/* File metadata when no content available */}
-                    {!vaultPreviewLoading && !vaultPreviewError && !vaultPreviewContent && !vaultPreviewHtml && !docxBlob && !pptxBlob && !spreadsheetData && !vaultPreviewUrl && selectedDocument && (
+                    {!vaultPreviewLoading && !vaultPreviewError && !vaultPreviewContent && !vaultPreviewHtml && !docxBlob && !pptxBlob && !spreadsheetData && !vaultPreviewUrl && !vaultPdfBytes && selectedDocument && (
                       <div className="flex flex-col items-center gap-3 py-12 text-center">
                         <FileText className="w-8 h-8 text-muted-foreground" />
                         <div className="space-y-1">
@@ -865,16 +873,24 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose, docked = true }) =
                 ) : (
                   /* Artifact content — format-aware rendering */
                   <>
+                    {artifactReadable && artifactDetailQuery.data?.metadata?.is_stale === true && <p role="status" className="mb-4 text-sm text-muted-foreground">
+                      Out of date. A source used for this document has changed. This is the preserved earlier version; ask the Assistant to update it before relying on it.
+                    </p>}
+                    {artifactDetailQuery.isError && <p role="alert" className="py-6 text-sm text-muted-foreground">{artifactDetailQuery.error instanceof ApiError && [401, 403, 404, 410].includes(artifactDetailQuery.error.status ?? 0)
+                      ? 'This document is no longer available to you.' : 'This document could not be checked. Try reopening it.'}</p>}
+                    {artifactError && <p role="alert" className="py-6 text-sm text-muted-foreground">{artifactError}</p>}
+                    {!artifactReadable && !artifactDetailQuery.isError && <p role="status" className="py-6 text-sm text-muted-foreground">Loading document…</p>}
                     {!docPanelContent && (currentStreamingArtifact?.isStreaming || artifactLoading) && (
                       <div className="flex items-center gap-2 mb-4 text-muted-foreground">
                         <Loader2 className="w-4 h-4 animate-spin" />
                         <span className="text-sm tracking-[-0.025em]">
-                          {currentStreamingArtifact?.isStreaming ? 'Generating document...' : 'Loading artifact...'}
+                          Opening document…
                         </span>
                       </div>
                     )}
 
                     {(() => {
+                      if (!artifactReadable || artifactError || artifactLoadedFor !== selectedDocument?.artifact_id) return null;
                       const fmt = currentStreamingArtifact?.format || selectedDocument?.format || 'markdown';
                       const isBinaryFormat = ['docx', 'xlsx', 'pdf', 'pptx', 'ppt'].includes(fmt);
                       const isComplete = currentStreamingArtifact && !currentStreamingArtifact.isStreaming;
@@ -882,13 +898,12 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose, docked = true }) =
 
                       // PPTX — Office Online embed via DocumentRenderer. Uses
                       // the signed download_url directly (no blob fetch).
-                      if (isPptx && currentStreamingArtifact?.download_url) {
+                      if (isPptx && artifactBlob) {
                         return (
                           <DocumentRenderer
-                            blob={null}
+                            blob={artifactBlob}
                             format={fmt}
                             title={selectedDocument?.title || currentStreamingArtifact?.title}
-                            publicUrl={resolveApiUrl(currentStreamingArtifact.download_url)}
                           />
                         );
                       }
@@ -1046,7 +1061,7 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose, docked = true }) =
               </div>
             </div>
             )}
-          </div>
+          </div>}
         </motion.aside>
       )}
     </AnimatePresence>

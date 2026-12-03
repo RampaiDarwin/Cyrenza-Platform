@@ -90,17 +90,15 @@ export type {
   ConnectionsStore,
 } from './connections';
 
-// Workspaces Store - Workspace management, members, invitations
+// Private account storage context
 export {
   useWorkspacesStore,
   selectCurrentWorkspace,
   selectWorkspacesList,
-  selectWorkspaceMembers,
 } from './workspaces';
 export type {
   Workspace,
   WorkspaceSettings,
-  WorkspaceMember,
   WorkspacesState,
   WorkspacesActions,
   WorkspacesStore,

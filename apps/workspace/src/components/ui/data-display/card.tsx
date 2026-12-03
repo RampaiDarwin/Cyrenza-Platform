@@ -1,6 +1,11 @@
 import * as React from "react"
 import { cn } from "@/lib/utils"
 
+/** The flat full-width container used by the workspace's empty-state cards. */
+export function WorkspaceCard({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
+  return <div className={cn('border border-border/40 bg-card', className)} {...props} />;
+}
+
 const Card = React.forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement>

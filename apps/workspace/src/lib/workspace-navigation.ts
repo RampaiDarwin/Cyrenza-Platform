@@ -14,8 +14,10 @@ export function navigateWorkspace(href: string, options?: { replace?: boolean })
   startTransition(() => {
     if (options?.replace) {
       window.history.replaceState(null, '', nextLocation);
+      window.dispatchEvent(new Event('cyrenza:navigate'));
       return;
     }
     window.history.pushState(null, '', nextLocation);
+    window.dispatchEvent(new Event('cyrenza:navigate'));
   });
 }

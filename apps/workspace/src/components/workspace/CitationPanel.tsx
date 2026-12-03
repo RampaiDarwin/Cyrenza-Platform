@@ -10,19 +10,9 @@
  * 2026-05 brief — supersedes the prior list-then-detail pattern.
  */
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import {
-  PanelRight,
-  FileText,
-  Globe,
-  Eye,
-  ExternalLink,
-  Database,
-  Users,
-  ScrollText,
-  BarChart3,
-} from 'lucide-react';
+import { SidebarSimple as PanelRight, FileText, Globe, Eye, ArrowSquareOut as ExternalLink, Database, Users, Scroll as ScrollText, ChartBar as BarChart3 } from '@phosphor-icons/react';
 import { useUIStore } from '@/stores';
 import type { SelectedDocument, SelectedCitation } from '@/stores/ui/types';
 
@@ -90,6 +80,8 @@ interface CitationPanelProps {
 const CitationPanel: React.FC<CitationPanelProps> = ({ isOpen, onClose, docked = true }) => {
   const selectedCitation = useUIStore((state) => state.workspaceUI.selectedCitation);
   const openDocPanel = useUIStore((state) => state.openDocPanel);
+  const [openError, setOpenError] = useState<string | null>(null);
+  useEffect(() => setOpenError(null), [selectedCitation?.marker]);
 
   // Esc key → close. Listening at document level so it works whether the
   // panel itself has focus or not.
@@ -151,6 +143,7 @@ const CitationPanel: React.FC<CitationPanelProps> = ({ isOpen, onClose, docked =
   // Vault citations resolve an opaque tenant-bound handle. Raw file and chunk
   // identifiers never need to cross the public Assistant contract.
   const openVaultFile = async () => {
+    setOpenError(null);
     if (kind === 'prov' && c.handle) {
       const pendingWindow = window.open('', '_blank', 'noopener,noreferrer');
       try {
@@ -166,6 +159,7 @@ const CitationPanel: React.FC<CitationPanelProps> = ({ isOpen, onClose, docked =
         if (!docked) onClose();
       } catch {
         pendingWindow?.close();
+        setOpenError('This source could not be opened. Its access or stored file may have changed.');
       }
       return;
     }
@@ -174,7 +168,10 @@ const CitationPanel: React.FC<CitationPanelProps> = ({ isOpen, onClose, docked =
     // source_id path for authenticated, persisted history and native product
     // surfaces that already resolved the Vault file inside this workspace.
     const fileId = c.artifact_id ?? c.source_id;
-    if (!fileId) return;
+    if (!fileId) {
+      setOpenError('The file reference for this source is unavailable.');
+      return;
+    }
     openDocPanel({
       artifact_id: c.artifact_id || fileId,
       type: 'document',
@@ -224,7 +221,7 @@ const CitationPanel: React.FC<CitationPanelProps> = ({ isOpen, onClose, docked =
             className="ui-control-copy workspace-sidepeek-control"
             aria-label="Close source panel"
           >
-            <PanelRight className="w-4 h-4" />
+            <PanelRight mirrored className="w-4 h-4" />
           </button>
         </div>
 
@@ -393,6 +390,7 @@ const CitationPanel: React.FC<CitationPanelProps> = ({ isOpen, onClose, docked =
               {kind === 'firm' ? 'Open work product' : 'Open file'}
             </button>
           )}
+          {openError && <p role="alert" className="mt-2 text-xs text-destructive">{openError}</p>}
           {/* FACT and CONSULTATION have no external target — the panel body
               IS the source surface. No footer button rendered. */}
         </div>

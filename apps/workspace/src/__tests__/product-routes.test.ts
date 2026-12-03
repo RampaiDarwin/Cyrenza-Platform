@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   dealPath,
+  collectionPath,
+  conversationPath,
   firmIntelligencePath,
   firmIntelligenceRecordPath,
   productPath,
@@ -9,12 +11,22 @@ import {
 } from '@/lib/product-routes';
 
 describe('durable product routes', () => {
-  it('exposes only the four entries plus contextual Tabular and settings', () => {
+  it('keeps Collections as a sidebar label, not a standalone workspace section', () => {
     expect(productPath('session')).toBe('/home');
     expect(productPath('deals')).toBe('/deals');
-    expect(productPath('vault')).toBe('/vault');
+    expect(workspaceRouteState('/vault')).toEqual({ route: 'session' });
+    expect(workspaceRouteState('/deals')).toEqual({ route: 'session' });
+    expect(workspaceRouteState('/collections')).toEqual({ route: 'session' });
     expect(productPath('firm-intelligence')).toBe('/firm-intelligence');
+    expect(productPath('history')).toBe('/history');
+    expect(workspaceRouteState('/history')).toEqual({ route: 'history' });
     expect(tabularPath('table 1')).toBe('/tabular/table%201');
+  });
+
+  it('reopens a Collection conversation through its Collection even when Deal context exists', () => {
+    expect(conversationPath({ id: 'instruction 1', collection_id: 'collection 1', deal_id: 'deal-1' })).toBe(collectionPath('collection 1', 'instruction 1'));
+    expect(conversationPath({ id: 'instruction-1', deal_id: 'legacy-deal' })).toBe('/deals/legacy-deal?conversation=instruction-1');
+    expect(conversationPath({ id: 'instruction-1' })).toBe('/home?conversation=instruction-1');
   });
 
   it('resolves Deal and Tabular context without legacy Work or module routes', () => {

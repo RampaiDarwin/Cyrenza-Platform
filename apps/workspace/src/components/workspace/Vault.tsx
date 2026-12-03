@@ -1,19 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent, type ReactNode } from 'react';
-import { useQueries, useQuery } from '@tanstack/react-query';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import {
-  ChevronDown,
-  ChevronRight,
-  CircleAlert,
-  Clock3,
-  File as FileIcon,
-  Folder,
-  FolderOpen,
-  MoreHorizontal,
-  Plus,
-  RotateCcw,
-  CloudUpload,
-} from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { CaretDown as ChevronDown, WarningCircle as CircleAlert, Clock as Clock3, File as FileIcon, Folder, DotsThree as MoreHorizontal, Plus, ArrowCounterClockwise as RotateCcw, CloudArrowUp as CloudUpload } from '@phosphor-icons/react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/data-display/table';
 import { EmptyState } from '@/components/ui/feedback/empty-state';
 import { SearchField } from '@/components/ui/forms/search-field';
@@ -58,9 +45,8 @@ import type { Folder as VaultFolder, VaultFile } from '@/lib/api/types';
 import { notify } from '@/lib/notify';
 import { navigateWorkspace } from '@/lib/workspace-navigation';
 import { documentKindLabel, formatProductDate, productFieldLabel } from '@/lib/product-language';
-import { useAuthStore, useUIStore, useWorkspacesStore } from '@/stores';
+import { useAuthStore, useUIStore } from '@/stores';
 import { CreateFolderModal } from './CreateFolderModal';
-import { VaultFileAccessModal } from './VaultFileAccessModal';
 import { VaultFileVersionsModal } from './VaultFileVersionsModal';
 import type { VaultHeaderState, VaultView } from './vault-navigation';
 
@@ -74,10 +60,6 @@ export function Vault({
   isActive?: boolean;
 }) {
   const workspaceId = useAuthStore((state) => state.currentWorkspaceId);
-  const currentUser = useAuthStore((state) => state.user);
-  const currentWorkspace = useWorkspacesStore((state) => (
-    workspaceId ? state.workspaces.get(workspaceId) : null
-  ));
   const openDocPanel = useUIStore((state) => state.openDocPanel);
   const setShowDocPanel = useUIStore((state) => state.setShowDocPanel);
   const setShowCitationPanel = useUIStore((state) => state.setShowCitationPanel);
@@ -104,7 +86,6 @@ export function Vault({
     name: string;
   } | null>(null);
   const [versionsFile, setVersionsFile] = useState<VaultFile | null>(null);
-  const [accessFile, setAccessFile] = useState<VaultFile | null>(null);
   const [attachFile, setAttachFile] = useState<VaultFile | null>(null);
   const [attachDealId, setAttachDealId] = useState('');
   const [isAttaching, setIsAttaching] = useState(false);
@@ -129,17 +110,11 @@ export function Vault({
       setOrganizeTarget(null);
       setShowCreateFolder(false);
       setVersionsFile(null);
-      setAccessFile(null);
       setDeleteTarget(null);
     }
     previousScope.current = { folderId, isActive, view };
   }, [folderId, isActive, setShowDocPanel, view]);
 
-  const canManageAccess = useMemo(() => {
-    const tenantRoles = currentUser?.roles ?? [];
-    if (tenantRoles.includes('admin') || tenantRoles.includes('owner')) return true;
-    return currentWorkspace?.user_role === 'admin' || currentWorkspace?.user_role === 'owner';
-  }, [currentUser?.roles, currentWorkspace?.user_role]);
 
   useEffect(() => {
     setView('browse');
@@ -457,7 +432,7 @@ export function Vault({
                 {view === 'browse' && (
                   <button type="button" onClick={() => setShowCreateFolder(true)} className="ui-control-copy secondary-action"><Plus className="h-3.5 w-3.5" />New folder</button>
                 )}
-                <DropdownMenu><DropdownMenuTrigger asChild><button type="button" disabled={isUploading} className="ui-control-copy primary-action"><CloudUpload className="h-3.5 w-3.5" />{isUploading ? 'Uploading…' : 'Add files'}<ChevronDown className="h-3.5 w-3.5" /></button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem onSelect={() => fileInputRef.current?.click()}>Upload files</DropdownMenuItem><DropdownMenuItem onSelect={() => folderInputRef.current?.click()}>Upload folder</DropdownMenuItem><DropdownMenuItem onSelect={() => navigateWorkspace('/settings/connections')}>Import from connected source</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
+                <DropdownMenu><DropdownMenuTrigger asChild><button type="button" disabled={isUploading} className="ui-control-copy primary-action"><CloudUpload className="h-3.5 w-3.5" />{isUploading ? 'Uploading…' : 'Add files'}<ChevronDown className="h-3.5 w-3.5" /></button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem onSelect={() => fileInputRef.current?.click()}>Upload files</DropdownMenuItem><DropdownMenuItem onSelect={() => folderInputRef.current?.click()}>Upload folder</DropdownMenuItem><DropdownMenuItem onSelect={() => navigateWorkspace('/settings/connectors')}>Import from connected source</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
                 <DropdownMenu><DropdownMenuTrigger asChild><button type="button" aria-label="Vault actions" className="ui-control-copy flex h-8 w-8 items-center justify-center text-muted-foreground"><MoreHorizontal className="h-4 w-4" /></button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem onSelect={() => selectView('trash')}>Trash</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
               </div>
             </div>
@@ -494,18 +469,15 @@ export function Vault({
             onRestoreFolder={restoreFolder}
           />
         ) : !error && activeSearch ? (
-          <VaultSearchResults query={activeSearch} results={hybridSearchQuery.data?.results ?? []} isLoading={hybridSearchQuery.isLoading} error={hybridSearchQuery.error} onOpen={(fileId) => void openSearchHit(fileId)} />
+          <VaultSearchResults query={activeSearch} results={hybridSearchQuery.data?.results ?? []} isLoading={hybridSearchQuery.isLoading} error={hybridSearchQuery.error} degraded={hybridSearchQuery.data?.provenance?.retrieval_state === 'degraded'} onOpen={(fileId) => void openSearchHit(fileId)} />
         ) : !error ? (
           <VaultContents
             key={`${workspaceId}:${folderId ?? 'root'}:${view}`}
             view={view}
-            workspaceId={workspaceId ?? ''}
-            isActive={isActive}
             isRoot={!folderId}
             currentFolderName={folder?.name}
             folders={showFolders ? folders : []}
             files={files}
-            selectFiles={selectFiles}
             isLoading={loading}
             hasFilters={hasFilters}
             query={activeSearch ?? ''}
@@ -521,7 +493,6 @@ export function Vault({
             onMoveFolder={(id, name) => openOrganize({ kind: 'folder', id, name }, 'move')}
             onMoveFile={(file) => openOrganize({ kind: 'file', id: file.id, name: file.name }, 'move')}
             onVersions={setVersionsFile}
-            onAccess={canManageAccess ? setAccessFile : undefined}
             onAttach={(file) => { setAttachFile(file); setAttachDealId(''); }}
             onLoadMore={() => void filesQuery.fetchNextPage()}
             onUpload={() => fileInputRef.current?.click()}
@@ -561,16 +532,6 @@ export function Vault({
           filename={versionsFile.name}
           open
           onOpenChange={(open) => { if (!open) setVersionsFile(null); }}
-        />
-      )}
-      {accessFile && (
-        <VaultFileAccessModal
-          fileId={accessFile.id}
-          filename={accessFile.name}
-          currentAccessLevel={accessFile.access_level}
-          currentAllowedUsers={accessFile.allowed_users}
-          open
-          onOpenChange={(open) => { if (!open) setAccessFile(null); }}
         />
       )}
       {attachFile && (
@@ -635,35 +596,21 @@ export function Vault({
   );
 }
 
-function VaultSearchResults({ query, results, isLoading, error, onOpen }: { query: string; results: VaultSearchResponse['results']; isLoading: boolean; error: Error | null; onOpen: (fileId: string) => void }) {
+function VaultSearchResults({ query, results, isLoading, error, degraded = false, onOpen }: { query: string; results: VaultSearchResponse['results']; isLoading: boolean; error: Error | null; degraded?: boolean; onOpen: (fileId: string) => void }) {
   if (isLoading) return <p className="mt-10 text-sm text-muted-foreground">Searching Vault evidence…</p>;
   if (error) return <div className="mt-10"><EmptyState title="Vault search could not be completed" description={error.message} /></div>;
+  if (degraded && results.length === 0) return <div className="mt-10"><EmptyState title="Document search is temporarily unavailable" description="No filenames matched. Document contents could not be checked—please try again shortly." /></div>;
   if (results.length === 0) return <div className="mt-10"><EmptyState title={`No evidence matches “${query}”`} description="Try a filename, subject, commercial term, date, or source phrase." /></div>;
-  return <section className="mt-8"><div className="mb-4"><h2 className="text-sm text-foreground">Search results</h2><p className="mt-1 text-xs text-muted-foreground">Evidence matching “{query}”. Results open the underlying source.</p></div><div className="divide-y divide-border border-y border-border">{results.map((result) => <article key={result.file_id} className="grid gap-4 py-4 md:grid-cols-[minmax(0,1fr)_auto]"><div><div className="flex flex-wrap items-center gap-x-3 gap-y-1"><h3 className="text-sm text-foreground">{result.filename}</h3><span className="text-xs text-muted-foreground">{documentKindLabel(result.document_type)}</span></div><p className="mt-1 text-xs text-muted-foreground">{result.folder_path || 'Vault root'}{result.size_bytes ? ` · ${formatSize(result.size_bytes)}` : ''}</p>{result.snippet && <p className="mt-3 text-sm leading-relaxed text-foreground">{result.snippet}</p>}<p className="mt-2 text-xs text-muted-foreground">Why it matched: {result.why_matched}</p>{result.source_location && <p className="mt-1 text-xs text-muted-foreground">Exact source: {recordSummary(result.source_location)}</p>}</div><button type="button" onClick={() => onOpen(result.file_id)} className="ui-control-copy self-start bg-muted px-3 py-2 text-foreground">Open source</button></article>)}</div></section>;
+  return <section className="mt-8">{degraded && <p role="status" className="mb-4 text-xs text-muted-foreground">Document contents could not be checked. Showing filename matches only.</p>}<div className="mb-4"><h2 className="text-sm text-foreground">Search results</h2><p className="mt-1 text-xs text-muted-foreground">Evidence matching “{query}”. Results open the underlying source.</p></div><div className="divide-y divide-border border-y border-border">{results.map((result) => <article key={result.file_id} className="grid gap-4 py-4 md:grid-cols-[minmax(0,1fr)_auto]"><div><div className="flex flex-wrap items-center gap-x-3 gap-y-1"><h3 className="text-sm text-foreground">{result.filename}</h3><span className="text-xs text-muted-foreground">{documentKindLabel(result.document_type)}</span></div><p className="mt-1 text-xs text-muted-foreground">{result.folder_path || 'Vault root'}{result.size_bytes ? ` · ${formatSize(result.size_bytes)}` : ''}</p>{result.snippet && <p className="mt-3 text-sm leading-relaxed text-foreground">{result.snippet}</p>}<p className="mt-2 text-xs text-muted-foreground">Why it matched: {result.why_matched}</p>{result.source_location && <p className="mt-1 text-xs text-muted-foreground">Exact source: {recordSummary(result.source_location)}</p>}</div><button type="button" onClick={() => onOpen(result.file_id)} className="ui-control-copy self-start bg-muted px-3 py-2 text-foreground">Open source</button></article>)}</div></section>;
 }
 
 
-type VaultBranchData = {
-  folders: VaultFolder[];
-  files: VaultFile[];
-  hasMore: boolean;
-};
-
-type VaultTreeRow =
-  | { key: string; kind: 'folder'; depth: number; folder: VaultFolder }
-  | { key: string; kind: 'file'; depth: number; file: VaultFile }
-  | { key: string; kind: 'message'; depth: number; folderId: string; message: string; retry?: boolean }
-  | { key: string; kind: 'load-more'; depth: number; folderId: string };
-
 function VaultContents({
   view,
-  workspaceId,
-  isActive,
   isRoot,
   currentFolderName,
   folders,
   files,
-  selectFiles,
   isLoading,
   hasFilters,
   query,
@@ -679,7 +626,6 @@ function VaultContents({
   onMoveFolder,
   onMoveFile,
   onVersions,
-  onAccess,
   onAttach,
   onLoadMore,
   onUpload,
@@ -687,13 +633,10 @@ function VaultContents({
   onClearFilters,
 }: {
   view: VaultView;
-  workspaceId: string;
-  isActive: boolean;
   isRoot: boolean;
   currentFolderName?: string;
   folders: VaultFolder[];
   files: VaultFile[];
-  selectFiles: (files: VaultFile[]) => VaultFile[];
   isLoading: boolean;
   hasFilters: boolean;
   query: string;
@@ -709,89 +652,12 @@ function VaultContents({
   onMoveFolder: (id: string, name: string) => void;
   onMoveFile: (file: VaultFile) => void;
   onVersions: (file: VaultFile) => void;
-  onAccess?: (file: VaultFile) => void;
   onAttach: (file: VaultFile) => void;
   onLoadMore: () => void;
   onUpload: () => void;
   onDrop: (event: DragEvent<HTMLDivElement>) => void;
   onClearFilters: () => void;
 }) {
-  const [expandedFolders, setExpandedFolders] = useState<Set<string>>(() => new Set());
-  const [folderPageCounts, setFolderPageCounts] = useState<Record<string, number>>({});
-  const expandedFolderIds = useMemo(() => Array.from(expandedFolders).sort(), [expandedFolders]);
-  const branchQueries = useQueries({
-    queries: expandedFolderIds.map((expandedFolderId) => ({
-      queryKey: ['vault', 'tree-branch', workspaceId, expandedFolderId, folderPageCounts[expandedFolderId] ?? 1],
-      queryFn: async (): Promise<VaultBranchData> => {
-        const requestedPages = folderPageCounts[expandedFolderId] ?? 1;
-        const foldersResponse = await vaultApi.listFolders(expandedFolderId);
-        const branchFiles: VaultFile[] = [];
-        let cursor: string | undefined;
-        let hasMoreFiles = false;
-        for (let page = 0; page < requestedPages; page += 1) {
-          const response = await vaultApi.listFiles(expandedFolderId, { cursor, limit: 100 });
-          branchFiles.push(...response.items);
-          hasMoreFiles = Boolean(response.has_more && response.next_cursor);
-          cursor = response.next_cursor ?? undefined;
-          if (!hasMoreFiles) break;
-        }
-        return {
-          folders: [...foldersResponse.folders].sort((left, right) => left.name.localeCompare(right.name)),
-          files: branchFiles,
-          hasMore: hasMoreFiles,
-        };
-      },
-      enabled: Boolean(workspaceId && isActive),
-      staleTime: 30_000,
-      placeholderData: (previous: VaultBranchData | undefined) => previous,
-    })),
-  });
-  const branchIndex = useMemo(() => new Map(expandedFolderIds.map((id, index) => [id, index])), [expandedFolderIds]);
-  const treeRows = useMemo(() => {
-    const rows: VaultTreeRow[] = [];
-    const appendFolder = (folder: VaultFolder, depth: number, ancestors: Set<string>) => {
-      rows.push({ key: `folder:${folder.folder_id}`, kind: 'folder', depth, folder });
-      if (!expandedFolders.has(folder.folder_id)) return;
-      if (ancestors.has(folder.folder_id)) {
-        rows.push({ key: `cycle:${folder.folder_id}`, kind: 'message', depth: depth + 1, folderId: folder.folder_id, message: 'This folder could not be expanded.' });
-        return;
-      }
-      const index = branchIndex.get(folder.folder_id);
-      const branch = index === undefined ? undefined : branchQueries[index];
-      if (!branch || (branch.isLoading && !branch.data)) {
-        rows.push({ key: `loading:${folder.folder_id}`, kind: 'message', depth: depth + 1, folderId: folder.folder_id, message: 'Loading…' });
-        return;
-      }
-      if (branch.isError && !branch.data) {
-        rows.push({ key: `error:${folder.folder_id}`, kind: 'message', depth: depth + 1, folderId: folder.folder_id, message: 'Folder could not be loaded.', retry: true });
-        return;
-      }
-      const nextAncestors = new Set(ancestors).add(folder.folder_id);
-      const nestedFolders = branch.data?.folders ?? [];
-      const nestedFiles = selectFiles(branch.data?.files ?? []);
-      nestedFolders.forEach((nestedFolder) => appendFolder(nestedFolder, depth + 1, nextAncestors));
-      nestedFiles.forEach((file) => rows.push({ key: `file:${file.id}`, kind: 'file', depth: depth + 1, file }));
-      if (nestedFolders.length === 0 && nestedFiles.length === 0) {
-        rows.push({ key: `empty:${folder.folder_id}`, kind: 'message', depth: depth + 1, folderId: folder.folder_id, message: 'Empty folder' });
-      }
-      if (branch.data?.hasMore) {
-        rows.push({ key: `more:${folder.folder_id}`, kind: 'load-more', depth: depth + 1, folderId: folder.folder_id });
-      }
-    };
-    folders.forEach((folder) => appendFolder(folder, 0, new Set()));
-    files.forEach((file) => rows.push({ key: `file:${file.id}`, kind: 'file', depth: 0, file }));
-    return rows;
-  }, [branchIndex, branchQueries, expandedFolders, files, folders, selectFiles]);
-
-  const toggleFolder = (folderId: string) => {
-    setExpandedFolders((current) => {
-      const next = new Set(current);
-      if (next.has(folderId)) next.delete(folderId);
-      else next.add(folderId);
-      return next;
-    });
-  };
-
   if (isLoading) return <p className="mt-10 text-sm text-muted-foreground">Loading Vault…</p>;
   if (folders.length === 0 && files.length === 0) {
     if (view === 'browse' && !hasFilters && isRoot) {
@@ -855,83 +721,40 @@ function VaultContents({
       <Table
         variant="register"
         aria-label="Vault contents"
-        className="table-fixed border-separate border-spacing-0 [&_tr]:border-0 [&_td:first-child]:rounded-l-md [&_td:last-child]:rounded-r-md [&_tbody>tr:nth-child(even)>td]:bg-muted/40"
+        className="table-fixed text-left text-foreground"
       >
         <TableHeader>
           <TableRow className="hover:bg-transparent">
-            <TableHead className="h-8 px-3 py-0">Name</TableHead>
-            <TableHead className="hidden h-8 w-32 px-3 py-0 sm:table-cell">Modified</TableHead>
-            <TableHead className="h-8 w-24 px-3 py-0 text-right">Size</TableHead>
-            <TableHead className="h-8 w-10 p-0"><span className="sr-only">Actions</span></TableHead>
+            <TableHead className="h-8 px-3 py-0 text-foreground">Name</TableHead>
+            <TableHead className="hidden h-8 w-32 px-3 py-0 text-foreground sm:table-cell">Modified</TableHead>
+            <TableHead className="h-8 w-24 px-3 py-0 text-right text-foreground">Size</TableHead>
+            <TableHead className="h-8 w-10 p-0 text-foreground"><span className="sr-only">Actions</span></TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
-          <AnimatePresence initial={false}>
-            {treeRows.map((row) => {
-              if (row.kind === 'folder') {
-                return <FolderTreeRow
-                  key={row.key}
-                  depth={row.depth}
-                  folder={row.folder}
-                  expanded={expandedFolders.has(row.folder.folder_id)}
-                  onToggle={toggleFolder}
-                  onOpen={onOpenFolder}
-                  onRename={onRenameFolder}
-                  onMove={onMoveFolder}
-                  onDelete={onDeleteFolder}
-                />;
-              }
-              if (row.kind === 'file') {
-                return <FileRow
-                  key={row.key}
-                  depth={row.depth}
-                  file={row.file}
-                  onPreview={onPreview}
-                  onDetails={onDetails}
-                  onDownload={onDownload}
-                  onDelete={onDeleteFile}
-                  onVersions={onVersions}
-                  onAccess={onAccess}
-                  onAttach={onAttach}
-                  onMove={onMoveFile}
-                />;
-              }
-              if (row.kind === 'load-more') {
-                const branchQueryPosition = branchIndex.get(row.folderId);
-                const branchIsLoading = branchQueryPosition !== undefined && branchQueries[branchQueryPosition].isFetching;
-                return <VaultMotionRow key={row.key} depth={row.depth} className="group">
-                  <TableCell colSpan={4} className="h-[30px] p-0">
-                    <button
-                      type="button"
-                      disabled={branchIsLoading}
-                      onClick={() => setFolderPageCounts((current) => ({ ...current, [row.folderId]: (current[row.folderId] ?? 1) + 1 }))}
-                      className="ui-control-copy no-min-height flex h-[30px] w-full items-center text-left text-muted-foreground hover:text-foreground disabled:opacity-50"
-                      style={{ paddingLeft: `${12 + row.depth * 18}px` }}
-                    >
-                      {branchIsLoading ? 'Loading…' : 'Load more'}
-                    </button>
-                  </TableCell>
-                </VaultMotionRow>;
-              }
-              const branchQueryPosition = branchIndex.get(row.folderId);
-              return <VaultMotionRow key={row.key} depth={row.depth} className="group">
-                <TableCell colSpan={4} className="h-[30px] p-0">
-                  {row.retry ? (
-                    <button
-                      type="button"
-                      onClick={() => { if (branchQueryPosition !== undefined) void branchQueries[branchQueryPosition].refetch(); }}
-                      className="ui-control-copy no-min-height flex h-[30px] w-full items-center gap-2 text-left text-muted-foreground hover:text-foreground"
-                      style={{ paddingLeft: `${12 + row.depth * 18}px` }}
-                    >
-                      {row.message} <span className="underline underline-offset-4">Try again</span>
-                    </button>
-                  ) : (
-                    <span className="flex h-[30px] items-center text-xs text-muted-foreground" style={{ paddingLeft: `${12 + row.depth * 18}px` }}>{row.message}</span>
-                  )}
-                </TableCell>
-              </VaultMotionRow>;
-            })}
-          </AnimatePresence>
+          {folders.map((folder) => (
+            <FolderRow
+              key={folder.folder_id}
+              folder={folder}
+              onOpen={onOpenFolder}
+              onRename={onRenameFolder}
+              onMove={onMoveFolder}
+              onDelete={onDeleteFolder}
+            />
+          ))}
+          {files.map((file) => (
+            <FileRow
+              key={file.id}
+              file={file}
+              onPreview={onPreview}
+              onDetails={onDetails}
+              onDownload={onDownload}
+              onDelete={onDeleteFile}
+              onVersions={onVersions}
+              onAttach={onAttach}
+              onMove={onMoveFile}
+            />
+          ))}
         </TableBody>
       </Table>
       {hasMore && (
@@ -973,31 +796,24 @@ function FolderActions({ folder, onOpen, onRename, onMove, onDelete }: {
   );
 }
 
-function FolderTreeRow({ folder, depth, expanded, onToggle, onOpen, onRename, onMove, onDelete }: {
+function FolderRow({ folder, onOpen, onRename, onMove, onDelete }: {
   folder: VaultFolder;
-  depth: number;
-  expanded: boolean;
-  onToggle: (id: string) => void;
   onOpen: (id: string) => void;
   onRename: (id: string, name: string) => void;
   onMove: (id: string, name: string) => void;
   onDelete: (id: string, name: string) => void;
 }) {
-  const FolderIcon = expanded ? FolderOpen : Folder;
   return (
-    <VaultMotionRow depth={depth} className="group">
+    <TableRow className="group border-b transition-none hover:bg-transparent">
       <TableCell className="h-[30px] p-0">
         <button
           type="button"
-          aria-expanded={expanded}
-          aria-label={`${expanded ? 'Collapse' : 'Expand'} folder ${folder.name}`}
-          onClick={() => onToggle(folder.folder_id)}
+          aria-label={`Open folder ${folder.name}`}
+          onClick={() => onOpen(folder.folder_id)}
           className={VAULT_ITEM_BUTTON_CLASS}
-          style={{ paddingLeft: `${12 + depth * 18}px` }}
         >
           <span aria-hidden="true" className={VAULT_ITEM_ICON_CLASS}>
-            <ChevronRight className={`h-3.5 w-3.5 shrink-0 transition-transform duration-150 ease-out ${expanded ? 'rotate-90' : ''}`} strokeWidth={1.75} />
-            <FolderIcon className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+            <Folder className="h-4 w-4 shrink-0 text-muted-foreground" />
           </span>
           <span className="truncate text-foreground group-hover:underline group-hover:decoration-border group-hover:underline-offset-4">{folder.name}</span>
         </button>
@@ -1007,19 +823,17 @@ function FolderTreeRow({ folder, depth, expanded, onToggle, onOpen, onRename, on
       <TableCell className="h-[30px] p-0 pr-1">
         <FolderActions folder={folder} onOpen={onOpen} onRename={onRename} onMove={onMove} onDelete={onDelete} />
       </TableCell>
-    </VaultMotionRow>
+    </TableRow>
   );
 }
 
-function FileRow({ file, depth, onPreview, onDetails, onDownload, onDelete, onVersions, onAccess, onAttach, onMove }: {
+function FileRow({ file, onPreview, onDetails, onDownload, onDelete, onVersions, onAttach, onMove }: {
   file: VaultFile;
-  depth: number;
   onPreview: (file: VaultFile) => void;
   onDetails: (file: VaultFile) => void;
   onDownload: (file: VaultFile) => void;
   onDelete: (file: VaultFile) => void;
   onVersions: (file: VaultFile) => void;
-  onAccess?: (file: VaultFile) => void;
   onAttach: (file: VaultFile) => void;
   onMove: (file: VaultFile) => void;
 }) {
@@ -1029,7 +843,7 @@ function FileRow({ file, depth, onPreview, onDetails, onDownload, onDelete, onVe
     .includes(link.review_status);
   const processing = indexingStatus === 'pending' || indexingStatus === 'processing'
     || link?.extraction_status === 'pending' || link?.extraction_status === 'processing';
-  const attentionLabel = link?.extraction_status === 'failed'
+  const attentionLabel = file.processing_issue?.message || (link?.extraction_status === 'failed'
     ? 'Cyrenza could not read this file'
     : indexingStatus === 'failed'
       ? 'Search indexing failed'
@@ -1039,16 +853,16 @@ function FileRow({ file, depth, onPreview, onDetails, onDownload, onDelete, onVe
           ? 'Cyrenza is processing this file'
           : !reviewIsResolved
             ? 'Needs review'
-            : null;
+            : null);
   const isProcessing = attentionLabel === 'Cyrenza is processing this file';
   const StatusIcon = isProcessing ? Clock3 : CircleAlert;
   return (
-    <VaultMotionRow depth={depth} className="group">
+    <TableRow className="group border-b transition-none hover:bg-transparent">
       <TableCell className="h-[30px] p-0">
         <div className="flex min-w-0 items-center">
-          <button type="button" onClick={() => onPreview(file)} className={VAULT_ITEM_BUTTON_CLASS} style={{ paddingLeft: `${12 + depth * 18}px` }} title={file.name}>
+          <button type="button" onClick={() => onPreview(file)} className={VAULT_ITEM_BUTTON_CLASS} title={file.name}>
             <span aria-hidden="true" className={VAULT_ITEM_ICON_CLASS}>
-              <FileIcon className="h-4 w-4" strokeWidth={1.75} />
+              <FileIcon className="h-4 w-4" />
             </span>
             <span className="truncate text-foreground group-hover:underline group-hover:decoration-border group-hover:underline-offset-4">{file.name}</span>
           </button>
@@ -1081,7 +895,6 @@ function FileRow({ file, depth, onPreview, onDetails, onDownload, onDelete, onVe
             <DropdownMenuItem onSelect={() => onAttach(file)}>Attach to Deal</DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem onSelect={() => onVersions(file)}>Version history</DropdownMenuItem>
-            {onAccess && <DropdownMenuItem onSelect={() => onAccess(file)}>Manage access</DropdownMenuItem>}
             <DropdownMenuItem onSelect={() => onMove(file)}>Move</DropdownMenuItem>
             <DropdownMenuItem onSelect={() => onDownload(file)}>Download</DropdownMenuItem>
             <DropdownMenuSeparator />
@@ -1089,23 +902,8 @@ function FileRow({ file, depth, onPreview, onDetails, onDownload, onDelete, onVe
           </DropdownMenuContent>
         </DropdownMenu>
       </TableCell>
-    </VaultMotionRow>
+    </TableRow>
   );
-}
-
-function VaultMotionRow({ depth, className, children }: { depth: number; className?: string; children: ReactNode }) {
-  const reduceMotion = useReducedMotion();
-  const animateHeight = depth > 0 && !reduceMotion;
-  return <motion.tr
-    initial={animateHeight ? { height: 0 } : false}
-    animate={{ height: 30 }}
-    exit={animateHeight ? { height: 0 } : undefined}
-    transition={animateHeight ? { duration: 0.18, ease: [0.2, 0, 0, 1] } : { duration: 0 }}
-    className={`border-b transition-none hover:bg-transparent ${className ?? ''}`}
-    style={{ overflow: 'hidden' }}
-  >
-    {children}
-  </motion.tr>;
 }
 
 const VAULT_ITEM_BUTTON_CLASS = 'ui-control-copy no-min-height flex h-[30px] w-full min-w-0 flex-1 items-center gap-2 rounded-md text-left text-foreground hover:underline hover:decoration-border hover:underline-offset-4 focus:outline-none focus-visible:bg-muted/60 focus-visible:outline-none';

@@ -16,10 +16,13 @@
  */
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Loader2, FileText, Download } from 'lucide-react';
+import dynamic from 'next/dynamic';
+import { CircleNotch as Loader2, FileText, DownloadSimple as Download } from '@phosphor-icons/react';
 import * as XLSX from 'xlsx';
 import { MarkdownRenderer } from '@/components/ui/feedback/markdown-renderer';
 import DOMPurify from 'dompurify';
+
+const PdfDocumentPreview = dynamic(() => import('./CitedPdfPage'), { ssr: false });
 
 const DOCX_MIME_TYPES = [
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
@@ -176,6 +179,7 @@ export function DocumentRenderer({
 }: DocumentRendererProps) {
   const [textContent, setTextContent] = useState<string | null>(null);
   const [objectUrl, setObjectUrl] = useState<string | null>(null);
+  const [pdfBytes, setPdfBytes] = useState<Uint8Array | null>(null);
   const [docxBlob, setDocxBlob] = useState<Blob | null>(null);
   const [spreadsheet, setSpreadsheet] = useState<{
     sheets: SpreadsheetSheet[];
@@ -193,6 +197,7 @@ export function DocumentRenderer({
   useEffect(() => {
     if (!blob) {
       setTextContent(null);
+      setPdfBytes(null);
       setDocxBlob(null);
       setPptxBlob(null);
       setSpreadsheet(null);
@@ -208,6 +213,7 @@ export function DocumentRenderer({
     setIsParsing(true);
     setLocalError(null);
     setTextContent(null);
+    setPdfBytes(null);
     setDocxBlob(null);
     setPptxBlob(null);
     setSpreadsheet(null);
@@ -216,8 +222,14 @@ export function DocumentRenderer({
       try {
         const mime = effectiveMime || 'application/octet-stream';
 
-        // PDF / image — object URL
-        if (mime === 'application/pdf' || mime.startsWith('image/')) {
+        // PDF.js receives the bytes directly. Worker fetches of blob URLs can
+        // fail in embedded browser contexts even when the file is authorized.
+        if (mime === 'application/pdf') {
+          const bytes = new Uint8Array(await blob.arrayBuffer());
+          if (!cancelled) setPdfBytes(bytes);
+        }
+        // Images retain their ordinary object URL.
+        else if (mime.startsWith('image/')) {
           const url = URL.createObjectURL(blob);
           if (cancelled) {
             URL.revokeObjectURL(url);
@@ -424,14 +436,12 @@ export function DocumentRenderer({
     );
   }
 
-  // PDF — iframe
-  if (objectUrl && effectiveMime === 'application/pdf') {
+  // PDF — render in the workspace so signed/blob sources remain inspectable.
+  if (pdfBytes && effectiveMime === 'application/pdf') {
     return (
-      <iframe
-        src={objectUrl}
-        title={title || 'PDF preview'}
-        className={`w-full h-full min-h-[70vh] border-0 ${className ?? ''}`}
-      />
+      <div className={`mx-auto w-full max-w-3xl p-4 ${className ?? ''}`}>
+        <PdfDocumentPreview bytes={pdfBytes} />
+      </div>
     );
   }
 

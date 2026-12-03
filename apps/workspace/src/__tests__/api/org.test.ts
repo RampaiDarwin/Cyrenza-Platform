@@ -20,7 +20,6 @@ describe('firm identity lifecycle API', () => {
     orgApi.createInvitation({
       email: 'analyst@example.com',
       role: 'member',
-      workspace_assignments: [{ workspace_id: 'workspace-1', role: 'editor' }],
     });
     orgApi.listInvitations('pending');
     orgApi.cancelInvitation('invitation-1');
@@ -28,7 +27,6 @@ describe('firm identity lifecycle API', () => {
     expect(post).toHaveBeenCalledWith('/org/invitations', {
       email: 'analyst@example.com',
       role: 'member',
-      workspace_assignments: [{ workspace_id: 'workspace-1', role: 'editor' }],
     });
     expect(get).toHaveBeenCalledWith('/org/invitations', { status: 'pending' });
     expect(del).toHaveBeenCalledWith('/org/invitations/invitation-1');

@@ -24,7 +24,6 @@ import type {
 const initialState: UIState = {
   theme: 'system',
   resolvedTheme: 'light',
-  showThinking: true,
   sidebar: {
     isCollapsed: false,
     width: 280,
@@ -100,11 +99,6 @@ export const useUIStore = create<UIStore>()(
             window.dispatchEvent(new CustomEvent('cyrenza:set-theme', { detail: theme }));
           }
         },
-
-        // Show-thinking preference (May 2026). Persists across sessions
-        // via the partialize block below; sendMessage forwards the value
-        // as `show_thinking: false` when the user has opted out.
-        setShowThinking: (value: boolean) => set({ showThinking: value }),
 
         // =====================================================================
         // SIDEBAR ACTIONS
@@ -380,7 +374,6 @@ export const useUIStore = create<UIStore>()(
         name: 'cyrenza-ui',
         partialize: (state) => ({
           theme: state.theme,
-          showThinking: state.showThinking,
           sidebar: {
             isCollapsed: state.sidebar.isCollapsed,
             width: state.sidebar.width,
@@ -392,7 +385,6 @@ export const useUIStore = create<UIStore>()(
         merge: (persisted, current) => {
           const persistedData = persisted as {
             theme?: Theme;
-            showThinking?: boolean;
             sidebar?: { isCollapsed?: boolean; width?: number };
             navigation?: { currentRoute?: string };
           };
@@ -403,7 +395,6 @@ export const useUIStore = create<UIStore>()(
             ...current,
             theme,
             resolvedTheme: resolveTheme(theme),
-            showThinking: persistedData.showThinking ?? current.showThinking,
             sidebar: {
               ...current.sidebar,
               isCollapsed: persistedData.sidebar?.isCollapsed ?? current.sidebar.isCollapsed,
@@ -444,8 +435,9 @@ eventBus.on('workspace:changed', () => {
 });
 
 // Listen for artifact events from chat (decoupled via eventBus)
-eventBus.on('chat:artifact_content', (payload: { content: string }) => {
-  useUIStore.getState().setDocPanelContent(payload.content);
+eventBus.on('chat:artifact_content', (payload) => {
+  const store = useUIStore.getState();
+  if (store.workspaceUI.selectedDocument?.artifact_id === payload.artifact_id) store.setDocPanelContent(payload.content);
 });
 
 function isSelectedDocument(artifact: Record<string, unknown>): artifact is Record<string, unknown> & SelectedDocument {
@@ -458,7 +450,24 @@ function isSelectedDocument(artifact: Record<string, unknown>): artifact is Reco
 
 eventBus.on('chat:open_doc_panel', (artifact: Record<string, unknown>) => {
   if (isSelectedDocument(artifact)) {
-    useUIStore.getState().openDocPanel(artifact);
+    const store = useUIStore.getState();
+    const selected = store.workspaceUI.selectedDocument;
+    if (store.workspaceUI.showDocPanel && selected && selected.artifact_id !== artifact.artifact_id) return;
+    store.openDocPanel(artifact);
+  }
+});
+
+eventBus.on('chat:conversation_unavailable', ({ conversationId, wasActive, artifactIds }) => {
+  const store = useUIStore.getState();
+  const selected = store.workspaceUI.selectedDocument;
+  if (selected && (selected.sourceConversationId === conversationId || artifactIds?.includes(selected.artifact_id))) {
+    store.setSelectedDocument(null);
+    store.setDocPanelContent('');
+    store.setShowDocPanel(false);
+  }
+  if (wasActive) {
+    store.setSelectedCitation(null);
+    store.setShowCitationPanel(false);
   }
 });
 // =============================================================================

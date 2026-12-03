@@ -17,6 +17,8 @@ import { eventBus } from '@/lib/eventBus';
 import { assistantPresentationsFromResults } from '@/lib/streaming/types';
 import type { ChatStore, Message } from './types';
 import { initialStreamingState } from './types';
+import { ApiError } from '@/lib/api/errors';
+import { getActiveWorkspaceId } from '@/lib/workspace-context';
 
 type ChatSet = StoreApi<ChatStore>['setState'];
 type ChatGet = StoreApi<ChatStore>['getState'];
@@ -24,21 +26,59 @@ type ChatGet = StoreApi<ChatStore>['getState'];
 export interface PersistenceSlice {
   fetchMessages: ChatStore['fetchMessages'];
   finalizeStream: ChatStore['finalizeStream'];
+  removeUnavailableConversation: ChatStore['removeUnavailableConversation'];
 }
 
 export function createPersistenceSlice(
   set: ChatSet,
   get: ChatGet,
+  cancelActiveStream: () => void,
 ): PersistenceSlice {
   return {
+    removeUnavailableConversation: (conversationId) => {
+      const wasActive = get().currentConversationId === conversationId;
+      const artifactIds = (get().messagesByConversation.get(conversationId) || []).flatMap((message) => (message.metadata?.artifacts || []).map((artifact) => artifact.artifact_id));
+      if (wasActive) {
+        artifactIds.push(...get().streaming.artifacts.map((artifact) => artifact.artifact_id));
+        cancelActiveStream();
+      }
+      set((state) => {
+        const conversations = new Map(state.conversations);
+        const messagesByConversation = new Map(state.messagesByConversation);
+        const composerDrafts = new Map(state.composerDrafts);
+        composerDrafts.delete(conversationId);
+        conversations.delete(conversationId);
+        messagesByConversation.delete(conversationId);
+        return {
+          conversations, messagesByConversation, composerDrafts,
+          ...(state.currentConversationId === conversationId ? {
+            streaming: initialStreamingState, isSending: false, isLoading: false,
+            error: 'This conversation is no longer available to you.',
+          } : {}),
+        };
+      });
+      eventBus.emit('chat:conversation_unavailable', { conversationId, wasActive, artifactIds });
+    },
     // -------------------------------------------------------------------------
     // fetchMessages — load + reconstruct a conversation from history API
     // -------------------------------------------------------------------------
     fetchMessages: async (conversationId: string) => {
       set({ isLoading: true });
+      const workspaceId = getActiveWorkspaceId();
+      const messagesAtRequest = get().messagesByConversation.get(conversationId);
 
       try {
         const response = await chatApi.getMessages(conversationId, 1, 100);
+        if (workspaceId !== getActiveWorkspaceId()) return;
+        const current = get();
+        if ((current.currentConversationId === conversationId && current.streaming.isStreaming)
+            || current.messagesByConversation.get(conversationId) !== messagesAtRequest) {
+          // A successful older snapshot cannot replace the live placeholder
+          // or text finalized while this read was in flight. Authoritative
+          // denials still pass through the catch path and remove access.
+          set({ isLoading: false });
+          return;
+        }
 
         const messages: Message[] = response.messages.map((msg) => {
           const persistedPresentations = assistantPresentationsFromResults(msg.results);
@@ -75,7 +115,8 @@ export function createPersistenceSlice(
             role: msg.role as Message['role'],
             content: msg.content,
             created_at: msg.created_at,
-            status: 'sent' as const,
+            status: typeof msg.metadata?.stop_reason === 'string' && ['error', 'timeout', 'interrupted', 'cancelled'].includes(msg.metadata.stop_reason)
+              ? 'failed' as const : 'sent' as const,
             metadata: {
               ...(msg.metadata as Message['metadata']),
               ...(persistedPresentations?.length && { presentations: persistedPresentations }),
@@ -92,12 +133,23 @@ export function createPersistenceSlice(
 
         const conversations = new Map(get().conversations);
         const conversation = conversations.get(conversationId);
-        if (conversation) {
-          conversations.set(conversationId, {
-            ...conversation,
+        // Cold links may not exist in the limited sidebar/history cache. Keep
+        // their authorized context from the detail response, not a list hit.
+        const restored = response.conversation;
+        conversations.set(conversationId, {
+            ...(conversation || {
+              id: conversationId, messages: [], is_pinned: false,
+              title: restored?.title ?? '',
+              created_at: restored?.created_at ?? messages[0]?.created_at ?? '',
+              updated_at: restored?.updated_at ?? messages.at(-1)?.created_at ?? '',
+            }),
             deal_id: response.deal_id ?? null,
+            collection_id: response.collection_id ?? null,
+            tabular_id: response.tabular_id ?? null,
+            is_pinned: response.is_pinned ?? conversation?.is_pinned ?? false,
+            is_archived: response.is_archived ?? false,
+            metadata: { ...conversation?.metadata, total_messages: response.total_messages },
           });
-        }
 
         const pendingUserAction = response.pending_user_action;
         set((state) => ({
@@ -115,6 +167,11 @@ export function createPersistenceSlice(
           },
         }));
       } catch (error) {
+        if (workspaceId !== getActiveWorkspaceId()) return;
+        if (error instanceof ApiError && (error.status === 403 || error.status === 404)) {
+          get().removeUnavailableConversation(conversationId);
+          return;
+        }
         set({ isLoading: false, error: (error as Error).message });
       }
     },

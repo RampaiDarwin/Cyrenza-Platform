@@ -1,10 +1,12 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { PanelRight } from 'lucide-react';
+import { SidebarSimple as PanelRight } from '@phosphor-icons/react';
 
 import { Tooltip } from '@/components/ui/overlay/tooltip';
 import type { AssistantDealContext } from '@/lib/experience';
-import { useChatStore } from '@/stores';
+import { useAuthStore, useChatStore } from '@/stores';
+import { resolveAssistantConversation } from '@/lib/experience/conversation-resolution';
+import { assistantContextKey } from '@/lib/experience/assistant-context';
 import { Session } from './Session';
 
 interface AIChatSidePeekProps {
@@ -18,14 +20,6 @@ interface AIChatSidePeekProps {
 const MIN_WIDTH = 360;
 const MAX_WIDTH = 720;
 const DEFAULT_WIDTH = 440;
-
-function contextKey(context: AssistantDealContext | null | undefined): string {
-  if (!context?.deal_id && !context?.tabular_context) return 'unbound';
-  return JSON.stringify({
-    deal_id: context.deal_id ?? null,
-    tabular_context: context.tabular_context ?? null,
-  });
-}
 
 /**
  * The existing in-workspace shell for Cyrenza. SidePeek hosts the same
@@ -41,17 +35,22 @@ export const AIChatSidePeek: React.FC<AIChatSidePeekProps> = ({
 }) => {
   const [panelWidth, setPanelWidth] = useState(DEFAULT_WIDTH);
   const [isResizing, setIsResizing] = useState(false);
-  const [conversationIndexReady, setConversationIndexReady] = useState(false);
-  const temporaryContextRef = useRef<string | null>(null);
-
-  const conversations = useChatStore((state) => state.conversations);
+  const [contextReady, setContextReady] = useState('');
+  const [contextError, setContextError] = useState<string | null>(null);
+  const [retry, setRetry] = useState(0);
+  const resolved = useRef<{ key: string; conversationId: string | null } | null>(null);
+  const workspaceId = useAuthStore((state) => state.currentWorkspaceId);
   const currentConversationId = useChatStore((state) => state.currentConversationId);
-  const selectConversation = useChatStore((state) => state.selectConversation);
-  const createConversation = useChatStore((state) => state.createConversation);
-  const fetchConversations = useChatStore((state) => state.fetchConversations);
   const isStreaming = useChatStore((state) => state.streaming.isStreaming);
+  const requestedContextKey = assistantContextKey(assistantContext);
+  const dealId = assistantContext?.deal_id ?? undefined;
+  const collectionId = assistantContext?.collection_id ?? undefined;
+  const tableId = assistantContext?.tabular_context?.tabular_id;
+  const preferredConversationId = assistantContext?.conversation_id || (tableId && typeof window !== 'undefined'
+    ? new URLSearchParams(window.location.search).get('conversation')
+    : null);
+  const requestedKey = JSON.stringify([workspaceId, requestedContextKey, preferredConversationId]);
   const wasStreamingRef = useRef(false);
-  const requestedContextKey = useMemo(() => contextKey(assistantContext), [assistantContext]);
 
   useEffect(() => {
     if (wasStreamingRef.current && !isStreaming) onTurnComplete?.();
@@ -59,59 +58,60 @@ export const AIChatSidePeek: React.FC<AIChatSidePeekProps> = ({
   }, [isStreaming, onTurnComplete]);
 
   useEffect(() => {
-    if (!isOpen || conversationIndexReady) return;
-    let cancelled = false;
-    void fetchConversations(100).finally(() => {
-      if (!cancelled) setConversationIndexReady(true);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [conversationIndexReady, fetchConversations, isOpen]);
-
-  useEffect(() => {
-    if (!isOpen || !conversationIndexReady) return;
-
-    const currentConversation = currentConversationId
-      ? conversations.get(currentConversationId)
-      : undefined;
-    const currentContextKey = currentConversation
-      ? contextKey({
-          deal_id: currentConversation.deal_id ?? null,
-          tabular_context: null,
-        })
-      : null;
-
-    if (currentContextKey === requestedContextKey) return;
-    if (
-      currentConversationId?.startsWith('temp-')
-      && temporaryContextRef.current === requestedContextKey
-    ) return;
-
-    const matchingConversation = [...conversations.values()]
-      .filter((conversation) => contextKey({
-        deal_id: conversation.deal_id ?? null,
-        tabular_context: null,
-      }) === requestedContextKey)
-      .sort((left, right) => Date.parse(right.updated_at) - Date.parse(left.updated_at))[0];
-
-    if (matchingConversation) {
-      temporaryContextRef.current = null;
-      selectConversation(matchingConversation.id);
+    if (!isOpen || !workspaceId) return;
+    const state = useChatStore.getState();
+    const current = currentConversationId ? state.conversations.get(currentConversationId) : undefined;
+    const matchingCurrent = current && assistantContextKey({
+      deal_id: current.deal_id,
+      collection_id: current.collection_id,
+      tabular_context: current.tabular_id ? { tabular_id: current.tabular_id } : null,
+    }) === requestedContextKey;
+    if ((matchingCurrent && (!preferredConversationId || preferredConversationId === currentConversationId))
+      || (resolved.current?.key === requestedKey
+      && (resolved.current.conversationId === currentConversationId || isStreaming))) {
+      resolved.current = { key: requestedKey, conversationId: currentConversationId };
+      setContextReady(requestedKey);
       return;
     }
-
-    temporaryContextRef.current = requestedContextKey;
-    createConversation();
-  }, [
-    conversations,
-    conversationIndexReady,
-    createConversation,
-    currentConversationId,
-    isOpen,
-    requestedContextKey,
-    selectConversation,
-  ]);
+    // Opening a general panel is not an instruction to replace the current
+    // interaction with whichever conversation happens to be most recent.
+    if (!tableId && !dealId && !collectionId && !preferredConversationId) {
+      setContextReady(requestedKey);
+      resolved.current = { key: requestedKey, conversationId: currentConversationId };
+      return;
+    }
+    if (isStreaming) return;
+    let cancelled = false;
+    setContextError(null);
+    setContextReady('');
+    const restore = resolveAssistantConversation(workspaceId, assistantContext || {}, preferredConversationId);
+    void restore.then((found) => {
+      if (cancelled || useAuthStore.getState().currentWorkspaceId !== workspaceId) return;
+      const store = useChatStore.getState();
+      let id: string;
+      if (found) {
+        id = found.id;
+        const conversations = new Map(store.conversations);
+        conversations.set(found.id, {
+          ...found, messages: conversations.get(found.id)?.messages ?? [], is_pinned: found.is_pinned ?? false,
+          metadata: { ...conversations.get(found.id)?.metadata, total_messages: found.message_count },
+        });
+        useChatStore.setState({ conversations });
+        resolved.current = { key: requestedKey, conversationId: id };
+        if (store.currentConversationId !== id) store.selectConversation(id);
+        else void store.fetchMessages(id);
+      } else {
+        // Keep the unsent draft; do not allocate a new one on each cell click.
+        id = currentConversationId?.startsWith('temp-') && !resolved.current
+          ? currentConversationId : store.createConversation(undefined, { collection_id: collectionId, deal_id: dealId });
+        resolved.current = { key: requestedKey, conversationId: id };
+      }
+      setContextReady(requestedKey);
+    }).catch((error) => {
+      if (!cancelled) setContextError(error instanceof Error ? error.message : 'Could not restore this conversation.');
+    });
+    return () => { cancelled = true; };
+  }, [isOpen, workspaceId, requestedKey, requestedContextKey, dealId, collectionId, tableId, preferredConversationId, currentConversationId, isStreaming, retry, assistantContext]);
 
   const handleResizeStart = (event: React.MouseEvent) => {
     event.preventDefault();
@@ -178,13 +178,18 @@ export const AIChatSidePeek: React.FC<AIChatSidePeekProps> = ({
                 onClick={onClose}
                 className="ui-control-copy workspace-sidepeek-control"
               >
-                <PanelRight className="h-4 w-4" />
+                <PanelRight mirrored className="h-4 w-4" />
               </button>
             </Tooltip>
           </div>
 
           <div className="min-h-0 flex-1">
-            <Session initialAssistantContext={assistantContext} compact />
+            {contextReady === requestedKey ? <Session initialAssistantContext={assistantContext} isActive={isOpen} compact /> : (
+              <div className="p-4 text-sm text-muted-foreground" role={contextError ? 'alert' : 'status'}>
+                {contextError || 'Restoring conversation…'}
+                {contextError && <button type="button" onClick={() => setRetry((value) => value + 1)} className="ml-2 underline">Try again</button>}
+              </div>
+            )}
           </div>
         </motion.aside>
       )}

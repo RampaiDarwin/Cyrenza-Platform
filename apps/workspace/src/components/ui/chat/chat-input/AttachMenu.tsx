@@ -1,18 +1,9 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import type * as React from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import {
-  Plus,
-  CloudUpload,
-  FolderLock,
-  ChevronDown,
-  Folder,
-  FolderOpen,
-  Check,
-  File,
-} from "lucide-react";
+import { motion } from "framer-motion";
+import { Plus, CloudArrowUp as CloudUpload, FolderLock, CaretDown as ChevronDown, Folder, FolderOpen, Check, File } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
 import { getFileTypeConfig } from "./file-types";
 import type { useComposer } from "./use-composer";
@@ -37,6 +28,7 @@ interface AttachMenuProps {
   selectedVaultFiles: Composer["selectedVaultFiles"];
   setSelectedVaultFiles: Composer["setSelectedVaultFiles"];
   onFileSelect: Composer["handleFileSelect"];
+  onFolderSelect: Composer["handleFolderSelect"];
 }
 
 /**
@@ -61,16 +53,21 @@ export function AttachMenu({
   selectedVaultFiles,
   setSelectedVaultFiles,
   onFileSelect,
+  onFolderSelect,
 }: AttachMenuProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const folderInputRef = useRef<HTMLInputElement>(null);
   const selectedCount = selectedVaultFolders.length + selectedVaultFiles.length;
+  useEffect(() => {
+    if (showAttachMenu) attachMenuRef.current?.querySelector<HTMLButtonElement>('[role="menuitem"]')?.focus();
+  }, [showAttachMenu, attachMenuRef]);
 
   return (
     <div className="relative" ref={attachMenuRef}>
       <motion.button
         type="button"
         aria-label="Attach files"
-        aria-haspopup="dialog"
+        aria-haspopup="menu"
         aria-expanded={showAttachMenu}
         onClick={disabled ? undefined : (e: React.MouseEvent) => {
           e.stopPropagation();
@@ -90,74 +87,80 @@ export function AttachMenu({
               : "text-muted-foreground hover:bg-muted hover:text-foreground"
         )}
       >
-        <Plus className={cn("h-4 w-4 transition-transform duration-200", showAttachMenu && "rotate-45")} />
+        <Plus className="h-4 w-4" />
       </motion.button>
 
-      <AnimatePresence>
-        {showAttachMenu && !disabled && (
-          <motion.div
-            initial={{ opacity: 0, y: menuOpensUp ? 4 : -4 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: menuOpensUp ? 4 : -4 }}
-            transition={{ duration: 0.14 }}
+      {showAttachMenu && !disabled && (
+          <div
             role="menu"
             aria-label="Attach files"
+            onBlur={(event) => {
+              if (event.relatedTarget && !attachMenuRef.current?.contains(event.relatedTarget as Node)) { setShowAttachMenu(false); setShowVaultInMenu(false); }
+            }}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') {
+                event.preventDefault(); setShowAttachMenu(false); setShowVaultInMenu(false);
+                attachMenuRef.current?.querySelector<HTMLButtonElement>('[aria-haspopup="menu"]')?.focus();
+              } else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
+                event.preventDefault();
+                const items = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="menuitem"]'));
+                const current = items.indexOf(document.activeElement as HTMLButtonElement);
+                const next = event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1
+                  : (current + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+                items[next]?.focus();
+              }
+            }}
             className={cn(
-              "absolute left-0 z-[100] w-64 overflow-hidden rounded-lg border border-border bg-popover p-1 shadow-lg",
+              "absolute left-0 z-[100] w-64 overflow-hidden rounded-lg border border-border/40 bg-popover p-1 shadow-md",
               menuOpensUp ? "bottom-full mb-2" : "top-full mt-2"
             )}
           >
-              <motion.button
+              <button
                 type="button"
                 role="menuitem"
-                className="ui-control-copy flex h-9 w-full items-center gap-2 rounded-md px-2 text-left transition-colors hover:bg-muted"
+                className="ui-control-copy flex min-h-8 w-full items-center gap-2 rounded-md px-2 py-1 text-left text-foreground transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:outline-none"
                 onClick={() => {
                   fileInputRef.current?.click();
                   setShowAttachMenu(false);
                 }}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 0 }}
               >
                 <CloudUpload className="h-3.5 w-3.5 flex-shrink-0 text-muted-foreground" />
                 <span className="ui-control-copy min-w-0 flex-1 text-foreground">Upload file</span>
-              </motion.button>
+              </button>
 
-              <motion.button
+              <button type="button" role="menuitem"
+                className="ui-control-copy flex min-h-8 w-full items-center gap-2 rounded-md px-2 py-1 text-left text-foreground hover:bg-accent focus-visible:bg-accent focus-visible:outline-none"
+                onClick={() => { folderInputRef.current?.click(); setShowAttachMenu(false); }}>
+                <Folder className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />Upload folder
+              </button>
+
+              <button
                 type="button"
                 role="menuitem"
                 aria-expanded={showVaultInMenu}
                 className={cn(
-                  "ui-control-copy flex h-9 w-full items-center gap-2 rounded-md px-2 text-left transition-colors hover:bg-muted",
-                  showVaultInMenu && "bg-muted"
+                  "ui-control-copy flex min-h-8 w-full items-center gap-2 rounded-md px-2 py-1 text-left text-foreground transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:outline-none",
+                  showVaultInMenu && "bg-accent"
                 )}
                 onClick={(e: React.MouseEvent) => {
                   e.stopPropagation();
                   setShowVaultInMenu((prev) => !prev);
                 }}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 0.03 }}
               >
                 <FolderLock className="h-3.5 w-3.5 flex-shrink-0 text-muted-foreground" />
                 <span className="ui-control-copy min-w-0 flex-1 text-foreground">
-                  From Vault
+                  Existing files
                 </span>
                 {selectedCount > 0 && <span className=" text-muted-foreground">{selectedCount}</span>}
                 <ChevronDown className={cn("h-3.5 w-3.5 text-muted-foreground transition-transform", showVaultInMenu && "rotate-180")} />
-              </motion.button>
+              </button>
 
-              <AnimatePresence>
-                {showVaultInMenu && (
-                  <motion.div
-                    initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: "auto" }}
-                    exit={{ opacity: 0, height: 0 }}
-                    transition={{ duration: 0.16 }}
-                    className="mt-1 overflow-hidden border-t border-border bg-background"
+              {showVaultInMenu && (
+                  <div
+                    className="mt-1 overflow-hidden border-t border-border/70"
                   >
-                    <div className="flex items-center justify-between border-b border-border px-2 py-1.5">
-                      <span className="ui-control-copy text-muted-foreground">Vault folders</span>
+                    <div className="flex items-center justify-between border-b border-border/70 px-2 py-1.5">
+                      <span className="ui-control-copy text-xs font-medium text-muted-foreground">File folders</span>
                       {selectedCount > 0 && (
                         <button
                           type="button"
@@ -176,7 +179,7 @@ export function AttachMenu({
                     <div className="max-h-56 overflow-y-auto p-1">
                       {vaultFolders.length === 0 ? (
                         <div className="px-3 py-4 text-center">
-                          <p className="ui-control-copy text-muted-foreground">No folders in Vault</p>
+                          <p className="ui-control-copy text-muted-foreground">No saved folders</p>
                         </div>
                       ) : (
                         vaultFolders.map((folder) => {
@@ -186,7 +189,7 @@ export function AttachMenu({
                           const FolderIcon = isExpanded ? FolderOpen : Folder;
 
                           return (
-                            <div key={folder.id} className="border-b border-border/70 last:border-0">
+                            <div key={folder.id} className="border-b border-border/50 last:border-0">
                               <div className="flex items-center gap-1 py-1">
                                 <button
                                   type="button"
@@ -205,8 +208,8 @@ export function AttachMenu({
                                     }
                                   }}
                                   className={cn(
-                                    "ui-control-copy flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-muted",
-                                    isFolderSelected && "bg-muted"
+                                    "ui-control-copy flex min-h-8 min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1 text-left transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:outline-none",
+                                    isFolderSelected && "bg-accent"
                                   )}
                                 >
                                   <FolderIcon className="h-4 w-4 flex-shrink-0 text-muted-foreground" />
@@ -263,8 +266,8 @@ export function AttachMenu({
                                             }
                                           }}
                                           className={cn(
-                                            "ui-control-copy flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-muted",
-                                            isFileSelected && "bg-muted"
+                                            "ui-control-copy flex min-h-8 w-full items-center gap-2 rounded-md px-2 py-1 text-left transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:outline-none",
+                                            isFileSelected && "bg-accent"
                                           )}
                                         >
                                           {fileConfig.logo ? (
@@ -285,18 +288,19 @@ export function AttachMenu({
                         })
                       )}
                     </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-          </motion.div>
-        )}
-      </AnimatePresence>
+                  </div>
+              )}
+          </div>
+      )}
 
       {/* Hidden file input */}
+      <input ref={folderInputRef} type="file" multiple hidden aria-label="Upload instruction folder" {...{ webkitdirectory: '', directory: '' }}
+        onChange={(event) => { void onFolderSelect(Array.from(event.target.files || [])); event.target.value = ''; }} />
       <input
         ref={fileInputRef}
         type="file"
         multiple
+        aria-label="Upload instruction files"
         className="hidden"
         accept=".pdf,.doc,.docx,.txt,.png,.jpg,.jpeg,.gif,.xls,.xlsx,.ppt,.pptx,.csv,.json,.md,.xml,.yaml,.yml,.mp3,.wav,.mp4,.mov,.zip,.rar"
         onChange={(e: React.ChangeEvent<HTMLInputElement>) => {

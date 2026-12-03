@@ -2,7 +2,7 @@ import React, { createContext, useContext, useCallback, useMemo } from 'react';
 import { toast, Toaster } from 'sonner';
 import { Alert, AlertTitle, AlertDescription } from './alert';
 import { Button } from '../primitives/button';
-import { X, Check, CheckCircle, AlertTriangle, CircleAlert, XCircle, Info, LoaderCircle } from 'lucide-react';
+import { X, Check, CheckCircle, Warning as AlertTriangle, WarningCircle as CircleAlert, XCircle, Info, CircleNotch as LoaderCircle } from '@phosphor-icons/react';
 
 // Notification types
 export type NotificationType = 'success' | 'error' | 'warning' | 'info';

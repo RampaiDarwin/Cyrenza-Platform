@@ -213,6 +213,10 @@ export interface Conversation {
   created_at: string;
   updated_at: string;
   deal_id?: string | null;
+  collection_id?: string | null;
+  tabular_id?: string | null;
+  is_pinned?: boolean;
+  is_archived?: boolean;
 }
 
 export interface PendingUserAction {
@@ -267,11 +271,20 @@ export type VaultIndexingStatus =
   | 'failed'
   | 'unsupported';
 
+export interface VaultProcessingIssue {
+  code: 'encrypted_document' | 'embedded_content' | 'unsafe_document' | 'processing_failed';
+  message: string;
+  recovery: 'replace' | 'retry' | 'contact_support';
+}
+
 export interface VaultFile {
   id: string;
   name: string;
   mime_type: string;
   size: number;
+  /** Version of this exact retained file identity, never its newest replacement. */
+  version?: number;
+  is_latest?: boolean;
   folder_id?: string;
   /** Human-readable canonical folder path returned by the Vault API. */
   folder?: string;
@@ -291,6 +304,8 @@ export interface VaultFile {
   indexed_at?: string | null;
   /** v4 April 2026 — short user‑readable reason when `indexing_status === 'failed'` */
   error_message?: string | null;
+  /** Professional-facing processing failure and its supported recovery. */
+  processing_issue?: VaultProcessingIssue | null;
   /** CRE transaction links for the canonical file detail response. */
   deal_links?: Array<{
     deal_document_id: string;
@@ -360,125 +375,6 @@ export interface FolderResponse {
   updated_at: string;
   created_by: string;
 }
-
-// =============================================================================
-// VAULT TOOL RESULTS — v4 Tranche 6 (April 2026)
-// =============================================================================
-// Shapes of JSON payloads the agent's `vault_search` and `vault_fetch` tools
-// return on `tool_result` SSE events. Parsed by the chat's per-tool rich
-// renderers; falls back to plain-text rendering on parse failure.
-
-/** How a `vault_search` hit matched the query. */
-export type VaultSearchMatchType = 'filename' | 'semantic' | 'hybrid';
-
-/** A single row in a `vault_search` result list. */
-export interface VaultSearchResultRow {
-  file_id: string;
-  filename: string;
-  document_type: string;
-  size_bytes: number;
-  folder_id: string | null;
-  /** Materialised display breadcrumb — e.g. "Deals / Project Apollo". */
-  folder_path: string | null;
-  is_indexed: boolean;
-  /** Top 300-char chunk preview; null when file isn't indexed. */
-  snippet: string | null;
-  match_type: VaultSearchMatchType;
-  filename_score: number;
-  semantic_score: number;
-  /** 0.3·filename_score + 0.7·semantic_score (backend-computed). */
-  combined_score: number;
-  created_at: string;
-}
-
-export interface VaultSearchToolOutput {
-  results: VaultSearchResultRow[];
-  total: number;
-  query: string;
-}
-
-/** Discriminator for `vault_fetch` output shapes. */
-export type VaultFetchMode = 'single_file' | 'query_scoped' | 'tabular' | 'folder_fanout';
-
-interface VaultFetchBase {
-  mode: VaultFetchMode;
-}
-
-/** Tabular mode: CSV / XLSX rendered as a headered table. */
-export interface VaultFetchTabular extends VaultFetchBase {
-  mode: 'tabular';
-  headers: string[];
-  rows: string[][];
-  /** Total rows in the source file (may be > rows.length when truncated). */
-  row_count: number;
-  /** How many rows were dropped from the response to fit. */
-  truncated_rows: number;
-  /** Primary sheet name (xlsx only; null for csv). */
-  sheet: string | null;
-  /** Other sheet names available in the source workbook (xlsx only). */
-  other_sheets: string[];
-  download_url: string;
-}
-
-/** Folder-fanout mode: summary of files in a folder (no full contents). */
-export interface VaultFetchFolderFanoutFile {
-  file_id: string;
-  filename: string;
-  document_type: string;
-  size_bytes: number;
-  is_indexed: boolean;
-  content_preview: string | null;
-}
-
-export interface VaultFetchFolderFanout extends VaultFetchBase {
-  mode: 'folder_fanout';
-  folder_id: string;
-  folder_path: string;
-  file_count: number;
-  files: VaultFetchFolderFanoutFile[];
-  /** How many files were dropped from `files[]` to fit. */
-  truncated_files: number;
-  /** True if the source set is too broad for a single fetch and should be
-   *  opened as saved Deal Review work instead. */
-  routing_redirected: boolean;
-  suggested_next_action?: {
-    tool: string;
-    reason: string;
-    recommended_input: Record<string, unknown>;
-  };
-}
-
-/** Query-scoped mode: top-K chunks from a single file matching a query. */
-export interface VaultFetchChunk {
-  text: string;
-  score: number;
-  chunk_index: number;
-  chunk_id: string;
-  chunk_type: 'standard' | 'parent' | 'child';
-}
-
-export interface VaultFetchQueryScoped extends VaultFetchBase {
-  mode: 'query_scoped';
-  query: string;
-  chunks: VaultFetchChunk[];
-  size_bytes: number;
-  download_url: string;
-}
-
-/** Single-file mode: full content of a single file.
- *  The existing plain-text tool output rendering covers this mode — no rich
- *  renderer is defined for it. Fields may vary by file type. */
-export interface VaultFetchSingleFile extends VaultFetchBase {
-  mode: 'single_file';
-  // Additional fields present but not enforced here; rendering falls through
-  // to the default <pre>{output}</pre> path when mode === 'single_file'.
-}
-
-export type VaultFetchToolOutput =
-  | VaultFetchTabular
-  | VaultFetchFolderFanout
-  | VaultFetchQueryScoped
-  | VaultFetchSingleFile;
 
 export interface Citation {
   id: string;

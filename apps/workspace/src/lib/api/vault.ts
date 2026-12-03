@@ -10,6 +10,7 @@
 
 import { get, post, put, patch, del, upload, download } from './client';
 import { getActiveWorkspaceId } from '@/lib/workspace-context';
+import { eventBus } from '@/lib/eventBus';
 import type { ApiSchema } from './contract';
 import type {
   VaultFile,
@@ -112,6 +113,8 @@ function mapApiFileToVaultFile(raw: Record<string, unknown>): VaultFile {
     name: (raw.filename ?? raw.name ?? '') as string,
     mime_type: resolveMimeType(raw),
     size: (raw.size_bytes ?? raw.size ?? 0) as number,
+    version: typeof raw.version === 'number' ? raw.version : undefined,
+    is_latest: typeof raw.is_latest === 'boolean' ? raw.is_latest : undefined,
     folder_id: (raw.folder_id ?? undefined) as string | undefined,
     folder: (raw.folder ?? undefined) as string | undefined,
     url: (raw.url ?? raw.download_url ?? undefined) as string | undefined,
@@ -124,6 +127,7 @@ function mapApiFileToVaultFile(raw: Record<string, unknown>): VaultFile {
     indexing_status: indexingStatus,
     indexed_at: (raw.indexed_at ?? null) as string | null,
     error_message: (raw.error_message ?? null) as string | null,
+    processing_issue: (raw.processing_issue ?? null) as VaultFile['processing_issue'],
     deal_links: (raw.deal_links ?? undefined) as VaultFile['deal_links'],
   };
 }
@@ -247,17 +251,22 @@ export const vaultApi = {
     folderId?: string,
     _metadata?: Record<string, unknown>,
     onProgress?: (progress: number) => void,
-    _chatAttachment?: boolean
+    _chatAttachment?: boolean,
+    collectionId?: string | null,
+    workspaceId?: string,
   ): Promise<UploadResponse> {
-    const wsId = getActiveWorkspaceId();
+    const wsId = workspaceId ?? getActiveWorkspaceId();
     const formData = new FormData();
     formData.append('file', file);
 
     const qs = new URLSearchParams();
     if (wsId) qs.set('workspace_id', wsId);
     if (folderId) qs.set('folder_id', folderId);
+    if (collectionId) qs.set('collection_id', collectionId);
     const query = qs.toString() ? `?${qs.toString()}` : '';
-    return upload<UploadResponse>(`/vault/upload${query}`, formData, onProgress);
+    const result = await upload<UploadResponse>(`/vault/upload${query}`, formData, onProgress);
+    if (wsId && collectionId) eventBus.emit('collection:material_changed', { workspaceId: wsId, collectionId });
+    return result;
   },
 
   /**
@@ -269,6 +278,7 @@ export const vaultApi = {
     files: File[],
     onProgress?: (progress: number) => void,
     folderId?: string,
+    collectionId?: string | null,
   ): Promise<VaultBulkUploadResponse> {
     const wsId = getActiveWorkspaceId();
     const formData = new FormData();
@@ -277,8 +287,11 @@ export const vaultApi = {
     const qs = new URLSearchParams();
     if (wsId) qs.set('workspace_id', wsId);
     if (folderId) qs.set('folder_id', folderId);
+    if (collectionId) qs.set('collection_id', collectionId);
     const query = qs.toString() ? `?${qs.toString()}` : '';
-    return upload<VaultBulkUploadResponse>(`/vault/upload/bulk${query}`, formData, onProgress);
+    const result = await upload<VaultBulkUploadResponse>(`/vault/upload/bulk${query}`, formData, onProgress);
+    if (wsId && collectionId) eventBus.emit('collection:material_changed', { workspaceId: wsId, collectionId });
+    return result;
   },
 
   /**
@@ -286,9 +299,32 @@ export const vaultApi = {
    */
   async uploadChatAttachment(
     file: File,
-    onProgress?: (progress: number) => void
+    onProgress?: (progress: number) => void,
+    collectionId?: string | null,
+    workspaceId?: string,
   ): Promise<UploadResponse> {
-    return this.uploadFile(file, undefined, undefined, onProgress);
+    return this.uploadFile(file, undefined, undefined, onProgress, true, collectionId, workspaceId);
+  },
+
+  /** Durable hierarchy-aware intake; retries use the original key and target. */
+  async uploadFolder(
+    files: File[],
+    manifest: { source_label?: string; files: Array<{ relative_path: string }> },
+    idempotencyKey: string,
+    options: { collectionId?: string | null; rootFolderId?: string; onProgress?: (progress: number) => void } = {},
+  ): Promise<ApiSchema<'VaultFolderImportResponse'>> {
+    const wsId = getActiveWorkspaceId();
+    if (!wsId) throw new Error('Your account is not ready to upload files.');
+    const form = new FormData();
+    form.append('manifest', JSON.stringify(manifest));
+    files.forEach((file) => form.append('files', file));
+    const qs = new URLSearchParams({ workspace_id: wsId });
+    if (options.collectionId) qs.set('collection_id', options.collectionId);
+    if (options.rootFolderId) qs.set('root_folder_id', options.rootFolderId);
+    const result = await upload<ApiSchema<'VaultFolderImportResponse'>>(`/vault/upload/folder?${qs}`, form,
+      options.onProgress, { headers: { 'Idempotency-Key': idempotencyKey } });
+    if (options.collectionId) eventBus.emit('collection:material_changed', { workspaceId: wsId, collectionId: options.collectionId });
+    return result;
   },
 
   /**
@@ -338,7 +374,7 @@ export const vaultApi = {
     } = {},
   ): Promise<VaultSearchResponse> {
     const workspaceId = getActiveWorkspaceId();
-    if (!workspaceId) throw new Error('Select a workspace before searching Vault.');
+    if (!workspaceId) throw new Error('Your account is not ready to search Vault. Reload the page to try again.');
     return get<VaultSearchResponse>('/vault/search', {
       workspace_id: workspaceId,
       q: query,

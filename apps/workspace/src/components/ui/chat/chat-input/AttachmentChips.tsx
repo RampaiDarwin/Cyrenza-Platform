@@ -1,7 +1,7 @@
 "use client";
 
 import { motion, AnimatePresence } from "framer-motion";
-import { File, X } from "lucide-react";
+import { File, X } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
 import { Tooltip } from "../../overlay/tooltip";
 import { getFileTypeConfig } from "./file-types";

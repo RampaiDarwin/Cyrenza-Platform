@@ -1,6 +1,5 @@
-import { useCallback, useDeferredValue, useEffect, useState } from 'react';
+import { useDeferredValue, useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronDown, MoreHorizontal } from 'lucide-react';
 import { EmptyState } from '@/components/ui/feedback/empty-state';
 import { SearchField } from '@/components/ui/forms/search-field';
 import {
@@ -18,37 +17,25 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/data-display/table';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/overlay/dropdown-menu';
 import { Skeleton } from '@/components/ui/primitives/skeleton';
-import { creApi, type DealStatus, type DealType } from '@/lib/api/cre';
-import { notify } from '@/lib/notify';
+import { type DealType } from '@/lib/api/cre';
+import { chatApi } from '@/lib/api/chat';
 import { navigateWorkspace } from '@/lib/workspace-navigation';
 import {
   dealAssistantContext,
   dealListQueryOptions,
   dealQueryOptions,
-  shouldStartDealConversation,
   type AssistantDealContext,
 } from '@/lib/experience';
 import { dealPath } from '@/lib/product-routes';
 import {
-  dealStageLabel,
   dealTypeLabel,
-  formatProductDate,
-  productFieldLabel,
 } from '@/lib/product-language';
 import { useAuthStore, useChatStore, useUIStore } from '@/stores';
-import type { DealListHeaderState, DealListView } from './deal-navigation';
-import { DealCreate } from './DealCreate';
 import { Session } from './Session';
+import { DealSharing } from './DealSharing';
 
-type DealSortField = 'latest_activity' | 'critical_date' | 'name' | 'headline_amount' | 'created_at';
-type DealSavedView = DealListView | 'custom';
+type DealSortField = 'latest_activity' | 'name' | 'created_at';
 
 const DEAL_TYPES: DealType[] = [
   'acquisition',
@@ -63,48 +50,35 @@ const DEAL_TYPES: DealType[] = [
 
 export function Deals({
   dealId,
-  onDealListHeaderChange,
   onAssistantContextChange,
+  isActive = true,
 }: {
   dealId?: string;
-  onDealListHeaderChange?: (state: DealListHeaderState | null) => void;
   onAssistantContextChange?: (context: AssistantDealContext | null) => void;
+  isActive?: boolean;
 }) {
   const workspaceId = useAuthStore((state) => state.currentWorkspaceId);
-  const currentConversationId = useChatStore((state) => state.currentConversationId);
-  const currentConversationDealId = useChatStore((state) => (
-    state.currentConversationId
-      ? state.conversations.get(state.currentConversationId)?.deal_id
-      : null
-  ));
-  const createConversation = useChatStore((state) => state.createConversation);
+  const [conversationState, setConversationState] = useState<{
+    key: string; status: 'loading' | 'ready' | 'failed';
+  } | null>(null);
+  const [resumeAttempt, setResumeAttempt] = useState(0);
+  const dealDraft = useRef<{ key: string; id: string } | null>(null);
   const setBreadcrumbTrail = useUIStore((state) => state.setBreadcrumbTrail);
   const [dealOffset, setDealOffset] = useState(0);
   const [query, setQuery] = useState('');
   const deferredDealQuery = useDeferredValue(query);
-  const [status, setStatus] = useState<'all' | DealStatus>('active');
-  const [savedView, setSavedView] = useState<DealSavedView>('active');
   const [dealTypeFilter, setDealTypeFilter] = useState<'all' | DealType>('all');
   const [dealSort, setDealSort] = useState<{ field: DealSortField; order: 'asc' | 'desc' }>({
     field: 'latest_activity',
     order: 'desc',
   });
-  const [dealActionId, setDealActionId] = useState<string | null>(null);
-  const selectDealListView = useCallback((view: DealListView) => {
-    setSavedView(view);
-    setStatus(view === 'completed' ? 'completed' : view === 'archived' ? 'archived' : 'active');
-    setDealOffset(0);
-  }, []);
   const normalizedDealQuery = deferredDealQuery.trim();
   const listQuery = useQuery({
     ...dealListQueryOptions({
       workspaceId: workspaceId || '',
       params: {
-        status: status === 'all' ? undefined : status,
-        all_statuses: status === 'all',
+        all_statuses: true,
         deal_type: dealTypeFilter === 'all' ? undefined : dealTypeFilter,
-        needs_my_action: savedView === 'needs_attention' || undefined,
-        attention_only: savedView === 'needs_attention' || undefined,
         q: normalizedDealQuery.length >= 2 ? normalizedDealQuery : undefined,
         sort: dealSort.field,
         order: dealSort.order,
@@ -120,22 +94,63 @@ export function Deals({
   });
 
   useEffect(() => {
-    if (!dealId) return;
-    if (shouldStartDealConversation({
-      conversationId: currentConversationId,
-      conversationDealId: currentConversationDealId,
-      targetDealId: dealId,
-    })) {
-      createConversation();
+    if (!dealId || !isActive || !workspaceId) return;
+    const key = `${workspaceId}:${dealId}`;
+    const state = useChatStore.getState();
+    const current = state.currentConversationId
+      ? state.conversations.get(state.currentConversationId)
+      : null;
+    if (state.streaming.isStreaming && current?.deal_id === dealId) {
+      setConversationState({ key, status: 'ready' });
+      return;
     }
-  }, [
-    createConversation,
-    currentConversationDealId,
-    currentConversationId,
-    dealId,
-  ]);
+    if (dealDraft.current?.key === key && dealDraft.current.id === state.currentConversationId) {
+      setConversationState({ key, status: 'ready' });
+      return;
+    }
+    let cancelled = false;
+    setConversationState({ key, status: 'loading' });
+    const preferredConversationId = new URLSearchParams(window.location.search).get('conversation');
+    const restore = preferredConversationId
+      ? chatApi.getConversation(preferredConversationId).then(({ conversation }) => {
+          if (conversation.deal_id !== dealId) {
+            throw new Error('This conversation does not belong to the opened Deal.');
+          }
+          return conversation;
+        })
+      : chatApi.listConversations(1, 1, { workspace_id: workspaceId, deal_id: dealId })
+          .then(({ items }) => items[0]);
+    void restore
+      .then((found) => {
+        if (cancelled || useAuthStore.getState().currentWorkspaceId !== workspaceId) return;
+        const store = useChatStore.getState();
+        if (found) {
+          const conversations = new Map(store.conversations);
+          const existing = conversations.get(found.id);
+          conversations.set(found.id, {
+            ...existing,
+            ...found,
+            messages: [],
+            is_pinned: existing?.is_pinned ?? false,
+            metadata: { ...existing?.metadata, total_messages: found.message_count },
+          });
+          useChatStore.setState({ conversations });
+          if (store.currentConversationId !== found.id) store.selectConversation(found.id);
+          else void store.fetchMessages(found.id);
+        } else {
+          const id = store.createConversation();
+          dealDraft.current = { key, id };
+        }
+        setConversationState({ key, status: 'ready' });
+      })
+      .catch(() => {
+        if (!cancelled) setConversationState({ key, status: 'failed' });
+      });
+    return () => { cancelled = true; };
+  }, [dealId, isActive, workspaceId, resumeAttempt]);
 
   useEffect(() => {
+    if (!isActive) return;
     if (!dealId) {
       setBreadcrumbTrail([]);
       onAssistantContextChange?.(null);
@@ -143,16 +158,7 @@ export function Deals({
     }
     setBreadcrumbTrail([{ label: dealQuery.data?.deal.name || 'Deal' }]);
     onAssistantContextChange?.(dealAssistantContext(dealId));
-  }, [dealId, dealQuery.data?.deal.name, onAssistantContextChange, setBreadcrumbTrail]);
-
-  useEffect(() => {
-    onDealListHeaderChange?.(dealId
-      ? null
-      : {
-          activeView: savedView === 'custom' ? null : savedView,
-          onViewChange: selectDealListView,
-        });
-  }, [dealId, onDealListHeaderChange, savedView, selectDealListView]);
+  }, [dealId, dealQuery.data?.deal.name, onAssistantContextChange, setBreadcrumbTrail, isActive]);
 
   if (dealId) {
     if (dealQuery.isLoading) return <LoadingRows />;
@@ -173,32 +179,24 @@ export function Deals({
         />
       );
     }
-    return <Session initialAssistantContext={dealAssistantContext(dealId)} />;
+    const resumeKey = workspaceId ? `${workspaceId}:${dealId}` : null;
+    if (conversationState?.key !== resumeKey || conversationState.status === 'loading') return <LoadingRows />;
+    if (conversationState.status === 'failed') {
+      return <EmptyState title="Conversation unavailable"
+        description="The Deal opened, but its conversation could not be restored."
+        action={<button type="button" onClick={() => setResumeAttempt((attempt) => attempt + 1)}
+          className="ui-control-copy bg-foreground px-3 py-2 text-background">Try again</button>} />;
+    }
+    return <div className="flex h-full min-h-0 flex-col">
+      {dealQuery.data.capabilities.can_share && <div className="flex justify-end px-6 py-1"><DealSharing dealId={dealId} name={dealQuery.data.deal.name} /></div>}
+      <div className="min-h-0 flex-1"><Session initialAssistantContext={dealAssistantContext(dealId)} /></div>
+    </div>;
   }
 
   const visibleDeals = listQuery.data?.deals ?? [];
   const dealListTotal = listQuery.data?.total ?? 0;
   const dealListHasMore = listQuery.data?.has_more ?? false;
   const listCapabilities = listQuery.data?.capabilities;
-  const hasNoDeals = dealListTotal === 0 && status === 'all' && !query.trim();
-  const hasNoActiveDeals = dealListTotal === 0 && !query.trim() && status === 'active';
-
-  const updateDealArchiveStatus = async (deal: (typeof visibleDeals)[number]) => {
-    const nextStatus: DealStatus = deal.status === 'archived' ? 'active' : 'archived';
-    setDealActionId(deal.deal_id);
-    try {
-      await creApi.updateDeal(deal.deal_id, { status: nextStatus });
-      await listQuery.refetch();
-    } catch (error) {
-      notify.error(error instanceof Error ? error.message : 'The Deal could not be updated.');
-    } finally {
-      setDealActionId(null);
-    }
-  };
-
-  if (workspaceId && !listQuery.isLoading && !listQuery.isError && hasNoDeals && listCapabilities?.can_create_deal) {
-    return <DealCreate />;
-  }
 
   return (
     <div className="h-full overflow-y-auto overscroll-none bg-background">
@@ -239,26 +237,25 @@ export function Deals({
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="latest_activity:desc">Latest activity</SelectItem>
-                <SelectItem value="critical_date:asc">Nearest critical date</SelectItem>
                 <SelectItem value="created_at:desc">Newest</SelectItem>
                 <SelectItem value="created_at:asc">Oldest</SelectItem>
                 <SelectItem value="name:asc">Deal name</SelectItem>
               </SelectContent>
             </Select>
-            {listCapabilities?.can_create_deal && (
+            {listCapabilities?.can_bring_deal && (
               <button
                 type="button"
                 onClick={() => navigateWorkspace('/deals/new')}
                 className="ui-control-copy flex h-8 items-center gap-1.5 bg-foreground px-3 text-background"
               >
-                New Deal <ChevronDown className="h-3.5 w-3.5" />
+                Bring a Deal
               </button>
             )}
           </div>
         </div>
 
         {!workspaceId ? (
-          <EmptyState title="No workspace selected" description="Select a workspace to view its Deals." />
+          <EmptyState title="Deals unavailable" description="Your account could not be loaded. Reload the page to try again." />
         ) : listQuery.isLoading ? (
           <LoadingRows />
         ) : listQuery.isError ? (
@@ -273,29 +270,32 @@ export function Deals({
           />
         ) : visibleDeals.length === 0 ? (
           <EmptyState
-            title={hasNoActiveDeals ? 'No active Deals' : 'No Deals match this view'}
-            description={hasNoActiveDeals
-              ? 'Completed and archived commercial matters remain available.'
-              : 'Clear the current search and filters to view all Deals.'}
+            title={query.trim() || dealTypeFilter !== 'all' ? 'No Deals match' : 'No Deals here yet'}
+            description={query.trim() || dealTypeFilter !== 'all'
+              ? 'Clear the current search or Deal type.'
+              : 'Bring an existing commercial matter to Cyrenza when you are ready to work on it.'}
+            action={!query.trim() && dealTypeFilter === 'all' && listCapabilities?.can_bring_deal ? (
+              <button
+                type="button"
+                onClick={() => navigateWorkspace('/deals/new')}
+                className="ui-control-copy bg-foreground px-3 py-2 text-background"
+              >
+                Bring a Deal
+              </button>
+            ) : undefined}
           />
         ) : (
           <>
-            <Table variant="register" aria-label="Deals" className="min-w-[940px] table-fixed text-left">
+            <Table variant="register" aria-label="Deals" className="min-w-[680px] table-fixed text-left text-foreground">
               <TableHeader>
-                <TableRow className="text-xs text-muted-foreground hover:bg-transparent">
-                  <TableHead className="h-8 w-[27%] px-3 py-0">Deal</TableHead>
-                  <TableHead className="h-8 w-[23%] px-3 py-0">Subject</TableHead>
-                  <TableHead className="h-8 w-[16%] px-3 py-0">Deal type</TableHead>
-                  <TableHead className="h-8 w-[14%] px-3 py-0">Stage</TableHead>
-                  <TableHead className="h-8 w-[16%] px-3 py-0">Critical date</TableHead>
-                  <TableHead className="h-8 w-10 p-0"><span className="sr-only">Actions</span></TableHead>
+                <TableRow className="text-xs text-foreground hover:bg-transparent">
+                  <TableHead className="h-8 w-[44%] px-3 py-0 text-foreground">Deal</TableHead>
+                  <TableHead className="h-8 w-[34%] px-3 py-0 text-foreground">Property or matter</TableHead>
+                  <TableHead className="h-8 w-[22%] px-3 py-0 text-foreground">Deal type</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {visibleDeals.map((deal) => {
-                  const criticalDate = deal.critical_date
-                    ? `${formatProductDate(deal.critical_date)}${deal.critical_date_kind ? ` · ${productFieldLabel(deal.critical_date_kind)}` : ''}`
-                    : '—';
                   const subject = deal.property?.name || deal.subject_label || 'Not yet established';
                   return (
                     <TableRow key={deal.deal_id} className="group text-sm">
@@ -304,26 +304,8 @@ export function Deals({
                           {deal.name}
                         </button>
                       </TableCell>
-                      <TableCell className="h-[38px] truncate px-3 py-0 text-muted-foreground">{subject}</TableCell>
-                      <TableCell className="h-[38px] px-3 py-0 text-xs text-muted-foreground">{dealTypeLabel(deal.deal_type)}</TableCell>
-                      <TableCell className="h-[38px] px-3 py-0 text-xs text-muted-foreground">{dealStageLabel(deal.stage)}</TableCell>
-                      <TableCell className="h-[38px] truncate px-3 py-0 text-xs text-muted-foreground">{criticalDate}</TableCell>
-                      <TableCell className="h-[38px] p-0 pr-1">
-                        {listCapabilities?.can_edit_deal && (
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <button type="button" disabled={dealActionId === deal.deal_id} aria-label={`Actions for ${deal.name}`} className="flex h-7 w-7 items-center justify-center text-muted-foreground opacity-0 group-hover:opacity-100 group-focus-within:opacity-100">
-                                <MoreHorizontal className="h-4 w-4" />
-                              </button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              <DropdownMenuItem onSelect={() => void updateDealArchiveStatus(deal)}>
-                                {deal.status === 'archived' ? 'Restore Deal' : 'Archive Deal'}
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        )}
-                      </TableCell>
+                      <TableCell className="h-[38px] truncate px-3 py-0 text-foreground">{subject}</TableCell>
+                      <TableCell className="h-[38px] px-3 py-0 text-xs text-foreground">{dealTypeLabel(deal.deal_type)}</TableCell>
                     </TableRow>
                   );
                 })}

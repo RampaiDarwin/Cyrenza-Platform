@@ -14,7 +14,7 @@
  * count; artifacts without provenance (404 / empty) render nothing at all.
  */
 import React, { useEffect, useMemo, useState } from 'react';
-import { BookMarked, ChevronDown } from 'lucide-react';
+import { BookBookmark as BookMarked, CaretDown as ChevronDown } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
 import { artifactsApi, vaultApi } from '@/lib/api';
 import type {
@@ -26,7 +26,7 @@ interface ArtifactCitationsDrawerProps {
   artifactId: string;
   className?: string;
   /**
-   * Dev-only seam (mirrors PlanCard's `previewApprovedAt`) used by
+   * Dev-only seam used by
    * `app/dev/citations/page.tsx` to render the drawer with fixture
    * entries — no provenance/vault fetches. Production callers should
    * never set these.

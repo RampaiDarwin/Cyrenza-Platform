@@ -62,7 +62,7 @@ function _emitOpenDocPanel(args: {
   content: string;
   format: string;
 }): void {
-  eventBus.emit('chat:open_doc_panel', args);
+  eventBus.emit('chat:open_doc_panel', { ...args, sourceConversationId: useChatStore.getState().currentConversationId || undefined });
 }
 
 // =============================================================================
@@ -363,7 +363,7 @@ const streamingBatcher = (() => {
         for (const [artifactId] of chunksByArtifact) {
           const artifact = artifacts.find((a) => a.artifact_id === artifactId);
           if (artifact) {
-            eventBus.emit('chat:artifact_content', { content: artifact.content });
+            eventBus.emit('chat:artifact_content', { artifact_id: artifact.artifact_id, content: artifact.content });
           }
         }
       }
@@ -427,6 +427,7 @@ const streamingBatcher = (() => {
 // =============================================================================
 
 const initialState: ChatState = {
+  composerDrafts: new Map(),
   conversations: new Map(),
   currentConversationId: null,
   messagesByConversation: new Map(),
@@ -435,7 +436,8 @@ const initialState: ChatState = {
   isSending: false,
   error: null,
   hasMoreConversations: true,
-  conversationsCursor: null,
+  conversationsPage: 0,
+  conversationsPageSize: 20,
   rateLimitRetryAfter: null,
 };
 
@@ -585,10 +587,20 @@ export const useChatStore = create<ChatStore>()(
       // 2026-05-10 (Tier 2C, slice #3) — fetchMessages + finalizeStream live
       // in chatStore.persistence.ts. Reload-mid-stream and final-message
       // metadata write live there together.
-      const persistenceSlice = createPersistenceSlice(set, get);
+      const persistenceSlice = createPersistenceSlice(set, get, () => {
+        abortActiveConnection();
+        streamingBatcher.reset();
+        clearActiveStreamBreadcrumb();
+      });
 
       return {
       ...initialState,
+      setComposerDraft: (conversationId, value) => set((state) => {
+        const drafts = new Map(state.composerDrafts);
+        const key = conversationId || '__new__';
+        if (value) drafts.set(key, value); else drafts.delete(key);
+        return { composerDrafts: drafts };
+      }),
       ...artifactsSlice,
       ...toolCallsSlice,
       ...persistenceSlice,
@@ -599,26 +611,31 @@ export const useChatStore = create<ChatStore>()(
 
       fetchConversations: async (limit = 20) => {
         set({ isLoading: true, error: null });
+        const requestedWorkspace = getActiveWorkspaceId();
 
         try {
           const response = await chatApi.listConversations(1, limit);
+          if (getActiveWorkspaceId() !== requestedWorkspace) return;
 
-          const conversations = new Map<string, Conversation>();
-          const messagesByConversation = new Map<string, Message[]>();
+          const conversations = new Map(get().conversations);
+          const messagesByConversation = new Map(get().messagesByConversation);
 
           response.items.forEach((conv) => {
             const conversation: Conversation = {
               id: conv.id,
               title: stripMarkdownForTitle(conv.title || ''),
               deal_id: conv.deal_id ?? null,
+              collection_id: conv.collection_id ?? null,
+              tabular_id: conv.tabular_id ?? null,
               messages: [],
               created_at: conv.created_at,
               updated_at: conv.updated_at,
-              is_pinned: false,
+              is_pinned: conv.is_pinned ?? false,
+              is_archived: conv.is_archived ?? false,
               metadata: { total_messages: conv.message_count },
             };
             conversations.set(conv.id, conversation);
-            messagesByConversation.set(conv.id, []);
+            if (!messagesByConversation.has(conv.id)) messagesByConversation.set(conv.id, []);
           });
 
           set({
@@ -626,8 +643,11 @@ export const useChatStore = create<ChatStore>()(
             messagesByConversation,
             isLoading: false,
             hasMoreConversations: response.has_more,
+            conversationsPage: 1,
+            conversationsPageSize: limit,
           });
         } catch (error) {
+          if (getActiveWorkspaceId() !== requestedWorkspace) return;
           if (!isSilentError(error)) console.warn('Failed to fetch conversations - server may be unavailable:', (error as Error).message);
           set({ isLoading: false, error: (error as Error).message });
           // Don't throw - gracefully handle missing server
@@ -635,16 +655,19 @@ export const useChatStore = create<ChatStore>()(
       },
 
       fetchMoreConversations: async () => {
-        const { hasMoreConversations, isLoading, conversations } = get();
+        const { hasMoreConversations, isLoading, conversationsPage, conversationsPageSize } = get();
         if (!hasMoreConversations || isLoading) return;
 
         set({ isLoading: true });
+        const requestedWorkspace = getActiveWorkspaceId();
 
         try {
-          const currentPage = Math.ceil(conversations.size / 20) + 1;
-          const response = await chatApi.listConversations(currentPage, 20);
+          // Targeted table/history opens add cached conversations, not pages.
+          const currentPage = conversationsPage + 1;
+          const response = await chatApi.listConversations(currentPage, conversationsPageSize);
+          if (getActiveWorkspaceId() !== requestedWorkspace) return;
 
-          const { messagesByConversation } = get();
+          const { conversations, messagesByConversation } = get();
           const newConversations = new Map(conversations);
           const newMessagesByConversation = new Map(messagesByConversation);
 
@@ -653,14 +676,17 @@ export const useChatStore = create<ChatStore>()(
               id: conv.id,
               title: stripMarkdownForTitle(conv.title || ''),
               deal_id: conv.deal_id ?? null,
+              collection_id: conv.collection_id ?? null,
+              tabular_id: conv.tabular_id ?? null,
               messages: [],
               created_at: conv.created_at,
               updated_at: conv.updated_at,
-              is_pinned: false,
+              is_pinned: conv.is_pinned ?? false,
+              is_archived: conv.is_archived ?? false,
               metadata: { total_messages: conv.message_count },
             };
             newConversations.set(conv.id, conversation);
-            newMessagesByConversation.set(conv.id, []);
+            if (!newMessagesByConversation.has(conv.id)) newMessagesByConversation.set(conv.id, []);
           });
 
           set({
@@ -668,13 +694,15 @@ export const useChatStore = create<ChatStore>()(
             messagesByConversation: newMessagesByConversation,
             isLoading: false,
             hasMoreConversations: response.has_more,
+            conversationsPage: currentPage,
           });
         } catch (error) {
+          if (getActiveWorkspaceId() !== requestedWorkspace) return;
           set({ isLoading: false, error: (error as Error).message });
         }
       },
 
-      createConversation: (title?: string) => {
+      createConversation: (title?: string, context?: { collection_id?: string | null; deal_id?: string | null }) => {
         // Create a local temporary conversation ID
         // Real conversation is created by backend when first message is sent
         // Don't add to sidebar until first message - backend will provide real ID and title
@@ -687,10 +715,15 @@ export const useChatStore = create<ChatStore>()(
         newMessagesByConversation.set(tempConversation.id, []);
 
         set((state) => ({
+          ...(context ? { conversations: new Map(state.conversations).set(tempConversation.id, {
+            ...tempConversation, ...context, messages: [], is_pinned: false,
+          }) } : {}),
           messagesByConversation: newMessagesByConversation,
-          currentConversationId: tempConversation.id,
-          streaming: { ...state.streaming, pendingChoice: null },
         }));
+
+        // A fresh draft is a conversation switch too. Reuse the same delivery
+        // teardown/recovery path; never cancel the entrusted backend work.
+        get().selectConversation(tempConversation.id);
 
         return tempConversation.id;
       },
@@ -710,7 +743,7 @@ export const useChatStore = create<ChatStore>()(
         // conversation's state while the UI renders the new one — and the
         // module-scoped batcher could leak chunks across conversations.
         if (streaming.isStreaming) {
-          const aborted = abortActiveConnection();
+          const aborted = abortActiveConnection({ preserveBreadcrumb: true });
           streamingBatcher.reset();
 
           // Mark the interrupted assistant message as partial so it surfaces
@@ -730,7 +763,7 @@ export const useChatStore = create<ChatStore>()(
                     metadata: {
                       ...m.metadata,
                       partial: true,
-                      error: 'Response was interrupted (you switched conversations).',
+                      error: 'The response may still be working. Reopen it to retrieve the latest result.',
                     },
                   }
                 : m,
@@ -759,7 +792,12 @@ export const useChatStore = create<ChatStore>()(
           // assistant messages. Temp conversations only exist locally.
           const isTempConversation = conversationId.startsWith('temp-');
           if (!isTempConversation) {
-            get().fetchMessages(conversationId);
+            const pending = readActiveStreamBreadcrumb(getActiveWorkspaceId() || '');
+            if (pending?.conversation_id === conversationId) {
+              void get().recoverActiveStream();
+            } else {
+              get().fetchMessages(conversationId);
+            }
           }
         }
       },
@@ -793,26 +831,28 @@ export const useChatStore = create<ChatStore>()(
         } catch (error) {
           // Rollback
           set({ conversations, messagesByConversation, currentConversationId });
-          if (!isSilentError(error)) throw error;
+          throw error;
         }
       },
 
       updateConversationTitle: async (conversationId: string, title: string) => {
         const { conversations } = get();
         const conversation = conversations.get(conversationId);
-        if (!conversation) return;
 
-        // Optimistic update
-        const newConversations = new Map(conversations);
-        newConversations.set(conversationId, { ...conversation, title });
-        set({ conversations: newConversations });
+        // History can contain a persisted conversation that has never been
+        // opened locally. Still save its title even without a local cache row.
+        if (conversation) {
+          const newConversations = new Map(conversations);
+          newConversations.set(conversationId, { ...conversation, title });
+          set({ conversations: newConversations });
+        }
 
         try {
           await chatApi.updateConversation(conversationId, title);
         } catch (error) {
           // Rollback
           set({ conversations });
-          if (!isSilentError(error)) throw error;
+          throw error;
         }
       },
 
@@ -857,16 +897,17 @@ export const useChatStore = create<ChatStore>()(
       },
 
       pinConversation: async (conversationId: string, isPinned: boolean) => {
-        const { conversations } = get();
-        const conversation = conversations.get(conversationId);
-        if (!conversation) return;
-
-        // Optimistic update
-        const newConversations = new Map(conversations);
-        newConversations.set(conversationId, { ...conversation, is_pinned: isPinned });
-        set({ conversations: newConversations });
-
-        // Note: Pin functionality would need API support - for now just local state
+        const workspaceId = getActiveWorkspaceId();
+        // Saved history can include conversations not opened in this browser.
+        // Always persist the preference; update any local cache after success.
+        const result = await chatApi.pinConversation(conversationId, isPinned);
+        if (workspaceId !== getActiveWorkspaceId()) return;
+        const conversation = get().conversations.get(conversationId);
+        if (conversation) {
+          const conversations = new Map(get().conversations);
+          conversations.set(conversationId, { ...conversation, is_pinned: result.is_pinned });
+          set({ conversations });
+        }
       },
 
       // =====================================================================
@@ -893,11 +934,15 @@ export const useChatStore = create<ChatStore>()(
         // the second send races the first stream's onMessageStop and chunks
         // from both can interleave in the rAF batcher.
         if (streaming.isStreaming) {
+          if (conversationId === currentConversationId) {
+            await get().cancelStream();
+            if (get().streaming.isStreaming) return;
+          }
           const prevMessageId = streaming.currentMessageId;
           const prevPartial = streaming.streamedContent;
           const prevConvId = currentConversationId;
 
-          abortActiveConnection();
+          abortActiveConnection({ preserveBreadcrumb: conversationId !== currentConversationId });
           streamingBatcher.reset();
 
           if (prevConvId && prevMessageId) {
@@ -912,7 +957,9 @@ export const useChatStore = create<ChatStore>()(
                     metadata: {
                       ...m.metadata,
                       partial: true,
-                      error: 'Response was interrupted by a new message.',
+                      error: conversationId === currentConversationId
+                        ? 'You stopped this response before sending a new instruction.'
+                        : 'The response may still be working. Reopen it to retrieve the latest result.',
                     },
                   }
                 : m,
@@ -967,6 +1014,7 @@ export const useChatStore = create<ChatStore>()(
           // Add placeholder assistant message
           const assistantMessage: Message = {
             message_id: assistantMessageId,
+            render_key: assistantMessageId,
             conversation_id: conversationId,
             role: 'assistant',
             content: '',
@@ -993,8 +1041,15 @@ export const useChatStore = create<ChatStore>()(
           if (request.deal_id) {
             streamBody.deal_id = request.deal_id;
           }
+          const effectiveCollectionId = request.collection_id || get().conversations.get(conversationId)?.collection_id;
+          if (effectiveCollectionId) {
+            streamBody.collection_id = effectiveCollectionId;
+          }
           if (request.tabular_context !== undefined) {
             streamBody.tabular_context = request.tabular_context;
+          }
+          if (request.choice_response) {
+            streamBody.choice_response = request.choice_response;
           }
 
           // Always include conversation_id for title tracking
@@ -1007,7 +1062,7 @@ export const useChatStore = create<ChatStore>()(
           // Collect from all previous messages + current request context.
           const conversationMessages = messagesByConversation.get(conversationId) || [];
           const priorFileIds = new Set<string>();
-          for (const msg of conversationMessages) {
+          for (const msg of effectiveCollectionId ? [] : conversationMessages) {
             const ctx = msg.metadata?.context;
             if (ctx?.vault_file_ids) ctx.vault_file_ids.forEach((id: string) => priorFileIds.add(id));
             const meta = msg.metadata as Record<string, unknown> | undefined;
@@ -1058,14 +1113,24 @@ export const useChatStore = create<ChatStore>()(
             flushBatcher: () => streamingBatcher.flushSync(),
           });
 
+          let streamConversationId = conversationId;
           const streamOptions: SSEClientOptions = {
             url: chatApi.getStreamUrl(),
             body: streamBody,
             ...extractedHandlers,
+            onStreamId: (streamId) => get().startStream(streamId),
+            onMessageStart: (event) => {
+              streamConversationId = event.message.conversation_id || streamConversationId;
+              extractedHandlers.onMessageStart?.(event);
+            },
 
 
             // === error / stream_error ===
             onError: (error) => {
+              if (error.error_code === 'ACCESS_REVOKED') {
+                get().removeUnavailableConversation(streamConversationId);
+                return;
+              }
               // Auto-resume: try one Last-Event-ID replay before treating
               // this as terminal. The backend buffers events in Redis and
               // snapshots to Postgres, so a brief network drop can recover
@@ -1074,8 +1139,10 @@ export const useChatStore = create<ChatStore>()(
               const isRateLimitErr =
                 error.error_code === 'RATE_LIMITED' ||
                 error.error_code === 'RATE_LIMIT_EXCEEDED';
+              const isServerEvent = Boolean(error.stream_id) && error.stream_id === get().streaming.streamId;
               if (
                 error.recoverable === true &&
+                !isServerEvent &&
                 !error.partial_content &&
                 !get().streaming.resumeAttempted &&
                 !isRateLimitErr
@@ -1127,7 +1194,7 @@ export const useChatStore = create<ChatStore>()(
 
               // A public message_stop follows partial errors and finalizes the
               // response. Keep the current content until then.
-              if (error.partial_content) {
+              if (error.partial_content || isServerEvent) {
                 const { messagesByConversation: currentMsgs, currentConversationId: convId } = get();
                 if (convId) {
                   const msgs = currentMsgs.get(convId) || [];
@@ -1375,13 +1442,6 @@ export const useChatStore = create<ChatStore>()(
       // `chatStore.toolCalls.ts` alongside the rest of the tool-call
       // lifecycle actions.
 
-      // v4 April 2026 — approval gate (human-in-the-loop)
-      setPendingApproval: (approval) => {
-        set((state) => ({
-          streaming: { ...state.streaming, pendingApproval: approval },
-        }));
-      },
-
       // 2026-05-11 — structured-decision choice. Same shape as
       // setPendingApproval but the resume path passes choice_id +
       // selected option_id as message metadata rather than as
@@ -1455,72 +1515,6 @@ export const useChatStore = create<ChatStore>()(
         }
       },
 
-      /**
-       * Resume a paused workflow after the user picks an approval decision.
-       *
-       * Re-enters the normal SSE loop via sendMessage() with the approval fields
-       * set and an empty content string. The backend opens a fresh stream that
-       * starts with `approval_resumed`, then the remaining phase events, then
-       * the final text and `message_stop`.
-       *
-       * The decision is persisted into `metadata.approval_history` on the
-       * original (paused) message *before* the resume stream starts, because
-       * sendMessage resets streaming state — which would otherwise wipe the
-       * pendingApproval context needed to locate the right message.
-       */
-      resumeFromApproval: async (decision, feedback) => {
-        const { streaming, currentConversationId, messagesByConversation } = get();
-        const pending = streaming.pendingApproval;
-        if (!pending) {
-          console.warn('[ChatStore] resumeFromApproval called without a pending gate');
-          return;
-        }
-
-        // Reject the feedback decision without text — keep the card open.
-        if (decision === 'feedback' && !feedback?.trim()) {
-          notify.error('Please provide feedback text.');
-          return;
-        }
-
-        // Eagerly persist the decision onto the paused message so the audit
-        // trail survives even if the resume stream fails partway through.
-        const targetConversation = pending.conversation_id || currentConversationId || undefined;
-        if (targetConversation && pending.message_id) {
-          const msgs = messagesByConversation.get(targetConversation) || [];
-          const updatedMsgs = new Map(messagesByConversation);
-          updatedMsgs.set(targetConversation, msgs.map(m =>
-            m.message_id === pending.message_id
-              ? {
-                  ...m,
-                  metadata: {
-                    ...m.metadata,
-                    approval_history: [
-                      ...(m.metadata?.approval_history ?? []),
-                      {
-                        execution_id: pending.execution_id,
-                        phase_id: pending.phase_id,
-                        summary: pending.summary,
-                        decision,
-                        feedback: decision === 'feedback' ? feedback : undefined,
-                        decided_at: new Date().toISOString(),
-                      },
-                    ],
-                  },
-                }
-              : m
-          ));
-          set({ messagesByConversation: updatedMsgs });
-        }
-
-        // This is a pre-public-contract approval record. Current consequential
-        // actions use the durable user_action/choice contract instead of
-        // resuming an execution through hidden pipeline identifiers.
-        set((state) => ({
-          streaming: { ...state.streaming, pendingApproval: null },
-        }));
-        notify.error('This earlier approval request can no longer be resumed. Ask Cyrenza to prepare it again.');
-      },
-
       // Agent info from message_start
       setAgentInfo: (info) => {
         set((state) => ({
@@ -1532,6 +1526,22 @@ export const useChatStore = create<ChatStore>()(
       // chatStore.persistence.ts.
 
       cancelStream: async () => {
+        const requestedStreamId = get().streaming.streamId;
+        if (get().streaming.isStreaming) {
+          if (!requestedStreamId) {
+            notify.error('The response is still connecting. Try Stop again in a moment.');
+            return;
+          }
+          try {
+            await chatApi.cancelStream(requestedStreamId);
+          } catch {
+            // Do not claim cancellation or discard recovery when the server
+            // has not acknowledged it. The professional can retry Stop.
+            notify.error('The stop request could not be confirmed. The response may still be working.');
+            return;
+          }
+          if (get().streaming.streamId !== requestedStreamId) return;
+        }
         const { streaming, currentConversationId, messagesByConversation } = get();
         const messageId = streaming.currentMessageId;
         const partialContent = streaming.streamedContent;
@@ -1583,8 +1593,13 @@ export const useChatStore = create<ChatStore>()(
       // silently losing the turn.
       // ---------------------------------------------------------------------
       recoverActiveStream: async () => {
+        if (get().streaming.isStreaming) return;
         const workspaceId = getActiveWorkspaceId();
         if (!workspaceId) return;
+        const initialConversationId = get().currentConversationId;
+        const recoveryStillCurrent = () => getActiveWorkspaceId() === workspaceId
+          && get().currentConversationId === initialConversationId
+          && !get().streaming.isStreaming;
         const breadcrumb = readActiveStreamBreadcrumb(workspaceId);
         if (!breadcrumb) return;
 
@@ -1594,8 +1609,10 @@ export const useChatStore = create<ChatStore>()(
           if (delay) await new Promise((resolve) => window.setTimeout(resolve, delay));
           try {
             snapshot = await chatApi.getStreamState(breadcrumb.stream_id);
+            if (!recoveryStillCurrent()) return;
             if (snapshot.status !== 'streaming') break;
           } catch (err) {
+            if (!recoveryStillCurrent()) return;
             const status = err instanceof ApiError
               ? err.status
               : (err && typeof err === 'object' && 'status' in err
@@ -1603,6 +1620,7 @@ export const useChatStore = create<ChatStore>()(
                 : undefined);
             if (status === 403 || status === 404) {
               clearActiveStreamBreadcrumb(workspaceId);
+              get().removeUnavailableConversation(breadcrumb.conversation_id);
               return;
             }
             if (!isSilentError(err)) {
@@ -1611,6 +1629,7 @@ export const useChatStore = create<ChatStore>()(
           }
         }
 
+        if (!recoveryStillCurrent()) return;
         if (!snapshot) {
           notify.warning('Cyrenza could not reconnect yet. Your response remains recoverable.');
           return;
@@ -1622,50 +1641,169 @@ export const useChatStore = create<ChatStore>()(
         // conversation history.
         await get().fetchConversations();
         await get().fetchMessages(snapshot.conversation_id);
+        if (!recoveryStillCurrent()) return;
+        if (!get().messagesByConversation.has(snapshot.conversation_id)) return;
+
+        const showInterruptedResult = (state: StreamStateSnapshot) => {
+          if (!state.content) return;
+          const presentations = assistantPresentationsFromResults(state.results);
+          const recoveredMessage: Message = {
+            message_id: state.message_id,
+            conversation_id: state.conversation_id,
+            role: 'assistant', content: state.content,
+            created_at: state.started_at, status: 'failed',
+            metadata: {
+              partial: true,
+              error: 'Connection was lost while this was running.',
+              ...(state.metadata?.duration_ms != null && { duration_ms: state.metadata.duration_ms }),
+              ...(state.metadata?.work_notes && { work_notes: state.metadata.work_notes }),
+              ...(presentations.length > 0 && { presentations }),
+            },
+          };
+          const messages = new Map(get().messagesByConversation);
+          const existing = messages.get(state.conversation_id) || [];
+          const index = existing.findIndex((message) => message.message_id === state.message_id);
+          if (index >= 0) {
+            const updated = [...existing];
+            updated[index] = recoveredMessage;
+            messages.set(state.conversation_id, updated);
+          } else messages.set(state.conversation_id, [...existing, recoveredMessage]);
+          set({ messagesByConversation: messages });
+        };
 
         if (snapshot.status === 'completed') {
           clearActiveStreamBreadcrumb(workspaceId);
           get().selectConversation(snapshot.conversation_id);
-          notify.success('Your response completed while you were away.');
           return;
         }
 
-        // Interrupted / streaming — backend has the partial. Inject it as a
-        // local message in the conversation's cache so the user sees what was
-        // saved when they next open the conversation. Keying on the
-        // snapshot's message_id means a later canonical fetch dedupes
-        // naturally rather than producing a duplicate row.
-        if (snapshot.content) {
-          const recoveredPresentations = assistantPresentationsFromResults(snapshot.results);
-          const recoveredMessage: Message = {
-            message_id: snapshot.message_id,
-            conversation_id: snapshot.conversation_id,
-            role: 'assistant',
-            content: snapshot.content,
-            created_at: snapshot.started_at,
-            status: 'sent',
-            metadata: {
-              partial: true,
-              error: 'Connection was lost while this was running.',
-              ...(recoveredPresentations.length > 0 && {
-                presentations: recoveredPresentations,
-              }),
+        if (snapshot.status === 'streaming') {
+          // Reuse the live handlers and replay from the beginning. Do not
+          // append replay text to the snapshot, invent a stopped state, or
+          // resubmit the instruction (which could duplicate its effects).
+          set({
+            currentConversationId: snapshot.conversation_id,
+            isSending: true,
+            streaming: {
+              ...initialStreamingState, isStreaming: true,
+              streamId: snapshot.stream_id,
+              currentMessageId: snapshot.message_id,
+              serverMessageId: snapshot.message_id,
+              streamStartedAt: Date.parse(snapshot.started_at),
             },
+          });
+          const messages = new Map(get().messagesByConversation);
+          const existing = messages.get(snapshot.conversation_id) || [];
+          const placeholder: Message = {
+            message_id: snapshot.message_id, conversation_id: snapshot.conversation_id,
+            role: 'assistant', content: '', created_at: snapshot.started_at,
+            status: 'streaming', metadata: {},
           };
-
-          const { messagesByConversation } = get();
-          const existing = messagesByConversation.get(snapshot.conversation_id) || [];
-          const idx = existing.findIndex((m) => m.message_id === snapshot.message_id);
-          const nextMap = new Map(messagesByConversation);
-          if (idx >= 0) {
-            const merged = [...existing];
-            merged[idx] = recoveredMessage;
-            nextMap.set(snapshot.conversation_id, merged);
-          } else {
-            nextMap.set(snapshot.conversation_id, [...existing, recoveredMessage]);
-          }
-          set({ messagesByConversation: nextMap });
+          messages.set(snapshot.conversation_id, [
+            ...existing.filter((message) => message.message_id !== snapshot.message_id), placeholder,
+          ]);
+          set({ messagesByConversation: messages });
+          streamingBatcher.reset();
+          const handlers = createStreamHandlers(set, get, {
+            conversationId: snapshot.conversation_id, assistantMessageId: snapshot.message_id,
+            isTempConversation: false,
+            request: { content: breadcrumb.user_message || '', conversation_id: snapshot.conversation_id },
+            setActiveConnection, setActiveStreamBreadcrumb,
+            flushBatcher: () => streamingBatcher.flushSync(),
+          });
+          const recoveredConversationId = snapshot.conversation_id;
+          const recoveredStreamId = snapshot.stream_id;
+          let reconcileTimer: number | null = null;
+          let stopped = false;
+          const stopReconciliation = () => {
+            stopped = true;
+            if (reconcileTimer !== null) window.clearTimeout(reconcileTimer);
+          };
+          const stillAttached = () => !stopped
+            && getActiveWorkspaceId() === workspaceId
+            && get().currentConversationId === recoveredConversationId
+            && get().streaming.streamId === recoveredStreamId
+            && get().streaming.isStreaming;
+          // A restarted producer can commit the canonical result before an
+          // attached SSE reader receives its final frame. Reconcile from the
+          // existing durable snapshot while this recovered turn is open.
+          const reconcile = async () => {
+            if (!stillAttached()) return;
+            try {
+              const latest = await chatApi.getStreamState(recoveredStreamId);
+              if (!stillAttached()) return;
+              if (latest.status === 'completed') {
+                stopReconciliation();
+                connection.abort();
+                setActiveConnection(null, { clearBreadcrumb: true });
+                set({ streaming: initialStreamingState, isSending: false });
+                await get().fetchMessages(recoveredConversationId);
+                return;
+              }
+              if (latest.status === 'interrupted') {
+                stopReconciliation();
+                connection.abort();
+                setActiveConnection(null);
+                set({ streaming: initialStreamingState, isSending: false });
+                await get().fetchMessages(recoveredConversationId);
+                if (getActiveWorkspaceId() === workspaceId && get().currentConversationId === recoveredConversationId) {
+                  showInterruptedResult(latest);
+                  clearActiveStreamBreadcrumb(workspaceId);
+                }
+                notify.warning('This response was interrupted. Saved work remains available.');
+                return;
+              }
+            } catch (error) {
+              if (!stillAttached()) return;
+              if (error instanceof ApiError && [401, 403, 404].includes(error.status || 0)) {
+                stopReconciliation();
+                connection.abort();
+                get().removeUnavailableConversation(recoveredConversationId);
+                return;
+              }
+            }
+            if (stillAttached()) reconcileTimer = window.setTimeout(() => void reconcile(), 5_000);
+          };
+          const connection = streamChat({
+            ...handlers, method: 'GET', url: chatApi.getResumeStreamUrl(snapshot.stream_id),
+            onMessageStop: (event) => {
+              if (stopped) return;
+              stopReconciliation();
+              handlers.onMessageStop?.(event);
+            },
+            onError: (error) => {
+              if (stopped) return;
+              if (error.error_code === 'ACCESS_REVOKED') {
+                stopReconciliation();
+                get().removeUnavailableConversation(recoveredConversationId);
+                return;
+              }
+              if (get().currentConversationId !== recoveredConversationId) return;
+              if (error.recoverable) {
+                // The SSE reader can fail while the restarted assignment is
+                // still owned by the backend. Keep the bounded state check
+                // until it yields a durable terminal result.
+                setActiveConnection(null);
+                set((state) => ({ streaming: { ...state.streaming,
+                  system: { ...state.streaming.system, isStalled: true } } }));
+                notify.warning('The connection was interrupted. Saved work will appear when the response finishes.');
+                return;
+              }
+              stopReconciliation();
+              set({ streaming: initialStreamingState, isSending: false });
+              setActiveConnection(null);
+              void get().fetchMessages(recoveredConversationId);
+              notify.warning('The live connection could not be restored. Saved work remains available.');
+            },
+          });
+          setActiveConnection(connection);
+          reconcileTimer = window.setTimeout(() => void reconcile(), 5_000);
+          return;
         }
+
+        // Interrupted — preserve the partial and its public results without
+        // inventing a completed Assistant turn.
+        showInterruptedResult(snapshot);
         clearActiveStreamBreadcrumb(workspaceId);
         get().selectConversation(snapshot.conversation_id);
 

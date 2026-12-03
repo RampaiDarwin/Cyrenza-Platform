@@ -34,14 +34,6 @@ export interface AssistantCitationEvent {
   citation: EnrichedCitation;
 }
 
-export interface AssistantActivityEvent {
-  stream_id: string;
-  activity_id: string;
-  status: 'running' | 'completed' | 'failed';
-  label: string;
-  progress?: number;
-}
-
 export interface AssistantDocumentResult {
   artifact_id: string;
   title: string;
@@ -86,6 +78,7 @@ export interface AssistantWarningEvent {
 export interface AssistantMessageStopEvent {
   stream_id: string;
   stop_reason: StopReason;
+  metadata?: { duration_ms?: number; work_notes?: string[] };
 }
 
 export interface AssistantConversationTitleEvent {
@@ -103,7 +96,6 @@ export interface SSEClientOptions {
   onMessageStart?: (event: AssistantMessageStartEvent) => void;
   onTextDelta?: (event: AssistantTextDeltaEvent) => void;
   onCitation?: (event: AssistantCitationEvent) => void;
-  onActivity?: (event: AssistantActivityEvent) => void;
   onResult?: (event: AssistantResultEvent) => void;
   onUserAction?: (event: AssistantUserActionEvent) => void;
   onConversationTitle?: (event: AssistantConversationTitleEvent) => void;
@@ -114,6 +106,7 @@ export interface SSEClientOptions {
   onStateChange?: (state: ConnectionState) => void;
   onStall?: () => void;
   onLastEventId?: (id: string) => void;
+  onStreamId?: (id: string) => void;
   signal?: AbortSignal;
 }
 
@@ -121,6 +114,14 @@ export interface SSEConnection {
   abort: () => void;
   readonly state: ConnectionState;
   readonly lastEventId: string | null;
+}
+
+export interface TabularStreamOptions {
+  url: string;
+  tabularId: string;
+  onChange: () => void;
+  onError: (error: StreamErrorEvent) => void;
+  signal?: AbortSignal;
 }
 
 type PublicEventData = Record<string, unknown>;
@@ -169,15 +170,6 @@ function dispatchPublicEvent(
           citation: data.citation as unknown as EnrichedCitation,
         });
       }
-      break;
-    case 'activity':
-      options.onActivity?.({
-        stream_id,
-        activity_id: String(data.activity_id || ''),
-        status: data.status as AssistantActivityEvent['status'],
-        label: String(data.label || 'Cyrenza is working'),
-        ...(typeof data.progress === 'number' ? { progress: data.progress } : {}),
-      });
       break;
     case 'result':
       options.onResult?.({
@@ -237,12 +229,21 @@ function dispatchPublicEvent(
         message: String(data.message || 'Cyrenza requires your attention.'),
       });
       break;
-    case 'message_stop':
+    case 'message_stop': {
+      const metadata = data.metadata && typeof data.metadata === 'object' && !Array.isArray(data.metadata)
+        ? data.metadata as Record<string, unknown> : null;
       options.onMessageStop?.({
         stream_id,
         stop_reason: (data.stop_reason || 'end_turn') as StopReason,
+        ...(metadata ? {
+          metadata: {
+            ...(typeof metadata.duration_ms === 'number' && Number.isFinite(metadata.duration_ms) && metadata.duration_ms >= 0 ? { duration_ms: metadata.duration_ms } : {}),
+            ...(Array.isArray(metadata.work_notes) ? { work_notes: metadata.work_notes.filter((note: unknown): note is string => typeof note === 'string').slice(0, 8) } : {}),
+          },
+        } : {}),
       });
       break;
+    }
     case 'ping':
       options.onPing?.({ stream_id });
       break;
@@ -266,12 +267,15 @@ function dispatchPublicEvent(
   }
 }
 
-async function readHttpError(response: Response): Promise<StreamErrorEvent> {
+async function readHttpError(response: Response, tableStream = false): Promise<StreamErrorEvent> {
   const payload = await response.json().catch(() => ({})) as Record<string, unknown>;
   const detail = typeof payload.detail === 'string' ? payload.detail : undefined;
   const message = typeof payload.message === 'string' ? payload.message : detail;
   if (response.status === 401) {
     window.dispatchEvent(new CustomEvent('auth:logout', { detail: { reason: 'token_expired' } }));
+  }
+  if ([401, 403, 404, 410].includes(response.status)) {
+    return errorPayload('ACCESS_REVOKED', tableStream ? 'Access to this table is no longer available.' : 'Access to this conversation is no longer available.');
   }
   if (response.status === 429) {
     const seconds = Number(response.headers.get('Retry-After') || '30');
@@ -295,8 +299,28 @@ async function readHttpError(response: Response): Promise<StreamErrorEvent> {
 }
 
 export function streamChat(options: SSEClientOptions): SSEConnection {
+  return openStream(options);
+}
+
+/** Same authenticated SSE transport; table events never become chat messages. */
+export function streamTabular(options: TabularStreamOptions): SSEConnection {
+  return openStream({ url: options.url, method: 'GET', signal: options.signal, onError: options.onError }, options);
+}
+
+function openStream(options: SSEClientOptions, table?: TabularStreamOptions): SSEConnection {
   const controller = new AbortController();
-  const signal = options.signal || controller.signal;
+  const signal = controller.signal;
+  const abort = () => controller.abort();
+  const page = typeof window === 'undefined' ? null : window;
+  const pageExit = (event: PageTransitionEvent) => { if (!event.persisted) abort(); };
+  // Leaving the page ends delivery, never the entrusted backend assignment.
+  // Explicit cancellation avoids teardown-time errors and replay callbacks.
+  page?.addEventListener('pagehide', pageExit);
+  // Safari cancels reads before pagehide. Abort the read-only subscription
+  // early so its network-error callback cannot reconnect the leaving page.
+  if (table) page?.addEventListener('beforeunload', abort);
+  if (options.signal?.aborted) abort();
+  else options.signal?.addEventListener('abort', abort, { once: true });
   let state: ConnectionState = 'connecting';
   let lastEventId: string | null = options.lastEventId || null;
 
@@ -315,16 +339,19 @@ export function streamChat(options: SSEClientOptions): SSEConnection {
 
   void (async () => {
     let stallTimer: ReturnType<typeof setTimeout> | undefined;
+    let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
+    const cancelReader = () => { void reader?.cancel().catch(() => undefined); };
     const resetStall = () => {
       if (stallTimer) clearTimeout(stallTimer);
       stallTimer = setTimeout(() => {
         options.onStall?.();
         options.onError?.(errorPayload(
           'STREAM_STALLED',
-          'Cyrenza has not returned an update for ten minutes.',
+          table ? 'Live table updates were interrupted.' : 'Cyrenza has not returned an update for ten minutes.',
           true,
         ));
-      }, 600_000);
+        if (table) abort();
+      }, table ? 30_000 : 600_000);
     };
 
     try {
@@ -336,10 +363,17 @@ export function streamChat(options: SSEClientOptions): SSEConnection {
           ? { body: JSON.stringify({ ...options.body, stream: true }) }
           : {}),
         signal,
+        credentials: 'same-origin',
+        cache: 'no-store',
       });
+      if (signal.aborted) return;
       if (!response.ok) {
         updateState('error');
-        options.onError?.(await readHttpError(response));
+        options.onError?.(await readHttpError(response, Boolean(table)));
+        return;
+      }
+      if (table && !response.headers.get('content-type')?.includes('text/event-stream')) {
+        options.onError?.(errorPayload('INVALID_STREAM', 'Live table updates are unavailable.', true));
         return;
       }
       if (!response.body) {
@@ -348,9 +382,12 @@ export function streamChat(options: SSEClientOptions): SSEConnection {
         return;
       }
 
+      const streamId = response.headers.get('x-stream-id');
+      if (streamId) options.onStreamId?.(streamId);
       updateState('connected');
       resetStall();
-      const reader = response.body.getReader();
+      reader = response.body.getReader();
+      signal.addEventListener('abort', cancelReader, { once: true });
       const decoder = new TextDecoder();
       const seen = new Set<string>();
       let buffer = '';
@@ -358,36 +395,47 @@ export function streamChat(options: SSEClientOptions): SSEConnection {
       let eventId = '';
       let dataLines: string[] = [];
       let stopped = false;
+      let errorReported = false;
 
       const dispatch = () => {
         if (!eventType || dataLines.length === 0) return;
         const raw = dataLines.join('\n').trim();
         dataLines = [];
         if (!raw || raw === '[DONE]') return;
-        if (eventId && seen.has(eventId)) return;
+        if (eventId && (table ? eventId === lastEventId : seen.has(eventId))) return;
         let data: PublicEventData;
         try {
           data = JSON.parse(raw) as PublicEventData;
         } catch {
           return;
         }
+        if (!data || typeof data !== 'object' || Array.isArray(data)) return;
         if (eventId) {
-          seen.add(eventId);
+          if (!table) seen.add(eventId);
           lastEventId = eventId;
           options.onLastEventId?.(eventId);
         }
-        dispatchPublicEvent(eventType, data, options);
-        if (eventType === 'message_stop') stopped = true;
+        if (table) {
+          if (eventType === 'tabular_changed' && data.tabular_id === table.tabularId) table.onChange();
+          else if (eventType === 'stream_error') {
+            dispatchPublicEvent(eventType, data, options);
+            stopped = true;
+          }
+        } else dispatchPublicEvent(eventType, data, options);
+        if (!table && eventType === 'message_stop') stopped = true;
+        if (eventType === 'stream_error') errorReported = true;
       };
 
-      while (!stopped) {
+      while (!stopped && !signal.aborted) {
         const { done, value } = await reader.read();
         if (done) break;
         resetStall();
         buffer += decoder.decode(value, { stream: true });
+        if (table && buffer.length > 65_536) throw new Error('Invalid live table event');
         const lines = buffer.split(/\r?\n/);
         buffer = lines.pop() || '';
         for (const line of lines) {
+          if (stopped || signal.aborted) break;
           if (line.startsWith('event:')) {
             dispatch();
             eventType = line.slice(6).trim();
@@ -403,7 +451,14 @@ export function streamChat(options: SSEClientOptions): SSEConnection {
           }
         }
       }
-      if (buffer || dataLines.length) dispatch();
+      if (!signal.aborted && !stopped && (buffer || dataLines.length)) dispatch();
+      if (!stopped && !errorReported && !signal.aborted) {
+        options.onError?.(errorPayload(
+          'STREAM_INTERRUPTED',
+          table ? 'Live table updates were interrupted. Reconnect to retrieve the current table.' : 'The connection closed before the response finished. Reconnect to recover it.',
+          true,
+        ));
+      }
       updateState('disconnected');
     } catch (error) {
       if (signal.aborted) {
@@ -418,6 +473,12 @@ export function streamChat(options: SSEClientOptions): SSEConnection {
       ));
     } finally {
       if (stallTimer) clearTimeout(stallTimer);
+      options.signal?.removeEventListener('abort', abort);
+      page?.removeEventListener('pagehide', pageExit);
+      if (table) page?.removeEventListener('beforeunload', abort);
+      signal.removeEventListener('abort', cancelReader);
+      await reader?.cancel().catch(() => undefined);
+      reader?.releaseLock();
     }
   })();
 

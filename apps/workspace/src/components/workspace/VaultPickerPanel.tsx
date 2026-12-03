@@ -1,19 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import {
-  Folder,
-  FileText,
-  ChevronRight,
-  Loader2,
-  FileSpreadsheet,
-  FileCode,
-  FileArchive,
-  Music,
-  Video,
-  File,
-  ImageIcon,
-} from 'lucide-react';
+import { Folder, FileText, CaretRight as ChevronRight, CircleNotch as Loader2, FileXls as FileSpreadsheet, FileCode, FileZip as FileArchive, MusicNotes as Music, Video, File, Image as ImageIcon } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
 import { useVaultFolders, useVaultFiles } from '@/hooks/useVault';
 
@@ -63,19 +51,20 @@ interface VaultPickerPanelProps {
   /** Tailwind classes applied to the outer container — lets the embedder set
    *  width / max-height to fit the surface (popover vs full-width inline). */
   className?: string;
+  rootLabel?: string;
 }
 
-export function VaultPickerPanel({ onSelect, mode, className }: VaultPickerPanelProps) {
+export function VaultPickerPanel({ onSelect, mode, className, rootLabel = 'Vault' }: VaultPickerPanelProps) {
   const [currentFolderId, setCurrentFolderId] = useState<string | undefined>(undefined);
   const [breadcrumbs, setBreadcrumbs] = useState<{ id?: string; name: string }[]>([
-    { name: 'Vault' },
+    { name: rootLabel },
   ]);
 
-  const { data: foldersData, isLoading: foldersLoading } = useVaultFolders(currentFolderId);
+  const { data: foldersData, isLoading: foldersLoading, error: foldersError } = useVaultFolders(currentFolderId);
   // v4 Tranche 4 (April 2026) — `useVaultFiles` is now an infinite query.
   // The picker only shows the first page; if heavy vaults become a problem
   // we can wire a "Load more" affordance here.
-  const { files, isLoading: filesLoading } = useVaultFiles(currentFolderId);
+  const { files, isLoading: filesLoading, error: filesError } = useVaultFiles(currentFolderId);
 
   const folders =
     (foldersData as { folders?: unknown[]; items?: unknown[] } | undefined)?.folders ??
@@ -124,7 +113,7 @@ export function VaultPickerPanel({ onSelect, mode, className }: VaultPickerPanel
           the picker never extends past the screen. overflow-y-auto on this
           exact element guarantees the scrollbar engages. */}
       <div className="overflow-y-auto p-2" style={{ maxHeight: 'min(380px, 60vh)' }}>
-        {isLoading ? (
+        {foldersError || filesError ? <p role="alert" className="px-3 py-8 text-sm text-muted-foreground">Existing files could not be loaded. No cached file list is shown.</p> : isLoading ? (
           <div className="flex items-center justify-center py-10">
             <Loader2 className="w-4 h-4 text-muted-foreground animate-spin" />
           </div>

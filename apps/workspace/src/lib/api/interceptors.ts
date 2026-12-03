@@ -4,12 +4,19 @@
  * Response normalization and request tracing for the authenticated BFF.
  */
 
-import type { AxiosInstance, AxiosError, InternalAxiosRequestConfig } from 'axios';
+import { CanceledError, isCancel, type AxiosInstance, type AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import { ApiError, AuthError, BackendOfflineError, NetworkError, RateLimitError, UploadByteBudgetError, UploadLockedError, ValidationError } from './errors';
 import { getApiUrl } from '@/lib/env';
 
 const isBrowser = typeof window !== 'undefined';
 let auth0ReauthenticationStarted = false;
+let pageExiting = false;
+if (isBrowser) {
+  // Failed reads can cause a final React render before pagehide. Do not let
+  // that discarded document start another read while navigation is underway.
+  window.addEventListener('beforeunload', () => { pageExiting = true; });
+  window.addEventListener('pageshow', () => { pageExiting = false; });
+}
 
 function startAuth0Reauthentication(): void {
   if (!isBrowser || auth0ReauthenticationStarted) return;
@@ -35,6 +42,9 @@ export function setupInterceptors(client: AxiosInstance): void {
   // -------------------------------------------------------------------------
   client.interceptors.request.use(
     async (config: InternalAxiosRequestConfig) => {
+      if (pageExiting && ['get', 'head'].includes(config.method?.toLowerCase() || 'get')) {
+        throw new CanceledError('Page is leaving', config);
+      }
       // Skip auth for public endpoints (login, register, etc.). The client
       // helpers set `_skipAuth` directly on the config — no custom header is
       // ever emitted, so CORS preflight stays clean.
@@ -56,6 +66,9 @@ export function setupInterceptors(client: AxiosInstance): void {
   client.interceptors.response.use(
     (response) => response,
     async (error: AxiosError) => {
+      // Navigation and revocation deliberately cancel reads. Preserve the
+      // cancellation instead of turning it into a network failure/retry.
+      if (isCancel(error)) throw error;
       const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean };
 
       // Network error - backend not reachable or request timed out
@@ -128,7 +141,7 @@ export function setupInterceptors(client: AxiosInstance): void {
         const message = match
           ? `You need ${match[2]} access on this workspace (you have ${match[1]}).`
           : ((errorData?.message as string) || detail || 'Access forbidden');
-        const err = new AuthError(message, code);
+        const err = new AuthError(message, code, 403);
         if (match) {
           (err as AuthError & { roleGap?: { have: string; need: string } }).roleGap = {
             have: match[1],

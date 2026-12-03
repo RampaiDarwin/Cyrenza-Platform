@@ -48,6 +48,7 @@ const RESPONSE_HEADERS = [
   'last-modified',
   'retry-after',
   'x-request-id',
+  'x-stream-id',
 ] as const;
 
 type RouteContext = {
@@ -109,6 +110,10 @@ async function handler(req: NextRequest, context: RouteContext) {
       cache: 'no-store',
       redirect: 'manual',
       duplex: 'half',
+      // A table subscription has no execution to cancel. Release its upstream
+      // listener when the browser leaves. Chat delivery has a separate lifetime.
+      ...(req.method === 'GET' && path[1] === 'tabular' && path[3] === 'updates'
+        ? { signal: req.signal } : {}),
     } as RequestInit & { duplex: 'half' });
 
     const responseHeaders = new Headers();

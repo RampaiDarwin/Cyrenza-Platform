@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { ArrowUp, Square } from "lucide-react";
+import { ArrowUp, Square } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
 
 interface SendButtonProps {
@@ -32,7 +32,7 @@ export function SendButton({ isStreaming, disabled, hasText, sendActive, compact
         )}
       >
         <div className={cn("w-7 h-7 flex items-center justify-center shadow-sm border bg-foreground text-background border-transparent", round ? "rounded-full" : "rounded-lg")}>
-          <Square className="w-3 h-3 fill-current" />
+          <Square weight="fill" className="w-3 h-3" />
         </div>
       </motion.button>
     );
@@ -60,7 +60,7 @@ export function SendButton({ isStreaming, disabled, hasText, sendActive, compact
           sendActive ? "bg-foreground text-background border-transparent shadow-md" : "bg-muted text-muted-foreground border-border shadow-sm"
         )}
       >
-        <ArrowUp className="w-4 h-4 stroke-current" />
+        <ArrowUp className="w-4 h-4" />
       </div>
     </motion.button>
   );

@@ -1,12 +1,11 @@
-import { get, patch, post } from './client';
+import { get, post } from './client';
 import type { ApiOperation, ApiSchema } from './contract';
 
 export type Deal = ApiSchema<'DealResponse'>;
 export type DealStage = Deal['stage'];
 export type DealStatus = Deal['status'];
 export type DealType = Deal['deal_type'];
-export type DealCreate = ApiSchema<'DealCreate'>;
-export type DealContract = ApiSchema<'DealContractResponse'>;
+export type DealContextEstablish = ApiSchema<'DealContextEstablish'>;
 export type DealDetail = ApiSchema<'DealDetailResponse'>;
 export type DealListItem = ApiSchema<'DealListItemResponse'>;
 export type DealListContract = ApiSchema<'DealListResponse'>;
@@ -43,17 +42,16 @@ export type PerformanceLearningListParams = NonNullable<
 >;
 
 export const creApi = {
-  getDealContract: (workspaceId: string) =>
-    get<DealContract>('/deals/contract', { workspace_id: workspaceId }),
-
   listProperties: (workspaceId: string) =>
     get<ApiSchema<'PropertyListResponse'>>('/properties', {
       workspace_id: workspaceId,
       limit: 200,
     }),
 
-  createDeal: (body: DealCreate) =>
-    post<ApiSchema<'DealMutationResponse'>>('/deals', body),
+  establishDealContext: (body: DealContextEstablish, instructionKey: string) =>
+    post<ApiSchema<'DealContextEstablishResponse'>>('/deals/context', body, {
+      headers: { 'Idempotency-Key': instructionKey },
+    }),
 
   listDeals: (workspaceId: string, params: DealListParams = {}) =>
     get<DealListContract>('/deals', {
@@ -63,9 +61,6 @@ export const creApi = {
     }),
 
   getDeal: (dealId: string) => get<DealDetail>(`/deals/${dealId}`),
-
-  updateDeal: (dealId: string, body: ApiSchema<'DealUpdate'>) =>
-    patch<ApiSchema<'DealUpdateResponse'>>(`/deals/${dealId}`, body),
 
   linkDocument: (dealId: string, body: ApiSchema<'DealDocumentCreate'>) =>
     post<ApiSchema<'DealDocumentEnvelope'>>(`/deals/${dealId}/documents`, body),

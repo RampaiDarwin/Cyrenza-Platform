@@ -10,6 +10,7 @@ import { CreateFolderModal } from '@/components/workspace/CreateFolderModal';
 import { useUIStore } from '@/stores/ui/uiStore';
 import type { SelectedDocument } from '@/stores/ui/types';
 import type { Folder, VaultFile } from '@/lib/api/types';
+import { ApiError } from '@/lib/api/errors';
 
 const mocks = vi.hoisted(() => ({
   downloadFile: vi.fn(), getFile: vi.fn(), listVersions: vi.fn(), reindexFile: vi.fn(),
@@ -19,15 +20,18 @@ const mocks = vi.hoisted(() => ({
   hasNextPage: false, fetchNextPage: vi.fn(),
   files: [] as VaultFile[],
   folders: [] as Folder[],
+  artifactGet: vi.fn(), artifactView: vi.fn(),
 }));
 
 vi.mock('@/lib/workspace-navigation', () => ({ navigateWorkspace: mocks.navigate }));
+vi.mock('@/components/workspace/CitedPdfPage', () => ({ default: ({ bytes }: { bytes: Uint8Array }) => <div data-testid="pdf-page">PDF bytes: {bytes.length}</div> }));
 vi.mock('@/lib/api', () => ({
   getApiBaseUrl: () => 'https://api.example.test',
   vaultApi: { downloadFile: mocks.downloadFile, getFile: mocks.getFile, listVersions: mocks.listVersions, reindexFile: mocks.reindexFile, listFolders: mocks.listFolders, listFiles: mocks.listFiles, search: mocks.search },
   creApi: { listDeals: mocks.listDeals, listProperties: mocks.listProperties },
 }));
 vi.mock('@/lib/notify', () => ({ notify: { success: vi.fn(), error: vi.fn() } }));
+vi.mock('@/lib/api/artifacts', () => ({ artifactsApi: { get: mocks.artifactGet, getViewBlob: mocks.artifactView } }));
 vi.mock('@/stores', async () => ({
   useUIStore: (await import('@/stores/ui/uiStore')).useUIStore,
   useAuthStore: (selector: (state: unknown) => unknown) => selector({ currentWorkspaceId: 'workspace-1', user: { roles: mocks.roles } }),
@@ -88,7 +92,10 @@ describe('Vault register and SidePeek consistency', () => {
     mocks.listFolders.mockReset().mockImplementation(async (parentId?: string) => ({ folders: parentId ? [] : mocks.folders }));
     mocks.listFiles.mockReset().mockResolvedValue({ items: [], has_more: false, next_cursor: null });
     mocks.listVersions.mockResolvedValue([]);
+    mocks.search.mockReset().mockResolvedValue({ results: [], provenance: { retrieval_state: 'empty' } });
     mocks.mutate.mockResolvedValue({ folder_id: 'folder-2' });
+    mocks.artifactGet.mockResolvedValue({ artifact_id: 'saved-doc', metadata: {} });
+    mocks.artifactView.mockResolvedValue({ text: async () => 'Preserved saved document.' });
     Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: vi.fn(() => 'blob:preview') });
     Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: vi.fn() });
     // JSDOM does not implement the pointer/scroll APIs used by Radix Select.
@@ -96,12 +103,21 @@ describe('Vault register and SidePeek consistency', () => {
     Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: () => {} });
   });
 
-  it('uses one inline folder tree with visible table headers and expands folders in place', async () => {
+  it('does not describe an incomplete content search as no evidence', async () => {
+    mocks.search.mockResolvedValue({ results: [], provenance: { retrieval_state: 'degraded' } });
+    render(wrap(<Vault />));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Find in Vault' }), { target: { value: 'rent' } });
+    expect(await screen.findByText('Document search is temporarily unavailable')).toBeVisible();
+    expect(screen.queryByText(/No evidence matches/)).not.toBeInTheDocument();
+  });
+
+  it('uses one flat table with visible headers and opens folders by route', () => {
     render(wrap(<Vault />));
     const table = screen.getByRole('table', { name: 'Vault contents' });
     expect(screen.getAllByRole('table')).toHaveLength(1);
     expect(table).toHaveAttribute('data-variant', 'register');
-    expect(table).toHaveClass('table-fixed', 'border-separate', '[&_tbody>tr:nth-child(even)>td]:bg-muted/40');
+    expect(table).toHaveClass('table-fixed', 'text-left', 'text-foreground');
+    expect(table).not.toHaveClass('border-separate', '[&_tbody>tr:nth-child(even)>td]:bg-muted/40');
     expect(table).not.toHaveClass('min-w-[1040px]');
     expect(within(table).getAllByRole('columnheader')).toHaveLength(4);
     expect(table.querySelector('thead')).not.toHaveClass('sr-only');
@@ -115,17 +131,15 @@ describe('Vault register and SidePeek consistency', () => {
     expect(within(table).getByRole('columnheader', { name: 'Name' })).toHaveClass('h-8', 'px-3');
     expect(screen.getByText('Lease.txt')).toHaveClass('truncate');
     expect(screen.queryByRole('article')).not.toBeInTheDocument();
-    const expandFolder = within(table).getByRole('button', { name: 'Expand folder Acquisition' });
-    expect(expandFolder).toHaveAttribute('aria-expanded', 'false');
-    expect(expandFolder.querySelector('.lucide-chevron-right')).toHaveClass('h-3.5', 'w-3.5');
-    expect(expandFolder.querySelector('.lucide-folder')).toHaveClass('h-4', 'w-4');
+    const openFolder = within(table).getByRole('button', { name: 'Open folder Acquisition' });
+    expect(openFolder).not.toHaveAttribute('aria-expanded');
+    expect(openFolder.querySelectorAll('svg')).toHaveLength(1);
+    expect(openFolder.querySelector('svg')).toHaveClass('h-4', 'w-4', 'text-muted-foreground');
     expect(screen.queryByRole('menuitem')).not.toBeInTheDocument();
-    fireEvent.click(expandFolder);
-    expect(await screen.findByText('Empty folder')).toBeVisible();
-    expect(within(table).getByRole('button', { name: 'Collapse folder Acquisition' })).toHaveAttribute('aria-expanded', 'true');
-    expect(mocks.listFolders).toHaveBeenCalledWith('folder-1');
-    expect(mocks.listFiles).toHaveBeenCalledWith('folder-1', { cursor: undefined, limit: 100 });
-    expect(mocks.navigate).not.toHaveBeenCalled();
+    fireEvent.click(openFolder);
+    expect(mocks.navigate).toHaveBeenCalledWith('/vault/folders/folder-1');
+    expect(mocks.listFolders).not.toHaveBeenCalled();
+    expect(mocks.listFiles).not.toHaveBeenCalled();
   });
 
   it('preserves file actions in the existing contextual menu and opens preview from the filename', async () => {
@@ -136,7 +150,7 @@ describe('Vault register and SidePeek consistency', () => {
     await user.click(trigger);
     expect(useUIStore.getState().workspaceUI.showDocPanel).toBe(false);
     const menu = screen.getByRole('menu');
-    for (const name of ['Open preview', 'File details', 'Version history', 'Manage access', 'Move', 'Download', 'Move to Trash']) {
+    for (const name of ['Open preview', 'File details', 'Version history', 'Move', 'Download', 'Move to Trash']) {
       expect(within(menu).getByRole('menuitem', { name })).toBeInTheDocument();
     }
     await user.keyboard('{Escape}');
@@ -163,11 +177,11 @@ describe('Vault register and SidePeek consistency', () => {
       expect(iconSpace).toHaveClass('w-9', 'shrink-0', 'text-muted-foreground');
       expect(iconSpace.querySelector('img')).not.toBeInTheDocument();
       expect(iconSpace.querySelectorAll('svg')).toHaveLength(1);
-      const icon = iconSpace.querySelector('.lucide-file');
+      const icon = iconSpace.querySelector('svg');
       expect(icon).toHaveClass('h-4', 'w-4');
-      expect(icon).toHaveAttribute('stroke', 'currentColor');
-      expect(icon).toHaveAttribute('stroke-width', '1.75');
-      expect(icon).toHaveAttribute('fill', 'none');
+      expect(icon).toHaveAttribute('viewBox', '0 0 256 256');
+      expect(icon).not.toHaveAttribute('stroke-width');
+      expect(icon).toHaveAttribute('fill', 'currentColor');
     }
   });
 
@@ -176,7 +190,7 @@ describe('Vault register and SidePeek consistency', () => {
     render(wrap(<Vault />));
     const file = screen.getByRole('button', { name: 'Lease.pdf' });
     expect(file.querySelector('img')).not.toBeInTheDocument();
-    const icon = file.querySelector('.lucide-file')!;
+    const icon = file.querySelector('svg')!;
     expect(icon).toHaveClass('h-4', 'w-4');
     expect(file.querySelector('[aria-hidden]')).toHaveClass('w-9');
     fireEvent.click(icon);
@@ -191,7 +205,7 @@ describe('Vault register and SidePeek consistency', () => {
     const close = within(panel).getByRole('button', { name: 'Close document preview' });
     expect(close).toHaveClass('workspace-sidepeek-control');
     expect(close.parentElement).toHaveClass('workspace-sidepeek-header');
-    expect(close.querySelector('.lucide-panel-right')).not.toBeNull();
+    expect(close.querySelector('svg')).toHaveAttribute('transform', 'scale(-1, 1)');
     await waitFor(() => expect(within(panel).getByText('Source text for the lease.')).toBeVisible());
     fireEvent.click(within(panel).getByRole('button', { name: 'File details' }));
     expect(await within(panel).findByText('File information')).toBeInTheDocument();
@@ -219,6 +233,54 @@ describe('Vault register and SidePeek consistency', () => {
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
   });
 
+  it('shows professional recovery guidance without exposing a retry for replacement failures', async () => {
+    const user = userEvent.setup();
+    mocks.files[0] = {
+      ...mocks.files[0], indexing_status: 'failed',
+      processing_issue: { code: 'embedded_content', message: 'This PDF contains an unsupported embedded attachment.', recovery: 'replace' },
+    };
+    mocks.getFile.mockResolvedValue(mocks.files[0]);
+    render(wrap(<><Vault /><PanelHost /></>));
+    await user.click(screen.getByRole('button', { name: 'File actions for Lease.txt' }));
+    await user.click(screen.getByRole('menuitem', { name: 'File details' }));
+    const panel = await screen.findByRole('dialog', { name: 'Document preview: Lease.txt' });
+    await waitFor(() => expect(within(panel).getByText('This PDF contains an unsupported embedded attachment.')).toBeVisible());
+    expect(within(panel).getByText(/Replace this file with a copy/)).toBeVisible();
+    expect(within(panel).queryByRole('button', { name: 'Retry processing' })).not.toBeInTheDocument();
+  });
+
+  it('offers processing retry only to an authorized owner or administrator', async () => {
+    const user = userEvent.setup();
+    mocks.files[0] = {
+      ...mocks.files[0], indexing_status: 'failed',
+      processing_issue: { code: 'processing_failed', message: 'Text extraction did not complete.', recovery: 'retry' },
+    };
+    mocks.getFile.mockResolvedValue(mocks.files[0]);
+    render(wrap(<><Vault /><PanelHost /></>));
+    await user.click(screen.getByRole('button', { name: 'File actions for Lease.txt' }));
+    await user.click(screen.getByRole('menuitem', { name: 'File details' }));
+    await user.click(await screen.findByRole('button', { name: 'Retry processing' }));
+    expect(mocks.reindexFile).toHaveBeenCalledWith('file-1');
+  });
+
+  it('explains that an administrator must retry when the viewer is unauthorized', async () => {
+    const user = userEvent.setup();
+    mocks.roles = ['member'];
+    mocks.workspaceRole = 'viewer';
+    mocks.files[0] = {
+      ...mocks.files[0], indexing_status: 'failed',
+      processing_issue: { code: 'processing_failed', message: 'Text extraction did not complete.', recovery: 'retry' },
+    };
+    mocks.getFile.mockResolvedValue(mocks.files[0]);
+    render(wrap(<><Vault /><PanelHost /></>));
+    await user.click(screen.getByRole('button', { name: 'File actions for Lease.txt' }));
+    await user.click(screen.getByRole('menuitem', { name: 'File details' }));
+    const panel = await screen.findByRole('dialog', { name: 'Document preview: Lease.txt' });
+    // The dialog exists before its entrance animation makes the explanation visible.
+    await waitFor(() => expect(within(panel).getByText('A workspace owner or administrator can retry processing.')).toBeVisible());
+    expect(within(panel).queryByRole('button', { name: 'Retry processing' })).not.toBeInTheDocument();
+  });
+
   it('preserves version history through the file menu', async () => {
     const user = userEvent.setup();
     render(wrap(<Vault />));
@@ -229,16 +291,12 @@ describe('Vault register and SidePeek consistency', () => {
     expect(useUIStore.getState().workspaceUI.showDocPanel).toBe(false);
   });
 
-  it('opens access management without a render loop when a file has no allowed-user list', async () => {
+  it('does not offer workspace-member file sharing from a private Vault', async () => {
     const user = userEvent.setup();
     render(wrap(<Vault />));
     await user.click(screen.getByRole('button', { name: 'File actions for Lease.txt' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Manage access' }));
-    const dialog = screen.getByRole('dialog', { name: 'Share — Lease.txt' });
-    await user.click(within(dialog).getByRole('button', { name: /^Restricted/ }));
-    expect(within(dialog).getByText('Allowed users')).toBeInTheDocument();
-    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
-    expect(mocks.mutate).toHaveBeenCalledWith({ fileId: 'file-1', request: { access_level: 'restricted', allowed_users: [] } });
+    expect(screen.queryByRole('menuitem', { name: 'Manage access' })).not.toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Attach to Deal' })).toBeVisible();
   });
 
   it('does not expose access management to non-managers', async () => {
@@ -314,31 +372,29 @@ describe('Vault register and SidePeek consistency', () => {
     await waitFor(() => expect(mocks.mutate).toHaveBeenCalledWith({ file: upload, folderId: undefined }));
   });
 
-  it('keeps a preview open while expanding the tree and closes it when a folder route becomes active', async () => {
+  it('closes a preview when a folder route becomes active', () => {
     const { rerender } = render(wrap(<Vault />));
     openDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Expand folder Acquisition' }));
-    expect(await screen.findByText('Empty folder')).toBeVisible();
-    expect(mocks.navigate).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Open folder Acquisition' }));
+    expect(mocks.navigate).toHaveBeenCalledWith('/vault/folders/folder-1');
     expect(useUIStore.getState().workspaceUI.showDocPanel).toBe(true);
     rerender(wrap(<Vault folderId="folder-1" />));
     expect(useUIStore.getState().workspaceUI.showDocPanel).toBe(false);
   });
 
-  it('uses the same inline tree inside a folder for its immediate subfolders and files', async () => {
+  it('uses the same flat table inside a folder for its immediate subfolders and files', () => {
     mocks.folders = [{ folder_id: 'nested-1', name: 'Leases', file_count: 2, subfolder_count: 1, updated_at: '2026-08-29T10:00:00Z' }];
     render(wrap(<Vault folderId="folder-1" />));
     expect(screen.queryByRole('region', { name: 'Folders' })).not.toBeInTheDocument();
     expect(screen.queryByRole('article')).not.toBeInTheDocument();
     const table = screen.getByRole('table', { name: 'Vault contents' });
     expect(within(table).getAllByRole('columnheader')).toHaveLength(4);
-    const folder = within(table).getByRole('button', { name: 'Expand folder Leases' });
-    expect(folder.querySelector('.lucide-folder')).toHaveClass('h-4', 'w-4');
-    expect(folder.querySelector('.lucide-chevron-right')).toHaveClass('h-3.5', 'w-3.5');
+    const folder = within(table).getByRole('button', { name: 'Open folder Leases' });
+    expect(folder.querySelector('svg')).toHaveClass('h-4', 'w-4');
+    expect(folder.querySelectorAll('svg')).toHaveLength(1);
     expect(within(table).getByRole('button', { name: 'Lease.txt' })).toBeVisible();
     fireEvent.click(folder);
-    expect(await screen.findByText('Empty folder')).toBeVisible();
-    expect(mocks.navigate).not.toHaveBeenCalled();
+    expect(mocks.navigate).toHaveBeenCalledWith('/vault/folders/nested-1');
   });
 
   it('opens a folder from its contextual menu without exposing expand or collapse commands', async () => {
@@ -417,16 +473,15 @@ describe('Vault register and SidePeek consistency', () => {
     expect(screen.getByText('New source text.')).toBeVisible();
   });
 
-  it('revokes the previous binary preview and does not retain it when the next load fails', async () => {
-    mocks.downloadFile.mockResolvedValueOnce(new Blob(['PDF'])).mockRejectedValueOnce(new Error('Unavailable'));
+  it('clears the previous PDF page and does not retain it when the next load fails', async () => {
+    mocks.downloadFile.mockResolvedValueOnce({ arrayBuffer: async () => new Uint8Array([37, 80, 68, 70]).buffer }).mockRejectedValueOnce(new Error('Unavailable'));
     render(wrap(<PanelHost />));
     openDocument(previewDocument('file-1', 'application/pdf'));
-    await waitFor(() => expect(screen.getByTitle('file-1.txt')).toHaveAttribute('src', 'blob:preview'));
+    expect(await screen.findByTestId('pdf-page')).toHaveTextContent('PDF bytes: 4');
     openDocument(previewDocument('file-2', 'application/pdf'));
-    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:preview');
-    expect(screen.queryByTitle('file-1.txt')).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByTestId('pdf-page')).not.toBeInTheDocument());
     await waitFor(() => expect(screen.getByText('Failed to load file preview: Unavailable')).toBeVisible());
-    expect(screen.queryByTitle('file-2.txt')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('pdf-page')).not.toBeInTheDocument();
   });
 
   it('resizes from the actual starting edge without jumping and cleans up a closing drag', async () => {
@@ -453,6 +508,24 @@ describe('Vault register and SidePeek consistency', () => {
     expect(useUIStore.getState().workspaceUI.showDocPanel).toBe(false);
   });
 
+  it('checks document currentness before showing even cached inline content and withholds revoked reopening', async () => {
+    let authorize!: (value: { artifact_id: string; metadata: { is_stale: boolean } }) => void;
+    mocks.artifactGet.mockImplementationOnce(() => new Promise((resolve) => { authorize = resolve; }));
+    render(wrap(<PanelHost />));
+    const document = { artifact_id: 'saved-doc', source: 'artifact' as const, title: 'Saved note', content: 'Retained inline note.', type: 'DOCUMENT', format: 'txt' };
+    openDocument(document);
+    expect(screen.queryByText('Retained inline note.')).not.toBeInTheDocument();
+    await act(async () => { authorize({ artifact_id: 'saved-doc', metadata: { is_stale: true } }); });
+    await waitFor(() => expect(screen.getByText('Retained inline note.')).toBeVisible());
+    expect(screen.getByRole('status')).toHaveTextContent('Out of date.');
+    fireEvent.click(screen.getByRole('button', { name: 'Close document preview' }));
+    mocks.artifactGet.mockRejectedValueOnce(new ApiError('Revoked', 'NOT_FOUND', 404));
+    openDocument(document);
+    expect(await screen.findByRole('alert')).toHaveTextContent('This document is no longer available to you.');
+    expect(screen.queryByText('Retained inline note.')).not.toBeInTheDocument();
+    expect(mocks.artifactView).not.toHaveBeenCalled();
+  });
+
   it('uses the same dock for sources and replaces the mobile source when opening its file', () => {
     useUIStore.getState().openCitationPanel({ marker: '[^1]', source_id: 'file-1', source_type: 'document', title: 'Lease', text: 'Rent', filename: 'Lease.txt' });
     const close = vi.fn();
@@ -463,6 +536,23 @@ describe('Vault register and SidePeek consistency', () => {
     fireEvent.click(within(panel).getByRole('button', { name: 'Open file' }));
     expect(useUIStore.getState().workspaceUI.showDocPanel).toBe(true);
     expect(close).toHaveBeenCalledOnce();
+  });
+
+  it('explains when an opaque citation can no longer open its source', async () => {
+    const closeWindow = vi.fn();
+    const opened = vi.spyOn(window, 'open').mockReturnValue({ close: closeWindow } as unknown as Window);
+    const fetchSource = vi.spyOn(globalThis, 'fetch').mockResolvedValue({ ok: false } as Response);
+    try {
+      useUIStore.getState().openCitationPanel({ marker: '[^1]', source_id: '', source_type: 'document',
+        title: 'Controlled source', text: 'Excerpt', kind: 'prov', handle: 'controlled-handle' });
+      render(<CitationPanel isOpen onClose={vi.fn()} />);
+      fireEvent.click(screen.getByRole('button', { name: 'Open file' }));
+      expect(await screen.findByRole('alert')).toHaveTextContent('This source could not be opened');
+      expect(closeWindow).toHaveBeenCalledOnce();
+    } finally {
+      fetchSource.mockRestore();
+      opened.mockRestore();
+    }
   });
 
   it('keeps all panel chrome outside the canvas and removes the old fixed header offsets', () => {

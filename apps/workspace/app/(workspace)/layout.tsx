@@ -7,7 +7,9 @@ import {
 import {
   localDevSessionEnabled,
   localDevSessionUser,
+  LocalDevSessionError,
 } from '@/lib/auth/localDevSession';
+import { LocalWorkspaceUnavailable } from '@/components/workspace/LocalWorkspaceUnavailable';
 import { authLoginUrl } from '@/lib/auth/routing';
 import { PersistentAuthenticatedWorkspace } from '../workspace-entry';
 
@@ -17,7 +19,14 @@ export default async function PersistentWorkspaceLayout({
   children: React.ReactNode;
 }) {
   if (localDevSessionEnabled()) {
-    return <PersistentAuthenticatedWorkspace user={await localDevSessionUser()} />;
+    let user: CyrenzaSessionUser;
+    try {
+      user = await localDevSessionUser();
+    } catch (error) {
+      if (!(error instanceof LocalDevSessionError)) throw error;
+      return <LocalWorkspaceUnavailable message={error.message} />;
+    }
+    return <PersistentAuthenticatedWorkspace user={user} />;
   }
 
   const session = await auth0.getSession();

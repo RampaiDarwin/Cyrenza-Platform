@@ -1,6 +1,5 @@
 import React from 'react';
-import { ChevronRight, History as HistoryIcon } from 'lucide-react';
-import { useSearchParams } from 'next/navigation';
+import { CaretRight as ChevronRight } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/primitives/button';
 import { useFlatConversations } from '@/hooks/useChatConversations';
 import { resolveConversationTitle } from '@/lib/conversation/title';
@@ -12,10 +11,6 @@ import { navigateWorkspace } from '@/lib/workspace-navigation';
 import { useChatStore, useUIStore } from '@/stores';
 import { ConversationDeliverablesButton } from './ConversationDeliverablesButton';
 import {
-  DEAL_LIST_VIEWS,
-  type DealListHeaderState,
-} from './deal-navigation';
-import {
   FIRM_INTELLIGENCE_VIEWS,
   type FirmIntelligenceHeaderState,
 } from './firm-intelligence-navigation';
@@ -26,6 +21,7 @@ import {
 
 const ROUTE_LABELS: Record<string, string> = {
   session: 'New instruction',
+  history: 'History',
   deals: 'Deals',
   vault: 'Vault',
   'firm-intelligence': 'Firm Intelligence',
@@ -35,25 +31,16 @@ const ROUTE_LABELS: Record<string, string> = {
 export const WorkspaceHeader: React.FC<{
   activeRoute: ProductRoute;
   creatingDeal?: boolean;
-  settingsSection?: 'connectors' | 'firm-intelligence';
-  dealId?: string;
-  dealListState?: DealListHeaderState | null;
+  settingsSection?: 'connectors' | 'firm-intelligence' | 'people';
   firmIntelligenceState?: FirmIntelligenceHeaderState | null;
   vaultState?: VaultHeaderState | null;
-  onHistoryOpen?: () => void;
 }> = ({
   activeRoute,
   creatingDeal = false,
   settingsSection,
-  dealId,
-  dealListState = null,
   firmIntelligenceState = null,
   vaultState = null,
-  onHistoryOpen,
 }) => {
-  const searchParams = useSearchParams();
-  const requestedCreationMode = searchParams.get('mode');
-  const dealCreationMode = requestedCreationMode === 'manual' ? 'manual' : 'assistant';
   const breadcrumbTrail = useUIStore((state) => state.navigation.breadcrumbTrail);
   const triggerBreadcrumbReset = useUIStore((state) => state.triggerBreadcrumbReset);
   const currentConversationId = useChatStore((state) => state.currentConversationId);
@@ -79,11 +66,11 @@ export const WorkspaceHeader: React.FC<{
 
   const rootLabel = activeRoute === 'session'
     ? conversationTitle || 'New instruction'
-    : activeRoute === 'settings' && settingsSection === 'firm-intelligence'
-      ? 'Standards governance'
-      : ROUTE_LABELS[activeRoute] || 'New instruction';
-  const routeBreadcrumbTrail = activeRoute === 'deals' && creatingDeal
-    ? [{ label: dealCreationMode === 'assistant' ? 'Create with Cyrenza' : 'Create manually' }]
+    : activeRoute === 'settings' && settingsSection === 'people' ? 'Firm access'
+    : activeRoute === 'settings' && settingsSection === 'firm-intelligence' ? 'Standards governance'
+    : ROUTE_LABELS[activeRoute] || 'New instruction';
+  const routeBreadcrumbTrail = activeRoute === 'history' ? [] : activeRoute === 'deals' && creatingDeal
+    ? [{ label: 'Bring a Deal' }]
     : breadcrumbTrail;
   const breadcrumbs: Array<{
     label: string;
@@ -103,20 +90,10 @@ export const WorkspaceHeader: React.FC<{
   ];
   // A Deal is one coherent context. Legacy deep routes remain parseable while
   // migration completes, but backend environments are not permanent UI tabs.
-  const showDealListNavigation = activeRoute === 'deals'
-    && !dealId
-    && !creatingDeal
-    && Boolean(dealListState);
   const showVaultNavigation = activeRoute === 'vault' && Boolean(vaultState);
   const showFirmIntelligenceNavigation = activeRoute === 'firm-intelligence' && Boolean(firmIntelligenceState);
-  const centeredNavigation = showDealListNavigation && dealListState
-      ? {
-          label: 'Deal views',
-          value: dealListState.activeView,
-          items: DEAL_LIST_VIEWS,
-          onValueChange: (view: string) => dealListState.onViewChange(view as typeof DEAL_LIST_VIEWS[number]['id']),
-        }
-    : showVaultNavigation && vaultState
+  const showSettingsNavigation = activeRoute === 'settings' && (!settingsSection || settingsSection === 'connectors');
+  const centeredNavigation = showVaultNavigation && vaultState
       ? {
           label: 'Vault views',
           value: vaultState.activeView,
@@ -130,12 +107,25 @@ export const WorkspaceHeader: React.FC<{
             items: FIRM_INTELLIGENCE_VIEWS,
             onValueChange: (view: string) => firmIntelligenceState.onViewChange(view as typeof firmIntelligenceState.activeView),
           }
-      : null;
+        : showSettingsNavigation
+          ? {
+              label: 'Settings sections',
+              value: settingsSection ?? 'account',
+              items: [
+                { id: 'account', label: 'Account' },
+                { id: 'connectors', label: 'Connected sources' },
+              ],
+              onValueChange: (view: string) => {
+                const path = view === 'account' ? '/settings' : `/settings/${view}`;
+                navigateWorkspace(path);
+              },
+            }
+          : null;
 
   return (
     <header className="relative h-[52px] flex-shrink-0 px-6">
-      <div className="flex h-full w-full items-center">
-        <div className="flex min-w-0 max-w-[34%] items-center gap-1">
+      <div className="flex h-full w-full translate-y-px items-center">
+        <div className={`min-w-0 max-w-[34%] items-center gap-1 ${centeredNavigation ? 'hidden md:flex' : 'flex'}`}>
           {breadcrumbs.map((item, index) => {
             const isLast = index === breadcrumbs.length - 1;
             const onClick = item.onClick
@@ -156,7 +146,7 @@ export const WorkspaceHeader: React.FC<{
           })}
         </div>
 
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+        <div className="pointer-events-none absolute inset-y-0 left-16 right-6 flex items-center justify-center md:inset-x-0">
           {centeredNavigation && (
             <div
               role="tablist"
@@ -185,10 +175,10 @@ export const WorkspaceHeader: React.FC<{
         </div>
 
         <div
-          className={(showDealListNavigation || showVaultNavigation || showFirmIntelligenceNavigation)
+          className={(showVaultNavigation || showFirmIntelligenceNavigation)
             ? 'absolute flex max-w-[34%] items-center justify-end'
             : 'ml-auto flex min-w-0 max-w-[34%] items-center justify-end'}
-          style={(showDealListNavigation || showVaultNavigation || showFirmIntelligenceNavigation)
+          style={(showVaultNavigation || showFirmIntelligenceNavigation)
             ? { right: '1.5rem', top: '50%', transform: 'translateY(-50%)' }
             : undefined}
         >
@@ -206,9 +196,6 @@ export const WorkspaceHeader: React.FC<{
           ) : activeRoute === 'session' ? (
             <div className="flex items-center gap-1">
               {currentConversationId && <ConversationDeliverablesButton conversationId={currentConversationId} />}
-              {onHistoryOpen && <Button type="button" variant="ghost" size="icon-sm" aria-label="Conversation history" onClick={onHistoryOpen} className="text-muted-foreground">
-                <HistoryIcon className="h-4 w-4" />
-              </Button>}
             </div>
           ) : null}
         </div>

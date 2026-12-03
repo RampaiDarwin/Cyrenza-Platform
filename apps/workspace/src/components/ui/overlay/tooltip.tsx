@@ -96,13 +96,11 @@ const Tooltip = React.forwardRef<HTMLDivElement, TooltipProps>(
     ref
   ) => {
     const [isVisible, setIsVisible] = React.useState(false)
-    const [timeoutId, setTimeoutId] = React.useState<NodeJS.Timeout | null>(null)
+    const timeoutId = React.useRef<ReturnType<typeof setTimeout> | null>(null)
     const triggerRef = React.useRef<HTMLDivElement>(null)
     const [tooltipPosition, setTooltipPosition] = React.useState({ top: 0, left: 0 })
 
-    const showTooltip = () => {
-      if (disabled) return
-      const id = setTimeout(() => {
+    const updatePortalPosition = React.useCallback(() => {
         if (usePortal && triggerRef.current) {
           const rect = triggerRef.current.getBoundingClientRect()
           let top = 0
@@ -118,30 +116,61 @@ const Tooltip = React.forwardRef<HTMLDivElement, TooltipProps>(
               left = rect.left - 8
               break
             case "top":
-            case "top-start":
-            case "top-end":
               top = rect.top - 8
               left = rect.left + rect.width / 2
               break
+            case "top-start":
+              top = rect.top - 8
+              left = rect.left
+              break
+            case "top-end":
+              top = rect.top - 8
+              left = rect.right
+              break
             case "bottom":
-            case "bottom-start":
-            case "bottom-end":
               top = rect.bottom + 8
               left = rect.left + rect.width / 2
+              break
+            case "bottom-start":
+              top = rect.bottom + 8
+              left = rect.left
+              break
+            case "bottom-end":
+              top = rect.bottom + 8
+              left = rect.right
               break
           }
           
           setTooltipPosition({ top, left })
         }
+    }, [position, usePortal])
+
+    React.useEffect(() => () => { if (timeoutId.current) clearTimeout(timeoutId.current) }, [])
+    React.useEffect(() => {
+      if (!isVisible || !usePortal) return
+      updatePortalPosition()
+      window.addEventListener('resize', updatePortalPosition)
+      window.addEventListener('scroll', updatePortalPosition, true)
+      return () => {
+        window.removeEventListener('resize', updatePortalPosition)
+        window.removeEventListener('scroll', updatePortalPosition, true)
+      }
+    }, [isVisible, usePortal, updatePortalPosition, content])
+
+    const showTooltip = () => {
+      if (disabled) return
+      if (timeoutId.current) clearTimeout(timeoutId.current)
+      timeoutId.current = setTimeout(() => {
+        timeoutId.current = null
+        updatePortalPosition()
         setIsVisible(true)
       }, delay)
-      setTimeoutId(id)
     }
 
     const hideTooltip = () => {
-      if (timeoutId) {
-        clearTimeout(timeoutId)
-        setTimeoutId(null)
+      if (timeoutId.current) {
+        clearTimeout(timeoutId.current)
+        timeoutId.current = null
       }
       setIsVisible(false)
     }
@@ -162,13 +191,15 @@ const Tooltip = React.forwardRef<HTMLDivElement, TooltipProps>(
         case "left":
           return "translateX(-100%) translateY(-50%)"
         case "top":
-        case "top-start":
-        case "top-end":
           return "translateX(-50%) translateY(-100%)"
+        case "top-start":
+          return "translateY(-100%)"
+        case "top-end":
+          return "translateX(-100%) translateY(-100%)"
         case "bottom":
-        case "bottom-start":
-        case "bottom-end":
           return "translateX(-50%)"
+        case "bottom-end":
+          return "translateX(-100%)"
         default:
           return ""
       }
@@ -176,9 +207,11 @@ const Tooltip = React.forwardRef<HTMLDivElement, TooltipProps>(
 
     const tooltipContent = (
       <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        exit={{ opacity: 0, scale: 0.95 }}
+        // Scaling here overwrote the positioning transform and put portal
+        // tooltips over their buttons. Animate opacity without moving the anchor.
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
         transition={{
           duration: 0.1,
           ease: [0.16, 1, 0.3, 1]

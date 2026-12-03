@@ -141,7 +141,7 @@ function isPaginatedConversationCache(value: unknown): value is PaginatedConvers
 }
 
 // Remove conversation from cache immediately on delete (no refetch — server hasn't deleted yet)
-eventBus.on('chat:conversation_deleted', ({ conversationId }) => {
+function removeConversationFromCache({ conversationId }: { conversationId: string }) {
   queryClient.setQueriesData<unknown>({ queryKey: ['conversations'] }, (old: unknown) => {
     if (!old) return old;
     if (isPaginatedConversationCache(old)) {
@@ -158,7 +158,9 @@ eventBus.on('chat:conversation_deleted', ({ conversationId }) => {
     }
     return old;
   });
-});
+}
+eventBus.on('chat:conversation_deleted', removeConversationFromCache);
+eventBus.on('chat:conversation_unavailable', removeConversationFromCache);
 
 // Refetch only after server confirms deletion
 eventBus.on('chat:conversation_deleted_confirmed', () => {

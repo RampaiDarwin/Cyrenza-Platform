@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Check, ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { Check, CaretLeft as ChevronLeft, CaretRight as ChevronRight, X } from '@phosphor-icons/react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/overlay/popover';
 
 export interface ProfessionalFilterDefinition {
@@ -56,7 +56,7 @@ export function ProfessionalFilters({
               />
             </button>
           </PopoverTrigger>
-          <PopoverContent align="start" sideOffset={6} className="w-80 rounded-lg border-border p-2 shadow-lg">
+          <PopoverContent align="start" sideOffset={6} className="w-80 rounded-lg border-border/40 p-2 shadow-md">
             <FilterEditor title={filter.label} onClear={filter.clear}>{filter.editor}</FilterEditor>
           </PopoverContent>
         </Popover>
@@ -69,10 +69,10 @@ export function ProfessionalFilters({
               Filter
             </button>
           </PopoverTrigger>
-          <PopoverContent align="start" sideOffset={6} className="w-80 rounded-lg border-border p-1 shadow-lg">
+          <PopoverContent align="start" sideOffset={6} className="w-80 rounded-lg border-border/40 p-1 shadow-md">
             {editing ? (
               <div className="p-1">
-                <button type="button" onClick={() => setEditingId(null)} className="ui-control-copy mb-1 inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus:outline-none focus-visible:outline-none">
+                <button type="button" onClick={() => setEditingId(null)} className="ui-control-copy mb-1 inline-flex min-h-8 items-center gap-1 rounded-md px-2 py-1 text-foreground transition-colors hover:bg-accent focus-visible:outline-none">
                   <ChevronLeft className="h-3.5 w-3.5" />
                   Filters
                 </button>
@@ -80,14 +80,14 @@ export function ProfessionalFilters({
               </div>
             ) : (
               <div>
-                <p className="ui-control-copy px-3 py-1.5 text-muted-foreground">Add a filter</p>
+                <p className="ui-control-copy px-3 py-1.5 text-xs font-medium text-muted-foreground">Add a filter</p>
                 <div className="max-h-72 space-y-0.5 overflow-y-auto pb-1">
                   {available.map((filter) => (
                     <button
                       key={filter.id}
                       type="button"
                       onClick={() => setEditingId(filter.id)}
-                      className="ui-control-copy mx-1.5 flex w-[calc(100%-0.75rem)] items-center justify-between rounded-lg px-2 py-1.5 text-left text-foreground outline-none transition-colors hover:bg-accent focus:bg-accent focus:outline-none focus-visible:outline-none"
+                      className="ui-control-copy mx-1 flex min-h-8 w-[calc(100%-0.5rem)] items-center justify-between rounded-md px-2 py-1 text-left text-foreground outline-none transition-colors hover:bg-accent focus:bg-accent"
                     >
                       <span>{filter.label}</span>
                       <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />
@@ -113,7 +113,7 @@ function FilterEditor({ title, children, onClear }: { title: string; children: R
   return (
     <div className="p-1">
       <div className="mb-1 flex items-center justify-between gap-4 px-2 py-1">
-        <p className="ui-control-copy text-muted-foreground">{title}</p>
+        <p className="ui-control-copy text-xs font-medium text-muted-foreground">{title}</p>
         {onClear && <button type="button" onClick={onClear} className="ui-control-copy rounded-md px-1.5 py-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus:outline-none focus-visible:outline-none">Remove</button>}
       </div>
       {children}
@@ -162,11 +162,11 @@ export function FilterOptionPicker({
           const showGroup = option.group && option.group !== visible[index - 1]?.group;
           return (
             <div key={option.value}>
-              {showGroup && <p className="px-2 pb-1 pt-2 text-[11px] uppercase tracking-[0.08em] text-muted-foreground">{option.group}</p>}
+              {showGroup && <p className="px-2 pb-1 pt-2 text-xs font-medium text-muted-foreground">{option.group}</p>}
               <button
                 type="button"
                 onClick={() => onChange(option.value)}
-                className="ui-control-copy flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left text-foreground outline-none transition-colors hover:bg-accent focus:bg-accent focus:outline-none focus-visible:outline-none"
+                className="ui-control-copy flex min-h-8 w-full items-center justify-between rounded-md px-2 py-1 text-left text-foreground outline-none transition-colors hover:bg-accent focus:bg-accent"
               >
                 <span>{option.label}</span>
                 {value === option.value && <Check className="h-3.5 w-3.5" />}

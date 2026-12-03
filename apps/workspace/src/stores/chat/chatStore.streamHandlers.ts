@@ -47,7 +47,6 @@ export type ExtractedStreamHandlers = Pick<
   | 'onMessageStart'
   | 'onTextDelta'
   | 'onCitation'
-  | 'onActivity'
   | 'onResult'
   | 'onUserAction'
   | 'onConversationTitle'
@@ -104,6 +103,10 @@ export function createStreamHandlers(
       })));
 
       const conversations = new Map(state.conversations);
+      const composerDrafts = new Map(state.composerDrafts);
+      const draft = composerDrafts.get(conversationId);
+      if (draft && !composerDrafts.has(realConversationId)) composerDrafts.set(realConversationId, draft);
+      composerDrafts.delete(conversationId);
       const temporary = conversations.get(conversationId);
       conversations.delete(conversationId);
       conversations.set(realConversationId, {
@@ -114,6 +117,9 @@ export function createStreamHandlers(
           is_pinned: false,
         }),
         id: realConversationId,
+        deal_id: request.deal_id ?? temporary?.deal_id ?? null,
+        collection_id: request.collection_id ?? temporary?.collection_id ?? null,
+        tabular_id: request.tabular_context?.tabular_id ?? temporary?.tabular_id ?? null,
         title: stripMarkdownForTitle(
           title
           || state.streaming.pendingTitle?.title
@@ -124,6 +130,7 @@ export function createStreamHandlers(
       });
       set((current) => ({
         conversations,
+        composerDrafts,
         messagesByConversation: messages,
         currentConversationId: realConversationId,
         streaming: { ...current.streaming, conversationMigrated: true },
@@ -133,14 +140,7 @@ export function createStreamHandlers(
     if (title) get().setConversationTitleFromStream(realConversationId, title);
   };
 
-  const finalizeForAction = () => {
-    flushBatcher();
-    const current = get().streaming;
-    get().finalizeStream(
-      current.serverMessageId || assistantMessageId,
-      current.streamedContent,
-    );
-  };
+  let pendingAction: Parameters<ChatStore['setPendingChoice']>[0] = null;
 
   return {
     onMessageStart: (event) => {
@@ -178,25 +178,19 @@ export function createStreamHandlers(
       }));
     },
 
-    onActivity: (event) => {
-      set((state) => {
-        const next = {
-          activity_id: event.activity_id,
-          status: event.status,
-          label: event.label,
-          ...(event.progress !== undefined ? { progress: event.progress } : {}),
-        };
-        const existing = state.streaming.activities.findIndex(
-          (item) => item.activity_id === event.activity_id,
-        );
-        const activities = existing >= 0
-          ? state.streaming.activities.map((item, index) => index === existing ? next : item)
-          : [...state.streaming.activities, next];
-        return { streaming: { ...state.streaming, activities } };
-      });
-    },
-
     onResult: (event) => {
+      const tableId = event.presentation?.reference?.kind === 'tabular'
+        ? event.presentation.reference.id : null;
+      if (tableId) {
+        const state = get();
+        const id = state.currentConversationId;
+        const conversation = id ? state.conversations.get(id) : undefined;
+        if (id && conversation) {
+          const conversations = new Map(state.conversations);
+          conversations.set(id, { ...conversation, tabular_id: tableId });
+          set({ conversations });
+        }
+      }
       if (event.presentation) {
         const presentation = {
           ...event.presentation,
@@ -230,8 +224,9 @@ export function createStreamHandlers(
     },
 
     onUserAction: (event) => {
-      finalizeForAction();
-      get().setPendingChoice({
+      // This event is a result, not a terminal frame. Keep receiving the
+      // Assistant's explanation and offer the question after message_stop.
+      pendingAction = {
         choice_id: event.choice_id,
         prompt_text: event.prompt_text,
         options: event.options,
@@ -247,8 +242,7 @@ export function createStreamHandlers(
         conversation_id: get().currentConversationId,
         message_id: get().streaming.serverMessageId || assistantMessageId,
         requested_at: new Date().toISOString(),
-      });
-      setActiveConnection(null, { clearBreadcrumb: true });
+      };
     },
 
     onConversationTitle: (event) => {
@@ -264,6 +258,10 @@ export function createStreamHandlers(
     },
 
     onMessageStop: (event) => {
+      if (!get().streaming.isStreaming) {
+        pendingAction = null; // revoked/cancelled streams cannot recreate cached work
+        return;
+      }
       set((state) => ({
         streaming: { ...state.streaming, stopReason: event.stop_reason },
       }));
@@ -273,6 +271,22 @@ export function createStreamHandlers(
         current.serverMessageId || assistantMessageId,
         current.streamedContent,
       );
+      if (event.metadata || event.stop_reason === 'error' || event.stop_reason === 'cancelled') set((state) => {
+        const id = state.currentConversationId;
+        if (!id) return {};
+        const messages = new Map(state.messagesByConversation);
+        messages.set(id, (messages.get(id) || []).map((message) => message.message_id === (current.serverMessageId || assistantMessageId)
+          ? { ...message,
+              ...(event.stop_reason === 'error' || event.stop_reason === 'cancelled' ? { status: 'failed' as const } : {}),
+              metadata: { ...message.metadata, ...(event.metadata ?? {}) } } : message));
+        return { messagesByConversation: messages };
+      });
+      if (pendingAction?.conversation_id && ['end_turn', 'error'].includes(event.stop_reason)
+          && pendingAction.conversation_id === get().currentConversationId
+          && get().conversations.has(pendingAction.conversation_id)) {
+        get().setPendingChoice(pendingAction);
+      }
+      pendingAction = null;
       setActiveConnection(null, { clearBreadcrumb: true });
 
       const activeConversationId = get().currentConversationId;

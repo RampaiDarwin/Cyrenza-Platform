@@ -134,12 +134,12 @@ const DEAL_STATUS_LABELS: Record<string, string> = {
 
 const DEAL_INTAKE_STATUS_LABELS: Record<string, string> = {
   draft: 'Not started',
-  receiving: 'Receiving evidence',
-  processing: 'Preparing Deal',
+  receiving: 'Receiving files',
+  processing: 'Understanding the Deal',
   needs_user_input: 'Needs your answer',
-  ready_for_confirmation: 'Ready to create',
-  confirming: 'Creating Deal',
-  confirmed: 'Deal created',
+  ready_for_confirmation: 'Ready to bring into Cyrenza',
+  confirming: 'Bringing Deal into Cyrenza',
+  confirmed: 'Deal context established',
   failed: 'Preparation failed',
   cancelled: 'Cancelled',
 };
@@ -456,14 +456,14 @@ export function formatPercentage(value: string | number | null | undefined, deci
 }
 
 export function dealPreparationActivity(activity?: string | null) {
-  if (!activity) return 'Preparing Deal';
+  if (!activity) return 'Understanding the Deal';
   const normalized = activity.toLowerCase();
-  if (normalized.includes('receiv') || normalized.includes('upload')) return 'Receiving evidence';
-  if (normalized.includes('classif')) return 'Classifying documents';
+  if (normalized.includes('receiv') || normalized.includes('upload')) return 'Receiving files';
+  if (normalized.includes('classif')) return 'Reading documents';
   if (normalized.includes('duplicate')) return 'Checking for duplicates';
-  if (normalized.includes('extract')) return 'Preparing Deal evidence';
-  if (normalized.includes('proposal')) return 'Preparing Deal proposal';
-  if (normalized.includes('confirm') || normalized.includes('creat')) return 'Creating Deal';
-  if (normalized.includes('import')) return 'Importing evidence';
-  return 'Preparing Deal';
+  if (normalized.includes('extract')) return 'Understanding the Deal';
+  if (normalized.includes('proposal')) return 'Preparing the Deal context';
+  if (normalized.includes('confirm') || normalized.includes('creat')) return 'Bringing the Deal into Cyrenza';
+  if (normalized.includes('import')) return 'Importing files';
+  return 'Understanding the Deal';
 }

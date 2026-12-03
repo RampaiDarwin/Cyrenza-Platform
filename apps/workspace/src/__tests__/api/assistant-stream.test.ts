@@ -15,6 +15,37 @@ function sseResponse(frames: string[]): Response {
 describe('public Assistant stream contract', () => {
   afterEach(() => vi.unstubAllGlobals());
 
+  it.each([401, 403, 404, 410])('identifies HTTP %s as access loss so embedded clients can hide cached work', async status => {
+    const onError = vi.fn();
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ detail: 'Unavailable' }), { status })));
+    streamChat({ url: '/api/backend/v1/chat/completions', onError });
+    await vi.waitFor(() => expect(onError).toHaveBeenCalledWith(expect.objectContaining({ error_code: 'ACCESS_REVOKED', recoverable: false })));
+  });
+
+  it('reports an early EOF as recoverable instead of silently leaving the turn active', async () => {
+    const onError = vi.fn();
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(sseResponse([
+      'event: text_delta\nid: 1\ndata: {"stream_id":"s","text":"Partial"}\n\n',
+    ])));
+    streamChat({ url: '/api/backend/v1/chat/completions', onError });
+    await vi.waitFor(() => expect(onError).toHaveBeenCalledWith(expect.objectContaining({
+      error_code: 'STREAM_INTERRUPTED', recoverable: true,
+    })));
+    expect(onError).toHaveBeenCalledTimes(1);
+  });
+
+  it('exposes the stream identity before the first token so Stop can target execution', async () => {
+    const onStreamId = vi.fn();
+    const cancel = vi.fn();
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(new ReadableStream({
+      cancel,
+    }), { headers: { 'x-stream-id': 'early-stream' } })));
+    const connection = streamChat({ url: '/api/backend/v1/chat/completions', onStreamId });
+    await vi.waitFor(() => expect(onStreamId).toHaveBeenCalledWith('early-stream'));
+    connection.abort();
+    await vi.waitFor(() => expect(cancel).toHaveBeenCalled());
+  });
+
   it('renders product events without reconstructing private tool execution', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(sseResponse([
       'event: message_start\nid: 1\ndata: {"stream_id":"stream-1","message":{"id":"message-1","role":"assistant","conversation_id":"conversation-1"}}\n\n',
@@ -28,7 +59,6 @@ describe('public Assistant stream contract', () => {
     ])));
 
     const deltas: string[] = [];
-    const activities: string[] = [];
     const results: string[] = [];
     const actions: string[] = [];
     const eventIds: string[] = [];
@@ -42,7 +72,6 @@ describe('public Assistant stream contract', () => {
       body: { workspace_id: 'workspace-1', message: 'Compare these proposals.' },
       onTextDelta: (event) => deltas.push(event.text),
       onCitation: () => { citationCount += 1; },
-      onActivity: (event) => activities.push(event.label),
       onResult: (event) => results.push(event.presentation?.title || event.document?.title || ''),
       onUserAction: (event) => actions.push(event.prompt_text),
       onMessageStop: (event) => {
@@ -56,7 +85,6 @@ describe('public Assistant stream contract', () => {
 
     expect(deltas).toEqual(['The comparison is ready.']);
     expect(citationCount).toBe(1);
-    expect(activities).toEqual(['Reading the evidence']);
     expect(results).toEqual(['Lender comparison']);
     expect(actions).toEqual(['Use the downside case?']);
     expect(stopReason).toBe('end_turn');

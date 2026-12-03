@@ -16,6 +16,24 @@ vi.mock('@/lib/workspace-context', () => ({ getActiveWorkspaceId: () => 'workspa
 import { vaultApi } from '@/lib/api/vault';
 
 describe('Vault frontend API contract', () => {
+  it('does not borrow the browser account for an explicitly scoped native upload', async () => {
+    upload.mockResolvedValue({ file_id: 'native-evidence' });
+    await vaultApi.uploadChatAttachment(new File(['Fixture'], 'fixture.pdf'), undefined, undefined, 'native-private-storage');
+    expect(upload.mock.lastCall?.[0]).toBe('/vault/upload?workspace_id=native-private-storage');
+  });
+  it('targets a Collection at single, bulk and folder upload rather than waiting for chat', async () => {
+    upload.mockResolvedValue({ file_id: 'source' });
+    const file = new File(['Budget'], 'Budget.txt', { type: 'text/plain' });
+    await vaultApi.uploadChatAttachment(file, undefined, 'collection-one');
+    expect(upload.mock.lastCall?.[0]).toBe('/vault/upload?workspace_id=workspace-1&collection_id=collection-one');
+    await vaultApi.uploadBulk([file], undefined, undefined, 'collection-one');
+    expect(upload.mock.lastCall?.[0]).toBe('/vault/upload/bulk?workspace_id=workspace-1&collection_id=collection-one');
+    await vaultApi.uploadFolder([file], { files: [{ relative_path: 'Financials/Budget.txt' }] }, 'original-import-key', { collectionId: 'collection-one' });
+    expect(upload.mock.lastCall?.[0]).toBe('/vault/upload/folder?workspace_id=workspace-1&collection_id=collection-one');
+    expect(upload.mock.lastCall?.[3]).toEqual({ headers: { 'Idempotency-Key': 'original-import-key' } });
+    const form = upload.mock.lastCall?.[1] as FormData;
+    expect(JSON.parse(String(form.get('manifest'))).files[0].relative_path).toBe('Financials/Budget.txt');
+  });
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -54,6 +72,20 @@ describe('Vault frontend API contract', () => {
     expect(folder.folder_id).toBe('folder-1');
     expect(folder.breadcrumbs?.[0].name).toBe('Properties');
     expect(file.deal_links?.[0].document_kind).toBe('rent_roll');
+  });
+
+  it('preserves the professional processing issue and recovery contract', async () => {
+    get.mockResolvedValueOnce({
+      file_id: 'file-rejected', filename: 'Credentials.pdf', document_type: 'pdf', size_bytes: 500,
+      created_at: '2026-09-20T10:00:00Z', updated_at: '2026-09-20T10:00:00Z', indexing_status: 'failed',
+      processing_issue: { code: 'embedded_content', message: 'This PDF contains an unsupported embedded attachment.', recovery: 'replace' },
+    });
+    const file = await vaultApi.getFile('file-rejected');
+    expect(file.processing_issue).toEqual({
+      code: 'embedded_content',
+      message: 'This PDF contains an unsupported embedded attachment.',
+      recovery: 'replace',
+    });
   });
 
   it('sends server-side CRE search and smart-view filters', async () => {

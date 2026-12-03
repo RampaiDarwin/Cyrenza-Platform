@@ -23,21 +23,9 @@ export type ProfessionalPreferencesResponse = ApiSchema<'ProfessionalPreferences
 // GDPR TYPES
 // =============================================================================
 
-export type DeletionStatus = 'active' | 'deletion_pending';
-
-export interface DeletionStatusResponse {
-  status: DeletionStatus;
-  /** ISO timestamp — when the account will be permanently purged */
-  purge_date?: string;
-  /** Optional human-readable message */
-  message?: string;
-}
-
-export interface RequestDeletionResponse {
-  status: 'deletion_pending';
-  purge_date: string;
-  message: string;
-}
+export type DeletionStatusResponse = ApiSchema<'AccountDeletionStatusResponse'>;
+export type DeletionStatus = DeletionStatusResponse['status'];
+export type RequestDeletionResponse = ApiSchema<'AccountDeletionRequestResponse'>;
 
 // =============================================================================
 // API
@@ -96,8 +84,8 @@ export const usersApi = {
    * Cancel a pending deletion request.
    * POST /v1/users/me/cancel-deletion
    */
-  async cancelDeletion(): Promise<{ status: 'active'; message: string }> {
-    return post<{ status: 'active'; message: string }>('/users/me/cancel-deletion');
+  async cancelDeletion(): Promise<ApiSchema<'AccountDeletionCancelResponse'>> {
+    return post<ApiSchema<'AccountDeletionCancelResponse'>>('/users/me/cancel-deletion');
   },
 
   /**

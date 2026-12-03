@@ -1,10 +1,11 @@
-import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { useState, useEffect, useLayoutEffect, useCallback, useRef, useMemo } from 'react';
 import type * as React from 'react';
 import {
   useVaultStore,
+  useChatStore,
+  useAuthStore,
 } from '@/stores';
 import { useShallow } from '@/stores/utils';
-import { eventBus } from '@/lib/eventBus';
 import { vaultApi } from '@/lib/api';
 import type { ChatContext, InlineFile } from '@/stores/chat/types';
 import type { AttachmentProgress } from '../attachment-progress-bar';
@@ -17,6 +18,7 @@ export interface ChatMessageWithContext {
 }
 
 export interface UseComposerOptions {
+  collectionId?: string | null;
   compact: boolean;
   disabled: boolean;
   isStreaming: boolean;
@@ -31,6 +33,7 @@ export interface UseComposerOptions {
 const INLINE_MAX_SIZE = 10 * 1024 * 1024; // 10 MB — inline base64
 const VAULT_DIRECT_MAX = 100 * 1024 * 1024; // 100 MB — vault multipart upload (hard ceiling)
 const MAX_ATTACHMENTS = 10;
+const MAX_COLLECTION_ATTACHMENTS = 100;
 
 /**
  * Owns all composer state, side effects, and handlers for AnimatedAIChat.
@@ -38,6 +41,7 @@ const MAX_ATTACHMENTS = 10;
  */
 export function useComposer(opts: UseComposerOptions) {
   const {
+    collectionId,
     disabled,
     isStreaming,
     droppedFiles,
@@ -46,7 +50,11 @@ export function useComposer(opts: UseComposerOptions) {
     onMessageWithContext,
   } = opts;
 
-  const [value, setValue] = useState('');
+  const conversationId = useChatStore((state) => state.currentConversationId);
+  const workspaceId = useAuthStore((state) => state.currentWorkspaceId);
+  const value = useChatStore((state) => state.composerDrafts.get(conversationId || '__new__') || '');
+  const saveDraft = useChatStore((state) => state.setComposerDraft);
+  const setValue = useCallback((next: string) => saveDraft(conversationId, next), [conversationId, saveDraft]);
   const [attachments, setAttachments] = useState<string[]>([]);
   const [inlineFiles, setInlineFiles] = useState<Map<string, InlineFile>>(new Map()); // filename → InlineFile
   const [pendingUploads, setPendingUploads] = useState(0); // Track in-flight base64 conversions
@@ -59,6 +67,23 @@ export function useComposer(opts: UseComposerOptions) {
   const [showVaultInMenu, setShowVaultInMenu] = useState(false);
   const attachMenuRef = useRef<HTMLDivElement>(null);
   const handleFileSelectRef = useRef<(files: File[]) => Promise<void>>(null!);
+  const generation = useRef(0);
+  const folderAttempts = useRef(new Map<string, { files: File[]; key: string; generation: number; collectionId?: string | null; running?: boolean }>());
+  const previousScope = useRef({ conversationId, collectionId, workspaceId });
+  useLayoutEffect(() => {
+    const previous = previousScope.current;
+    if (previous.conversationId === conversationId && previous.collectionId === collectionId && previous.workspaceId === workspaceId) return;
+    const promotion = previous.conversationId?.startsWith('temp-') && conversationId && !conversationId.startsWith('temp-')
+      && previous.collectionId === collectionId && previous.workspaceId === workspaceId
+      && useChatStore.getState().streaming.conversationMigrated;
+    previousScope.current = { conversationId, collectionId, workspaceId };
+    if (promotion) return;
+    generation.current += 1;
+    folderAttempts.current.clear();
+    setAttachments([]); setInlineFiles(new Map()); setPendingUploads(0); setUploadProgress([]);
+    setSelectedVaultFolders([]); setSelectedVaultFiles([]);
+  }, [conversationId, collectionId, workspaceId]);
+  useEffect(() => () => { generation.current += 1; }, []);
 
   // Consume files dropped onto the parent drop zone — route through handleFileSelect
   // so they get uploaded to vault and tracked properly
@@ -112,33 +137,6 @@ export function useComposer(opts: UseComposerOptions) {
 
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
-  // Listen for plan-card / checkpoint "Redirect" affordances. The plan
-  // card emits `chat:prefill_compose` with the prefix the user should
-  // start from (e.g. "Actually, "); we drop it into the composer and
-  // focus the input so the user can keep typing right where the cursor
-  // lands.
-  useEffect(() => {
-    const handler = (payload: { text: string; cursorAtEnd?: boolean }) => {
-      setValue(payload.text);
-      // Defer focus until after the value has been applied + the height
-      // has had a chance to recompute, so the cursor lands at the right
-      // visual position.
-      requestAnimationFrame(() => {
-        const el = inputRef.current;
-        if (!el) return;
-        el.focus();
-        if (payload.cursorAtEnd !== false && typeof window !== 'undefined') {
-          const end = el.value.length;
-          el.setSelectionRange(end, end);
-        }
-      });
-    };
-    const unsubscribe = eventBus.on('chat:prefill_compose', handler);
-    return () => {
-      unsubscribe();
-    };
-  }, []);
-
   const hasActiveUploads = uploadProgress.some((p) => p.status === 'uploading');
   const sendActive = !disabled && !isStreaming && value.trim() && pendingUploads === 0 && !hasActiveUploads;
 
@@ -154,7 +152,7 @@ export function useComposer(opts: UseComposerOptions) {
   };
 
   const handleSendMessage = async () => {
-    if (!value.trim() || pendingUploads > 0 || hasActiveUploads) return;
+    if (disabled || isStreaming || !value.trim() || pendingUploads > 0 || hasActiveUploads) return;
 
     // Build context from selected vault folders, vault files, and inline attachments
     const pickerFileIds = selectedVaultFiles.map((f) => f.id);
@@ -205,16 +203,18 @@ export function useComposer(opts: UseComposerOptions) {
   };
 
   const handleFileSelect = async (files: File[]) => {
+    const admittedGeneration = generation.current;
     // Client-side validation
     const validFiles: File[] = [];
+    const maxAttachments = collectionId ? MAX_COLLECTION_ATTACHMENTS : MAX_ATTACHMENTS;
     const currentCount = attachments.length + selectedVaultFiles.length;
     for (const file of files) {
-      if (currentCount + validFiles.length >= MAX_ATTACHMENTS) {
-        console.warn(`Maximum ${MAX_ATTACHMENTS} attachments reached — skipping ${file.name}`);
-        break;
+      if (currentCount + validFiles.length >= maxAttachments) {
+        setUploadProgress((prev) => [...prev, { id: `limit-${Date.now()}-${file.name}`, name: file.name, progress: 0, status: 'error', error: `Add at most ${maxAttachments} files per instruction. This file was not added.` }]);
+        continue;
       }
       if (file.size > VAULT_DIRECT_MAX) {
-        console.warn(`Rejected ${file.name}: exceeds 100 MB limit (${(file.size / 1024 / 1024).toFixed(1)} MB)`);
+        setUploadProgress((prev) => [...prev, { id: `size-${Date.now()}-${file.name}`, name: file.name, progress: 0, status: 'error', error: 'This file exceeds the 100 MB upload limit and was not added.' }]);
         continue;
       }
       validFiles.push(file);
@@ -230,7 +230,7 @@ export function useComposer(opts: UseComposerOptions) {
     await Promise.all(
       validFiles.map(async (file) => {
         try {
-          if (file.size <= INLINE_MAX_SIZE) {
+          if (!collectionId && file.size <= INLINE_MAX_SIZE) {
             // Small files: inline base64
             const base64 = await new Promise<string>((resolve, reject) => {
               const reader = new FileReader();
@@ -238,6 +238,7 @@ export function useComposer(opts: UseComposerOptions) {
               reader.onerror = reject;
               reader.readAsDataURL(file);
             });
+            if (generation.current !== admittedGeneration) return;
             setInlineFiles((prev) => {
               const next = new Map(prev);
               next.set(file.name, {
@@ -249,22 +250,25 @@ export function useComposer(opts: UseComposerOptions) {
               return next;
             });
           } else {
-            // Larger files (>10 MB, up to the 100 MB ceiling): vault multipart
-            // upload with progress. No silent base64 downgrade on failure — the
+            // Collection files of every size, or large unbound files, use
+            // durable screened storage. No silent base64 downgrade on failure — the
             // row is pinned as an error so the user can retry, instead of
             // smuggling a large blob into the chat request body.
             const progressId = `upload-${Date.now()}-${file.name}`;
             setUploadProgress((prev) => [...prev, { id: progressId, name: file.name, progress: 0, status: 'uploading' }]);
             try {
               const result = await vaultApi.uploadChatAttachment(file, (progress) => {
+                if (generation.current !== admittedGeneration) return;
                 setUploadProgress((prev) => prev.map((p) => (p.id === progressId ? { ...p, progress } : p)));
-              });
+              }, collectionId);
+              if (generation.current !== admittedGeneration) return;
               setUploadProgress((prev) => prev.map((p) => (p.id === progressId ? { ...p, progress: 100, status: 'completed' } : p)));
               // Add as vault file reference instead of inline
               setSelectedVaultFiles((prev) => [...prev, { id: result.file_id, name: file.name, folderId: '' }]);
               // Remove from inline attachments since it's now a vault reference
               setAttachments((prev) => prev.filter((a) => a !== file.name));
             } catch (err) {
+              if (generation.current !== admittedGeneration) return;
               setUploadProgress((prev) =>
                 prev.map((p) => (p.id === progressId ? { ...p, status: 'error', error: err instanceof Error ? err.message : 'Upload failed' } : p)),
               );
@@ -274,18 +278,63 @@ export function useComposer(opts: UseComposerOptions) {
         } catch {
           console.warn(`Failed to process ${file.name} — file won't be included in context`);
         } finally {
-          setPendingUploads((prev) => prev - 1);
+          if (generation.current === admittedGeneration) setPendingUploads((prev) => Math.max(0, prev - 1));
         }
       }),
     );
 
     // Clean up completed upload progress after a delay
     setTimeout(() => {
+      if (generation.current !== admittedGeneration) return;
       setUploadProgress((prev) => prev.filter((p) => p.status !== 'completed'));
     }, 2000);
   };
   // Keep ref current so stale closures (droppedFiles effect, handlePaste) always call latest version
   handleFileSelectRef.current = handleFileSelect;
+
+  const uploadFolder = async (id: string) => {
+    const attempt = folderAttempts.current.get(id);
+    if (!attempt || attempt.generation !== generation.current || attempt.running) return;
+    attempt.running = true;
+    setPendingUploads((count) => count + 1);
+    setUploadProgress((items) => items.map((item) => item.id === id ? { ...item, status: 'uploading', error: undefined, canRetry: false, progress: 0 } : item));
+    try {
+      const result = await vaultApi.uploadFolder(attempt.files, { files: attempt.files.map((file) => ({ relative_path: file.webkitRelativePath || file.name })) }, attempt.key, {
+        collectionId: attempt.collectionId,
+        onProgress: (progress) => { if (generation.current === attempt.generation) setUploadProgress((items) => items.map((item) => item.id === id ? { ...item, progress } : item)); },
+      });
+      if (generation.current !== attempt.generation) return;
+      const admitted = result.items.filter((item) => item.vault_file_id && !['failed', 'unsupported', 'rejected'].includes(item.status)).map((item) => ({ id: item.vault_file_id!, name: item.filename, folderId: item.folder_id || '' }));
+      setSelectedVaultFiles((items) => [...items, ...admitted.filter((item) => !items.some((existing) => existing.id === item.id))]);
+      if (result.failed_files) {
+        setUploadProgress((items) => items.map((item) => item.id === id ? { ...item, status: 'error', canRetry: result.can_retry,
+          error: `${result.failed_files} files could not be imported. Uploaded files have been kept.` } : item));
+        if (!result.can_retry) folderAttempts.current.delete(id);
+      } else {
+        folderAttempts.current.delete(id);
+        setUploadProgress((items) => items.filter((item) => item.id !== id));
+      }
+    } catch (cause) {
+      if (generation.current === attempt.generation) setUploadProgress((items) => items.map((item) => item.id === id ? { ...item, status: 'error', canRetry: true,
+        error: cause instanceof Error ? cause.message : 'The folder import could not be confirmed. Retry to check the same import.' } : item));
+    } finally {
+      attempt.running = false;
+      if (generation.current === attempt.generation) setPendingUploads((count) => Math.max(0, count - 1));
+    }
+  };
+  const handleFolderSelect = async (files: File[]) => {
+    if (!files.length) return;
+    const name = files[0].webkitRelativePath?.split('/')[0] || 'Folder';
+    const id = `folder-${crypto.randomUUID()}`;
+    const limit = collectionId ? MAX_COLLECTION_ATTACHMENTS : MAX_ATTACHMENTS;
+    const error = files.length + attachments.length + selectedVaultFiles.length > limit
+      ? `Add at most ${limit} files per instruction. This folder was not imported.`
+      : files.some((file) => file.size > VAULT_DIRECT_MAX) ? 'A file exceeds the 100 MB upload limit. This folder was not imported.' : null;
+    setUploadProgress((items) => [...items, { id, name, progress: 0, status: error ? 'error' : 'uploading', ...(error ? { error } : {}) }]);
+    if (error) return;
+    folderAttempts.current.set(id, { files, key: crypto.randomUUID(), generation: generation.current, collectionId });
+    await uploadFolder(id);
+  };
 
   const removeAttachment = (index: number) => {
     const fileName = attachments[index];
@@ -300,6 +349,7 @@ export function useComposer(opts: UseComposerOptions) {
   };
 
   const removeUploadProgress = useCallback((id: string) => {
+    folderAttempts.current.delete(id);
     setUploadProgress((prev) => prev.filter((p) => p.id !== id));
   }, []);
 
@@ -366,6 +416,8 @@ export function useComposer(opts: UseComposerOptions) {
     handleKeyDown,
     handleSendMessage,
     handleFileSelect,
+    handleFolderSelect,
+    retryFolderUpload: uploadFolder,
     handlePaste,
     // derived flags
     sendActive,

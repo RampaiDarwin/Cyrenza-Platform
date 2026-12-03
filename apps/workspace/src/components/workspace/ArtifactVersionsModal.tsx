@@ -7,7 +7,7 @@
  */
 
 import React from 'react';
-import { Download, Loader2 } from 'lucide-react';
+import { DownloadSimple as Download, CircleNotch as Loader2 } from '@phosphor-icons/react';
 import {
   Dialog,
   DialogContent,
@@ -15,7 +15,7 @@ import {
   DialogTitle,
 } from '@/components/ui/overlay/dotted-dialog';
 import { useArtifactVersions } from '@/hooks/useArtifacts';
-import { artifactsApi, getApiBaseUrl } from '@/lib/api';
+import { artifactsApi } from '@/lib/api';
 import { notify } from '@/lib/notify';
 import type { ArtifactVersion } from '@/lib/api/artifacts';
 
@@ -49,12 +49,10 @@ export function ArtifactVersionsModal({
   const { data: versions, isLoading, error } = useArtifactVersions(artifactId, open);
 
   const handleDownloadVersion = async (version: ArtifactVersion) => {
-    // The versions endpoint exposes version metadata; there is no per-version
-    // download endpoint in v4, but the vault_file_id is attached when the
-    // version was materialised. Fall back to the current download endpoint if
-    // no vault file exists.
+    // Each saved version supplies its exact artifact identity. Never substitute
+    // the current output while labelling its bytes as an earlier version.
     try {
-      const blob = await artifactsApi.download(artifactId);
+      const blob = await artifactsApi.download(version.artifact_id);
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
@@ -64,8 +62,7 @@ export function ArtifactVersionsModal({
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
     } catch {
-      window.open(`${getApiBaseUrl()}/artifacts/${artifactId}/download`, '_blank');
-      notify.error('Version download failed — opened in new tab as a fallback.');
+      notify.error('This saved version could not be downloaded.');
     }
   };
 

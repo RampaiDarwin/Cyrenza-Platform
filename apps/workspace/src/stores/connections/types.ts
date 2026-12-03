@@ -39,6 +39,7 @@ export interface ConnectionsState {
   connectingType: string | null;
   /** connector ids with an in-flight manual sync. */
   syncingIds: Record<string, boolean>;
+  disconnectingIds: Record<string, boolean>;
   error: string | null;
 }
 

@@ -13,6 +13,7 @@
 import { get, post, put, del } from './client';
 import { getStreamApiUrl } from '@/lib/env';
 import { getActiveWorkspaceId } from '@/lib/workspace-context';
+import type { ApiSchema } from './contract';
 import type {
   ChatRequest,
   ChatResponse,
@@ -23,6 +24,17 @@ import type {
   MessageAttachments,
   PendingUserAction,
 } from './types';
+
+/** Match the BE public metadata boundary; old private execution is not UI data. */
+export function publicMessageMetadata(value: unknown): ApiSchema<'AssistantMessageMetadataOut'> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+  const allowed = new Set(['stop_reason', 'partial', 'recoverable', 'error', 'stale', 'stale_reason', 'safety_warnings', 'duration_ms', 'work_notes']);
+  const metadata = Object.fromEntries(Object.entries(value).filter(([key]) => allowed.has(key)));
+  if (metadata.error != null && typeof metadata.error !== 'string') {
+    metadata.error = 'This response could not be completed.';
+  }
+  return metadata;
+}
 
 // =============================================================================
 // STREAM STATE SNAPSHOT
@@ -84,7 +96,7 @@ export const chatApi = {
       citations: m.citations as Message['citations'],
       attachments: m.attachments as MessageAttachments | null | undefined,
       created_at: (m.created_at as string) || new Date().toISOString(),
-      metadata: m.metadata as Record<string, unknown> | undefined,
+      metadata: publicMessageMetadata(m.metadata),
     }));
 
     const rawPendingAction = raw.pending_user_action as Record<string, unknown> | null | undefined;
@@ -124,11 +136,15 @@ export const chatApi = {
     return {
       conversation: {
         id: convId,
+        is_pinned: raw.is_pinned === true,
+        is_archived: raw.is_archived === true,
         title: (raw.title as string) || '',
         message_count: totalMessages || messages.length,
         created_at: (raw.created_at as string) || new Date().toISOString(),
         updated_at: (raw.updated_at as string) || new Date().toISOString(),
         deal_id: (raw.deal_id as string | null | undefined) ?? null,
+        collection_id: (raw.collection_id as string | null | undefined) ?? null,
+        tabular_id: (raw.tabular_id as string | null | undefined) ?? null,
       },
       messages,
       pending_user_action: pendingUserAction,
@@ -143,12 +159,17 @@ export const chatApi = {
    */
   async listConversations(
     page = 1,
-    pageSize = 20
+    pageSize = 20,
+    context?: { workspace_id?: string; deal_id?: string; collection_id?: string; tabular_id?: string; include_archived?: boolean },
   ): Promise<ConversationListResponse> {
     const offset = (page - 1) * pageSize;
     const wsId = getActiveWorkspaceId();
     const raw = await get<unknown>('/conversations', {
-      workspace_id: wsId || undefined,
+      workspace_id: context?.workspace_id || wsId || undefined,
+      deal_id: context?.deal_id,
+      collection_id: context?.collection_id,
+      tabular_id: context?.tabular_id,
+      include_archived: context?.include_archived || undefined,
       limit: pageSize,
       offset,
     });
@@ -164,8 +185,12 @@ export const chatApi = {
 
     const items: Conversation[] = rawItems.map((conv) => ({
       id: (conv.conversation_id ?? conv.id) as string,
+      is_pinned: conv.is_pinned === true,
+      is_archived: conv.is_archived === true,
       title: (conv.title as string) || '',
       deal_id: (conv.deal_id as string | null | undefined) ?? null,
+      collection_id: (conv.collection_id as string | null | undefined) ?? null,
+      tabular_id: (conv.tabular_id as string | null | undefined) ?? null,
       message_count: (conv.message_count as number) || 0,
       last_message: conv.last_message as string | undefined,
       created_at: (conv.created_at as string) || new Date().toISOString(),
@@ -173,7 +198,7 @@ export const chatApi = {
     }));
 
     const total = Array.isArray(raw) ? items.length : ((raw as Record<string, unknown>).total as number) ?? items.length;
-    return { items, total, page, page_size: pageSize, has_more: offset + pageSize < total };
+    return { items, total, page, page_size: pageSize, has_more: Array.isArray(raw) ? items.length === pageSize : offset + pageSize < total };
   },
 
   /**
@@ -206,6 +231,14 @@ export const chatApi = {
     return del(`/conversations/${conversationId}`);
   },
 
+  async pinConversation(conversationId: string, isPinned: boolean): Promise<ApiSchema<'ConversationPinState'>> {
+    return put(`/conversations/${conversationId}/pin`, { is_pinned: isPinned });
+  },
+
+  async restoreConversation(conversationId: string): Promise<void> {
+    return post(`/conversations/${conversationId}/restore`, {});
+  },
+
   /**
    * Get messages for a conversation with pagination.
    * v4: GET /conversations/{id}?offset=...&limit=...
@@ -216,18 +249,28 @@ export const chatApi = {
     _pageSize = 100
   ): Promise<{
     messages: Message[];
+    conversation?: Conversation;
     has_more: boolean;
     total_messages: number;
     deal_id?: string | null;
+    collection_id?: string | null;
+    tabular_id?: string | null;
+    is_pinned?: boolean;
+    is_archived?: boolean;
     pending_user_action: PendingUserAction | null;
   }> {
     const offset = (_page - 1) * _pageSize;
     const result = await this.getConversation(conversationId, _pageSize, offset);
     return {
       messages: result.messages,
+      conversation: result.conversation,
       has_more: offset + _pageSize < result.total_messages,
       total_messages: result.total_messages,
       deal_id: result.conversation.deal_id ?? null,
+      collection_id: result.conversation.collection_id ?? null,
+      tabular_id: result.conversation.tabular_id ?? null,
+      is_pinned: result.conversation.is_pinned ?? false,
+      is_archived: result.conversation.is_archived ?? false,
       pending_user_action: result.pending_user_action,
     };
   },
@@ -247,6 +290,11 @@ export const chatApi = {
    */
   getResumeStreamUrl(streamId: string): string {
     return `${getStreamApiUrl()}/v1/chat/completions/${encodeURIComponent(streamId)}/resume`;
+  },
+
+  /** Stop execution explicitly; closing the SSE connection only detaches. */
+  async cancelStream(streamId: string): Promise<void> {
+    await post<void>(`/chat/completions/${encodeURIComponent(streamId)}/cancel`);
   },
 
   /**

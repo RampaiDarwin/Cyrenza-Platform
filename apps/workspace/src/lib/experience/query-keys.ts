@@ -10,6 +10,14 @@ export const experienceKeys = {
   all: ['cyrenza-experience'] as const,
   workspace: (workspaceId: string) =>
     [...experienceKeys.all, 'workspace', workspaceId] as const,
+  collections: {
+    all: (workspaceId: string) => [...experienceKeys.workspace(workspaceId), 'collections'] as const,
+    list: (workspaceId: string, includeArchived = false) => [...experienceKeys.collections.all(workspaceId), 'list', includeArchived] as const,
+    selection: (workspaceId: string) => [...experienceKeys.collections.all(workspaceId), 'selection'] as const,
+    collection: (workspaceId: string, collectionId: string) => [...experienceKeys.collections.all(workspaceId), collectionId] as const,
+    files: (workspaceId: string, collectionId: string) => [...experienceKeys.collections.collection(workspaceId, collectionId), 'files'] as const,
+    results: (workspaceId: string, collectionId: string) => [...experienceKeys.collections.collection(workspaceId, collectionId), 'results'] as const,
+  },
   deals: {
     all: (workspaceId: string) =>
       [...experienceKeys.workspace(workspaceId), 'deals'] as const,

@@ -2,8 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   assistantRequestContext,
   dealAssistantContext,
-  shouldStartDealConversation,
-  shouldStartTabularConversation,
   tabularAssistantContext,
 } from '@/lib/experience/assistant-context';
 
@@ -38,7 +36,7 @@ describe('Assistant context contract', () => {
       conversationId: 'conversation-1',
       selectedDealId: 'deal-2',
       pendingContext: dealAssistantContext('deal-2'),
-    })).toEqual({});
+    })).toEqual({ tabular_context: null });
   });
 
   it('carries an explicitly visible Tabular selection on an existing conversation', () => {
@@ -57,34 +55,4 @@ describe('Assistant context contract', () => {
     });
   });
 
-  it('starts fresh only when an opened Deal conflicts with a persisted conversation', () => {
-    expect(shouldStartDealConversation({
-      conversationId: 'conversation-1',
-      conversationDealId: null,
-      targetDealId: 'deal-1',
-    })).toBe(true);
-    expect(shouldStartDealConversation({
-      conversationId: 'conversation-1',
-      conversationDealId: 'deal-1',
-      targetDealId: 'deal-1',
-    })).toBe(false);
-    expect(shouldStartDealConversation({
-      conversationId: 'temp-1',
-      conversationDealId: null,
-      targetDealId: 'deal-1',
-    })).toBe(false);
-  });
-
-  it('preserves a table-producing conversation only when its Deal boundary matches', () => {
-    expect(shouldStartTabularConversation({
-      conversationId: 'conversation-1',
-      conversationDealId: 'deal-1',
-      tabularDealId: 'deal-1',
-    })).toBe(false);
-    expect(shouldStartTabularConversation({
-      conversationId: 'conversation-1',
-      conversationDealId: 'deal-1',
-      tabularDealId: null,
-    })).toBe(true);
-  });
 });

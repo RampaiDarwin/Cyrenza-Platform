@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Check, ArrowRight, X } from 'lucide-react';
+import { Check, ArrowRight, X } from '@phosphor-icons/react';
 import { useAuthStore } from '@/stores';
 import { onboardingApi } from '@/lib/api/onboarding';
 import { connectionsApi } from '@/lib/api/connections';
@@ -9,7 +9,7 @@ import { navigateWorkspace } from '@/lib/workspace-navigation';
  * GetStartedChecklist — the first-run cold-start.
  *
  * A calm, dismissible "Get started" card on the Session landing that guides a
- * new firm through the three setup steps, each linking into a surface that
+ * new firm to connected sources, linking into a surface that
  * already exists. The moat is ambient first, so this never blocks the product
  * — it overlays (absolute) and disappears once complete or dismissed.
  *
@@ -28,7 +28,6 @@ export function GetStartedChecklist() {
   const workspaceId = useAuthStore((s) => s.currentWorkspaceId);
 
   const [visible, setVisible] = useState(false);
-  const [industriesDone, setIndustriesDone] = useState(false);
   const [connectionsDone, setConnectionsDone] = useState(false);
 
   useEffect(() => {
@@ -47,9 +46,8 @@ export function GetStartedChecklist() {
         setVisible(false);
         return;
       }
-      setIndustriesDone((onb.enabled_industries?.length ?? 0) > 0);
       setVisible(true);
-      // Derive the other two steps best-effort (failures leave them "to do").
+      // A completed connection must come from the backend, not a local default.
       try {
         if (workspaceId) {
           const configured = await connectionsApi.listConfigured(workspaceId);
@@ -75,18 +73,11 @@ export function GetStartedChecklist() {
 
   const steps: Step[] = [
     {
-      key: 'industries',
-      label: 'Set up your workspace',
-      description: 'Branding, locale, and your team',
-      done: industriesDone,
-      onClick: () => navigateWorkspace('/settings'),
-    },
-    {
       key: 'connections',
       label: 'Connect your sources',
       description: 'Email and file sources for Deal and firm evidence',
       done: connectionsDone,
-      onClick: () => navigateWorkspace('/settings'),
+      onClick: () => navigateWorkspace('/settings/connectors'),
     },
   ];
 

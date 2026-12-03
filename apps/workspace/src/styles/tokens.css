@@ -70,11 +70,10 @@
   /* -------------------------------------------------------------------------
      Backgrounds
      ------------------------------------------------------------------------- */
-  /* The work canvas stays white. Supporting UI uses a clean achromatic gray
-     with no stone, tan, blue, or brown cast. */
-  --background: 0 0% 100%;                       /* White work canvas */
-  --background-subtle: 0 0% 96%;                 /* Neutral desk + sidebar */
-  --background-muted: 0 0% 96%;                  /* Search, dropdowns and muted controls */
+  /* A white work surface, framed by quiet neutral chrome. */
+  --background: 0 0% 100%;                       /* Work canvas */
+  --background-subtle: 0 0% 97%;                 /* Sidebar and surrounding desk */
+  --background-muted: 0 0% 96%;                  /* Muted controls and writing surfaces */
   
   /* -------------------------------------------------------------------------
      Foregrounds (Text Colors)
@@ -86,23 +85,23 @@
   /* -------------------------------------------------------------------------
      Surfaces (Cards, Panels, Modals)
      ------------------------------------------------------------------------- */
-  --surface: 0 0% 96%;                           /* Neutral gray cards on the white canvas */
-  --surface-raised: 0 0% 98%;                    /* Secondary raised surface */
+  --surface: 0 0% 96%;                           /* Gray cards and panels */
+  --surface-raised: 0 0% 95%;                    /* Secondary surface */
   --surface-overlay: 0 0% 100%;                  /* Modal/popover background */
   
   /* -------------------------------------------------------------------------
      Borders
      ------------------------------------------------------------------------- */
-  --border: 0 0% 90%;                            /* Clean neutral hairline */
-  --border-muted: 0 0% 94%;                      /* Subtle neutral divider */
-  --border-strong: 0 0% 83%;                     /* Emphasized neutral border */
+  --border: 0 0% 96%;                            /* Match neutral controls; no dark outlines */
+  --border-muted: 0 0% 92%;                      /* Light section divider */
+  --border-strong: 0 0% 86%;                     /* Focus/active boundary only */
   
   /* -------------------------------------------------------------------------
      Interactive States
      ------------------------------------------------------------------------- */
   --interactive: var(--color-neutral-900);        /* Primary action (buttons) */
   --interactive-hover: var(--color-neutral-800);  /* Primary hover */
-  --interactive-muted: 0 0% 96%;                 /* Secondary/ghost hover bg */
+  --interactive-muted: 0 0% 94%;                 /* Secondary/ghost hover bg */
   --interactive-muted-hover: 0 0% 92%;           /* Secondary hover bg */
   
   /* -------------------------------------------------------------------------
@@ -146,7 +145,7 @@
   --card-foreground: var(--foreground);
   --popover: var(--surface-overlay);
   --popover-foreground: var(--foreground);
-  --input: 0 0% 86%;
+  --input: var(--background-muted);
   
   /* -------------------------------------------------------------------------
      Radius Scale
@@ -272,10 +271,12 @@
   --card-bg: var(--surface);
   --card-border: var(--border-muted);
   --card-shadow: 0 1px 2px rgb(0 0 0 / 0.035);
-  --composer-bg: 0 0% 100%;
-  --workspace-canvas-border: transparent;
+  --composer-bg: var(--background-muted);
+  --conversation-radius: 1rem;
+  --conversation-composer-bg: var(--background-muted);
+  --workspace-canvas-border: hsl(var(--border));
   --workspace-canvas-shadow: none;
-  --composer-shadow: 0 1px 2px rgb(0 0 0 / 0.035);
+  --composer-shadow: none;
   
   /* -------------------------------------------------------------------------
      Modal/Dialog Tokens
@@ -314,9 +315,10 @@
   /* Card shadow is more subtle in dark mode */
   --card-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.3);
   --composer-bg: var(--surface);
+  --conversation-composer-bg: var(--background-muted) / 0.9;
   --workspace-canvas-border: hsl(var(--border));
   --workspace-canvas-shadow: none;
-  --composer-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
+  --composer-shadow: none;
 
   --panel-bg: 0 0% 11%;
   --panel-content-bg: 0 0% 14%;

@@ -1,6 +1,7 @@
 import * as React from "react";
 
 import { cn } from "@/lib/utils";
+import { WorkspaceCard } from '@/components/ui/data-display/card';
 
 export interface EmptyStateProps {
   /** Optional icon, rendered in a 16x16 slot above the title. */
@@ -20,8 +21,8 @@ export interface EmptyStateProps {
  */
 export function EmptyState({ icon, title, description, action, className }: EmptyStateProps) {
   return (
-    <div className={cn(
-      "flex min-h-[320px] flex-col items-center justify-center border border-border/40 bg-card px-6 py-16 text-center",
+    <WorkspaceCard className={cn(
+      "flex min-h-[320px] flex-col items-center justify-center px-6 py-16 text-center",
       className
     )}>
       {icon && (
@@ -37,6 +38,6 @@ export function EmptyState({ icon, title, description, action, className }: Empt
         </p>
       )}
       {action}
-    </div>
+    </WorkspaceCard>
   );
 }

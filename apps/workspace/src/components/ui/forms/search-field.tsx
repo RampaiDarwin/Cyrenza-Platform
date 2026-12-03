@@ -1,5 +1,5 @@
 import type { InputHTMLAttributes } from 'react';
-import { Search } from 'lucide-react';
+import { MagnifyingGlass as Search } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
 
 export interface SearchFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'className'> {

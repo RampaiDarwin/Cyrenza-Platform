@@ -37,7 +37,7 @@ describe('workspace notification contract', () => {
       '!text-foreground',
     );
     expect(successToast).not.toHaveClass('bg-green-50', 'text-green-800', 'bg-emerald-50');
-    expect(successToast.querySelector('.lucide-check')).toHaveClass('h-3.5', 'w-3.5');
+    expect(successToast.querySelector('svg')).toHaveClass('h-3.5', 'w-3.5');
     expect(successToast.querySelector('[data-close-button]')).not.toBeInTheDocument();
     expect(success).toHaveClass('ui-control-copy', '!font-normal');
 

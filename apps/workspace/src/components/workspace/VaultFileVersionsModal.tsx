@@ -7,7 +7,7 @@
  */
 
 import React from 'react';
-import { Download, Loader2, Check } from 'lucide-react';
+import { DownloadSimple as Download, CircleNotch as Loader2, Check } from '@phosphor-icons/react';
 import {
   Dialog,
   DialogContent,

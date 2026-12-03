@@ -1,6 +1,6 @@
 import React from 'react';
 import { cn } from '@/lib/utils';
-import { AlertCircle, XCircle } from 'lucide-react';
+import { WarningCircle as AlertCircle, XCircle } from '@phosphor-icons/react';
 
 interface MessageFooterProps {
   finishReason?: string;
@@ -22,13 +22,13 @@ export const MessageFooter: React.FC<MessageFooterProps> = React.memo(({
     <div className={cn('mt-3 pt-2 border-t border-border/30 flex items-center gap-2 flex-wrap', className)}>
       {/* Finish reason (only for non-normal) */}
       {isError && (
-        <span className="inline-flex items-center gap-1 text-[11px] tracking-[-0.025em] text-red-500/70">
+        <span className="inline-flex items-center gap-1 text-xs text-destructive">
           <AlertCircle className="w-3 h-3" />
-          Error
+          Response incomplete
         </span>
       )}
       {isCancelled && (
-        <span className="inline-flex items-center gap-1 text-[11px] tracking-[-0.025em] text-muted-foreground/40">
+        <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
           <XCircle className="w-3 h-3" />
           Cancelled
         </span>

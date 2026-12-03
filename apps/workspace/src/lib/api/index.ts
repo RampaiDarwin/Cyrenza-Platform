@@ -109,8 +109,6 @@ export type {
   DealIntake,
   DealIntakeDetail,
   DealIntakeFile,
-  DealIntakeList,
-  DealIntakeStatus,
 } from './dealIntake';
 export { connectionsApi } from './connections';
 export type {
@@ -126,27 +124,15 @@ export { creApi } from './cre';
 export { tabularApi } from './tabular';
 export type {
   TabularCell,
-  TabularChange,
-  TabularColumn,
-  TabularComment,
   TabularGrid,
   TabularList,
   TabularListParams,
-  TabularPosition,
-  TabularRow,
   TabularSummary,
 } from './tabular';
-export { firmIntelligenceApi } from './firmIntelligence';
-export type {
-  CorpusDocument,
-  FirmIntelligenceCorpus,
-  FirmIntelligenceSettings,
-} from './firmIntelligence';
 export type {
   AssetClass,
   Deal,
-  DealCreate,
-  DealContract,
+  DealContextEstablish,
   DealDetail,
   DealPrecedentDetailContract,
   DealPrecedentListContract,
@@ -217,7 +203,6 @@ export type {
 
 // Org types (from org.ts)
 export type {
-  Industry as OrgIndustry,
   OrgRole,
   InvitationCreateRequest,
   InvitationCreateResponse,
@@ -236,12 +221,8 @@ export type {
 export type {
   WorkspaceResponse,
   WorkspaceListResponse,
-  WorkspaceCreate,
   WorkspaceSettings,
-  MemberResponse,
-  MemberListResponse,
   MemberRole,
-  AddMemberRequest,
 } from './workspaces';
 
 // API Key types (from apiKeys.ts)

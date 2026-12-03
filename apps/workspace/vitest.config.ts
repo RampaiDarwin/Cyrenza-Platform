@@ -23,6 +23,9 @@ export default defineConfig({
     },
   },
   test: {
+    // Keep browser-like suites responsive; CPU/memory oversubscription caused
+    // unrelated five-second interaction tests to time out under full-suite load.
+    maxWorkers: 4,
     environment: 'jsdom',
     // @testing-library/jest-dom expects `expect` on globalThis to register
     // its custom matchers — keeping `globals: true` matches the convention

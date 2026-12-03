@@ -63,15 +63,25 @@ const RichTextInput = React.forwardRef<HTMLTextAreaElement, RichTextInputProps>(
       if (typeof ResizeObserver === 'undefined') return;
 
       let observedWidth = textarea.getBoundingClientRect().width;
+      let resizeFrame: number | undefined;
       const observer = new ResizeObserver(([entry]) => {
         const nextWidth = entry?.contentRect.width ?? textarea.getBoundingClientRect().width;
         if (Math.abs(nextWidth - observedWidth) < 0.5) return;
         observedWidth = nextWidth;
-        resize();
+        // Height writes inside the observer can trigger another layout
+        // notification in the same delivery cycle as SidePeek resizes.
+        if (resizeFrame !== undefined) cancelAnimationFrame(resizeFrame);
+        resizeFrame = requestAnimationFrame(() => {
+          resizeFrame = undefined;
+          resize();
+        });
       });
       observer.observe(textarea);
 
-      return () => observer.disconnect();
+      return () => {
+        observer.disconnect();
+        if (resizeFrame !== undefined) cancelAnimationFrame(resizeFrame);
+      };
     }, [value, minHeight, maxHeight]);
 
     return (

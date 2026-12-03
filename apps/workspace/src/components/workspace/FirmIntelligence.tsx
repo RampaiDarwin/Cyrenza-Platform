@@ -25,8 +25,8 @@ import {
   type FirmIntelligenceRecordKind,
 } from '@/lib/product-routes';
 import { navigateWorkspace } from '@/lib/workspace-navigation';
-import { useAuthStore, useUIStore } from '@/stores';
-import type { FirmIntelligenceHeaderState, FirmIntelligenceView } from './firm-intelligence-navigation';
+import { useAuthStore, useUIStore, useWorkspacesStore } from '@/stores';
+import { canReviewStandardProposals, type FirmIntelligenceHeaderState, type FirmIntelligenceView } from './firm-intelligence-navigation';
 
 const PAGE_SIZE = 50;
 type StandardSummary = FirmStandardListContract['standards'][number];
@@ -44,6 +44,9 @@ export function FirmIntelligence({
   onFirmIntelligenceHeaderChange?: (state: FirmIntelligenceHeaderState | null) => void;
 }) {
   const workspaceId = useAuthStore((state) => state.currentWorkspaceId);
+  const roles = useAuthStore((state) => state.user?.roles);
+  const workspaceRole = useWorkspacesStore((state) => workspaceId ? state.workspaces.get(workspaceId)?.user_role : undefined);
+  const canReview = canReviewStandardProposals(roles, workspaceRole);
   const setBreadcrumbTrail = useUIStore((state) => state.setBreadcrumbTrail);
   const [query, setQuery] = useState('');
   const deferredQuery = useDeferredValue(query.trim());
@@ -145,9 +148,15 @@ export function FirmIntelligence({
           placeholder={family === 'standards' ? 'Find a Standard' : family === 'precedent' ? 'Find precedent' : 'Find performance learning'}
           aria-label="Search Firm Intelligence"
         />
+        {family === 'standards' && canReview && (
+          <button type="button" className="ui-control-copy ml-auto px-2 py-1 text-muted-foreground hover:text-foreground"
+            onClick={() => navigateWorkspace('/settings/firm-intelligence')}>
+            Review proposed Standards
+          </button>
+        )}
       </div>
       {!workspaceId ? (
-        <EmptyState title="Firm Intelligence unavailable" description="Select a workspace to open the firm library." />
+        <EmptyState title="Firm Intelligence unavailable" description="The firm library could not be loaded for your account. Reload the page to try again." />
       ) : activeQuery.isLoading ? (
         <ListLoading />
       ) : activeQuery.isError ? (

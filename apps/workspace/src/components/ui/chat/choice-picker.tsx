@@ -12,7 +12,7 @@
  *
  * Placement: this component REPLACES the chat input area when a choice
  * is pending — it does not float as a separate card. Chrome mirrors
- * `CheckpointComposer` (the established pattern for input-area takeover):
+ * the shared composer treatment:
  *   - `rounded-lg border bg-muted/90 backdrop-blur-xl border-border shadow-sm overflow-hidden`
  *   - 10px uppercase muted-foreground label ("Pick to continue")
  *   - border-t separator between sections
@@ -20,13 +20,13 @@
  */
 
 import React, { useEffect, useRef, useState } from 'react';
-import { FileUp, Loader2 } from 'lucide-react';
+import { FileArrowUp as FileUp, CircleNotch as Loader2 } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
 import { vaultApi } from '@/lib/api/vault';
 import { creApi } from '@/lib/api/cre';
 import { dealIntakeApi, type DealIntakeDetail } from '@/lib/api/dealIntake';
 import { dealPath } from '@/lib/product-routes';
-import { dealStageLabel, dealTypeLabel } from '@/lib/product-language';
+import { dealTypeLabel } from '@/lib/product-language';
 import { navigateWorkspace } from '@/lib/workspace-navigation';
 
 export interface ChoiceOption {
@@ -52,6 +52,9 @@ export interface PendingChoice {
 
 interface ChoicePickerProps {
   choice: PendingChoice;
+  collectionId?: string | null;
+  /** Explicit native/private storage; never infer the browser's last account. */
+  workspaceId?: string;
   /**
    * Called with the user's pick (option id). Returns a promise while
    * the resume stream starts; the parent shows a busy state.
@@ -65,6 +68,8 @@ interface ChoicePickerProps {
 
 export const ChoicePicker: React.FC<ChoicePickerProps> = ({
   choice,
+  collectionId,
+  workspaceId,
   onSelect,
   disabled = false,
   className,
@@ -79,7 +84,7 @@ export const ChoicePicker: React.FC<ChoicePickerProps> = ({
   const [dealCandidate, setDealCandidate] = useState<DealIntakeDetail | null>(null);
   const [dealConfirmationError, setDealConfirmationError] = useState<string | null>(null);
   const targetIntakeId = choice.target?.object_type === 'deal_intake'
-    && choice.target.capability === 'confirm_deal_creation'
+    && choice.target.capability === 'confirm_deal_context'
     && typeof choice.target.object_id === 'string'
     ? choice.target.object_id
     : null;
@@ -94,7 +99,7 @@ export const ChoicePicker: React.FC<ChoicePickerProps> = ({
       .then((detail) => { if (active) setDealCandidate(detail); })
       .catch((error) => {
         if (active) setDealConfirmationError(
-          error instanceof Error ? error.message : 'The Deal proposal could not be loaded.',
+          error instanceof Error ? error.message : 'The Deal context could not be loaded.',
         );
       });
     return () => { active = false; };
@@ -131,7 +136,7 @@ export const ChoicePicker: React.FC<ChoicePickerProps> = ({
       await onSelect(id, text);
     } catch (error) {
       setDealConfirmationError(
-        error instanceof Error ? error.message : 'The Deal could not be confirmed.',
+        error instanceof Error ? error.message : 'The Deal could not be brought into Cyrenza.',
       );
     } finally {
       setBusyId(null);
@@ -181,7 +186,9 @@ export const ChoicePicker: React.FC<ChoicePickerProps> = ({
         ? choice.target.object_id
         : null;
       for (const file of selected) {
-        const response = await vaultApi.uploadChatAttachment(file);
+        const response = workspaceId
+          ? await vaultApi.uploadChatAttachment(file, undefined, collectionId ?? undefined, workspaceId)
+          : await vaultApi.uploadChatAttachment(file, undefined, collectionId ?? undefined);
         if (targetDealId) {
           await creApi.linkDocument(targetDealId, {
             vault_file_id: response.file_id,
@@ -209,7 +216,7 @@ export const ChoicePicker: React.FC<ChoicePickerProps> = ({
       )}
       data-choice-id={choice.choice_id}
     >
-      {/* Header — matches CheckpointComposer's context strip */}
+      {/* Header — matches the composer context strip */}
       <div className="flex items-baseline gap-2 px-4 pt-3 pb-1">
         <span className="text-[10px] font-normal tracking-[-0.025em] uppercase text-muted-foreground flex-shrink-0">
           {headerLabel}
@@ -221,7 +228,7 @@ export const ChoicePicker: React.FC<ChoicePickerProps> = ({
 
       <div className="border-t border-border/40 mx-3" />
 
-      {/* Options grid — sits where CheckpointComposer puts its textarea.
+      {/* Options grid occupies the normal composer input area.
           Hover + keyboard focus use the workspace's canonical
           `bg-accent / text-accent-foreground` highlight idiom (matches
           dropdown menu items, vault rows, history list entries). The
@@ -327,7 +334,7 @@ export const ChoicePicker: React.FC<ChoicePickerProps> = ({
         )}
       </div>
 
-      {/* Action row — matches CheckpointComposer's bottom action bar */}
+      {/* Action row remains inside the composer surface. */}
       {choice.allow_freeform && !isUpload && (
         <div className="flex items-center justify-between gap-2 px-3 py-2 border-t border-border/40">
           {!showFreeform ? (
@@ -382,13 +389,12 @@ function DealCandidateSummary({ detail }: { detail: DealIntakeDetail }) {
     ?? detail.files.length;
   return (
     <div className="mb-3 border border-border bg-background px-4 py-4">
-      <p className="text-sm font-medium text-foreground">{proposal.name ?? 'Proposed Deal'}</p>
+      <p className="text-sm font-medium text-foreground">{proposal.name ?? 'Deal context'}</p>
       <p className="mt-1 text-xs text-muted-foreground">{subject}</p>
-      <dl className="mt-4 grid grid-cols-2 gap-x-5 gap-y-3 sm:grid-cols-4">
+      <dl className="mt-4 grid grid-cols-2 gap-x-5 gap-y-3 sm:grid-cols-3">
         <CandidateFact label="Type" value={dealTypeLabel(proposal.deal_type)} />
-        <CandidateFact label="Stage" value={dealStageLabel(proposal.stage)} />
-        <CandidateFact label="Evidence" value={`${evidenceCount} item${evidenceCount === 1 ? '' : 's'}`} />
-        <CandidateFact label="Instruction" value={proposal.instruction ? String(proposal.instruction) : 'Create the Deal'} />
+        <CandidateFact label="Files" value={`${evidenceCount} item${evidenceCount === 1 ? '' : 's'}`} />
+        <CandidateFact label="Instruction" value={proposal.instruction ? String(proposal.instruction) : 'Bring the Deal to Cyrenza'} />
       </dl>
     </div>
   );

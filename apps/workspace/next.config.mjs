@@ -1,12 +1,11 @@
-const scriptSources = [
-  "'self'",
-  "'unsafe-inline'",
-  ...(process.env.NODE_ENV === 'development' ? ["'unsafe-eval'"] : []),
-  'https://va.vercel-scripts.com',
-].join(' ');
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  output: 'standalone',
+  outputFileTracingRoot: path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'),
   reactStrictMode: true,
   poweredByHeader: false,
   agentRules: false,
@@ -18,8 +17,8 @@ const nextConfig = {
     ];
   },
 
-  // Allow dev tunnel access
-  allowedDevOrigins: ['4cs0dhj8-3001.inc1.devtunnels.ms'],
+  // Explicit loopback rehearsal access, plus the existing development tunnel.
+  allowedDevOrigins: ['127.0.0.1', '4cs0dhj8-3001.inc1.devtunnels.ms'],
   
   // Handle static assets from public folder
   images: {
@@ -33,33 +32,17 @@ const nextConfig = {
         source: '/:path*',
         headers: [
           { key: 'X-Content-Type-Options', value: 'nosniff' },
-          { key: 'X-Frame-Options', value: 'DENY' },
           { key: 'X-XSS-Protection', value: '1; mode=block' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
           { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' },
           { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
-          {
-            key: 'Content-Security-Policy',
-            value: [
-              "default-src 'self'",
-              `script-src ${scriptSources}`,
-              "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-              "img-src 'self' data: blob: https: http://localhost:* http://127.0.0.1:*",
-              "font-src 'self' data: https://fonts.gstatic.com",
-              "connect-src 'self' https://*.cyrenza.com wss://*.cyrenza.com http://localhost:* ws://localhost:* http://127.0.0.1:* ws://127.0.0.1:* https://*.devtunnels.ms wss://*.devtunnels.ms https://va.vercel-scripts.com",
-              "frame-src 'self' blob:",
-              "object-src 'none'",
-              "base-uri 'self'",
-              "form-action 'self'",
-            ].join('; '),
-          },
         ],
       },
     ];
   },
 
   // Transpile the icon packages consumed by client components.
-  transpilePackages: ['lucide-react', '@phosphor-icons/react'],
+  transpilePackages: ['@phosphor-icons/react'],
 
   // Development uses Next's default Turbopack compiler; production builds use
   // Webpack so the narrow Auth0 warning policy below is deterministic.

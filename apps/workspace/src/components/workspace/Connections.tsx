@@ -1,6 +1,8 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useConnectionsStore, useAuthStore } from '@/stores';
 import type { AvailableConnector, ConfiguredConnector } from '@/stores/connections/types';
+import { SearchField } from '@/components/ui/forms/search-field';
+import { Input } from '@/components/ui/primitives/input';
 
 /**
  * Connections — connect where the firm's work lives.
@@ -90,6 +92,7 @@ export function Connections() {
   const setConnecting = useConnectionsStore((s) => s.setConnecting);
   const syncConnector = useConnectionsStore((s) => s.sync);
   const disconnect = useConnectionsStore((s) => s.disconnect);
+  const disconnectingIds = useConnectionsStore((s) => s.disconnectingIds);
 
   // Initial load: catalog + this workspace's configured connectors.
   useEffect(() => {
@@ -124,10 +127,13 @@ export function Connections() {
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
       if (e.origin !== window.location.origin) return;
-      const data = e.data as { type?: string } | null;
+      const data = e.data as { type?: string; error?: string } | null;
       if (data?.type === 'cyrenza:connector_connected') {
         setConnecting(null);
         if (workspaceId) void fetchConfigured(workspaceId);
+      } else if (data?.type === 'cyrenza:connector_error') {
+        setConnecting(null);
+        setLocalError(data.error || 'Source authorization could not be completed.');
       }
     };
     window.addEventListener('message', onMessage);
@@ -162,7 +168,7 @@ export function Connections() {
     async (connectorType: string) => {
       setLocalError(null);
       if (!workspaceId) {
-        setLocalError('Select a workspace before connecting a source.');
+        setLocalError('Your account is not ready to connect a source. Reload the page to try again.');
         return;
       }
       const url = await startOAuth(connectorType, workspaceId);
@@ -188,7 +194,7 @@ export function Connections() {
     async (connectorType: string) => {
       setLocalError(null);
       if (!workspaceId) {
-        setLocalError('Select a workspace before connecting a source.');
+        setLocalError('Your account is not ready to connect a source. Reload the page to try again.');
         return;
       }
       if (!apiKeyValue.trim()) return;
@@ -204,8 +210,8 @@ export function Connections() {
   const error = localError || storeError;
 
   return (
-    <div className="h-full overflow-y-auto overscroll-none transition-colors duration-200 bg-background">
-      <div className="w-full max-w-7xl mx-auto px-4 md:px-6 py-12 pb-6">
+    <div className="bg-background">
+      <div className="mx-auto w-full max-w-7xl px-6 py-10 md:px-8">
         {/* Framing — the moat intake angle. */}
         <p className="text-sm font-normal tracking-[-0.025em] text-muted-foreground mb-6">
           Connect sources, then select what to import as Deal or firm evidence.
@@ -218,22 +224,13 @@ export function Connections() {
         )}
 
         {/* Search */}
-        <div className="grid md:grid-cols-3 gap-1 mb-6">
-          <div className="relative">
-            <input
-              type="text"
-              placeholder="Find a source…"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-8 pr-3 py-2 rounded-none border-0 text-sm font-normal tracking-[-0.025em] focus:outline-none focus:ring-0 transition-all bg-muted text-foreground placeholder:text-muted-foreground"
-            />
-            <div className="absolute inset-y-0 left-0 flex items-center pl-3">
-              <svg className="w-4 h-4 text-muted-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <circle cx="11" cy="11" r="8" />
-                <path d="M21 21l-4.35-4.35" />
-              </svg>
-            </div>
-          </div>
+        <div className="mb-6 max-w-sm">
+          <SearchField
+            placeholder="Find a source…"
+            aria-label="Find a connected source"
+            value={searchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
+          />
         </div>
 
         {/* Grid */}
@@ -250,7 +247,7 @@ export function Connections() {
             return (
               <div
                 key={c.connector_type}
-                className="relative min-h-48 border border-border/40 bg-card p-4 flex flex-col transition-shadow duration-300 hover:shadow-lg group"
+                className="relative min-h-48 border border-border/40 bg-card p-4 flex flex-col group"
               >
                 {/* Logo + primary action */}
                 <div className="flex items-start justify-between mb-3">
@@ -260,10 +257,12 @@ export function Connections() {
 
                   {isConnected ? (
                     <button
+                      type="button"
+                      disabled={Boolean(conn && disconnectingIds[conn.id])}
                       onClick={() => conn && disconnect(conn.id)}
                       className="ui-control-copy px-2 py-1    transition-colors border bg-muted text-foreground border-border hover:bg-accent"
                     >
-                      Disconnect
+                      {conn && disconnectingIds[conn.id] ? 'Disconnecting…' : 'Disconnect'}
                     </button>
                   ) : (
                     <button
@@ -293,14 +292,15 @@ export function Connections() {
                   {/* Entitlement/API-key inline form (for example CoStar). */}
                   {showApiKey && !isConnected && (
                     <div className="mt-3 flex items-center gap-1">
-                      <input
+                      <Input
                         type="password"
+                        aria-label={`${displayName} API key`}
                         autoFocus
                         value={apiKeyValue}
                         onChange={(e) => setApiKeyValue(e.target.value)}
                         onKeyDown={(e) => { if (e.key === 'Enter') void handleApiKeySubmit(c.connector_type); }}
                         placeholder="Paste API key"
-                        className="flex-1 px-2 py-1 border border-border bg-muted text-xs font-normal tracking-[-0.025em] text-foreground focus:outline-none focus:ring-0"
+                        className="min-w-0 flex-1"
                       />
                       <button
                         onClick={() => handleApiKeySubmit(c.connector_type)}

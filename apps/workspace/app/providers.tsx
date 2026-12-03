@@ -5,6 +5,7 @@ import { ThemeProvider } from 'next-themes';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { Auth0Provider } from '@auth0/nextjs-auth0/client';
 import { Analytics } from '@vercel/analytics/react';
+import { IconContext, type IconProps } from '@phosphor-icons/react';
 import { ErrorBoundary } from '@/components/ui/feedback/error-boundary';
 import { NotificationProvider } from '@/components/ui/feedback/notification-system';
 import { ThemeBridge } from '@/components/theme-bridge';
@@ -12,12 +13,14 @@ import { queryClient } from '@/lib/react-query';
 import { isSilentError } from '@/lib/api/errors';
 
 const isDevelopmentBuild = process.env.NODE_ENV === 'development';
+const workspaceIconDefaults: IconProps = { weight: 'regular', size: 24, 'aria-hidden': true };
 
 interface ProvidersProps {
   children: React.ReactNode;
+  nonce?: string;
 }
 
-export function Providers({ children }: ProvidersProps) {
+export function Providers({ children, nonce }: ProvidersProps) {
   // Safety net: suppress errors that leak as unhandled rejections
   useEffect(() => {
     const handler = (e: PromiseRejectionEvent) => {
@@ -37,12 +40,14 @@ export function Providers({ children }: ProvidersProps) {
   }, []);
 
   const content = (
-    <ErrorBoundary>
+    <ErrorBoundary onReset={() => window.location.reload()} retryLabel="Reload workspace">
       <QueryClientProvider client={queryClient}>
-        <NotificationProvider position="bottom-right" maxNotifications={3}>
-          {children}
-        </NotificationProvider>
-        <Analytics />
+        <IconContext.Provider value={workspaceIconDefaults}>
+          <NotificationProvider position="bottom-right" maxNotifications={3}>
+            {children}
+          </NotificationProvider>
+          <Analytics />
+        </IconContext.Provider>
       </QueryClientProvider>
     </ErrorBoundary>
   );
@@ -53,7 +58,7 @@ export function Providers({ children }: ProvidersProps) {
   // suppressHydrationWarning. ThemeBridge mirrors it into the legacy useUIStore
   // slice so existing consumers keep working.
   const withTheme = (
-    <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+    <ThemeProvider nonce={nonce} attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
       <ThemeBridge />
       {content}
     </ThemeProvider>

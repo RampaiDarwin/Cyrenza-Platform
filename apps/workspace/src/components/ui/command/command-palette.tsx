@@ -1,16 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { 
-  Search, 
-  House,
-  BriefcaseBusiness,
-  FolderLock,
-  Landmark,
-  Settings, 
-  Sun,
-  Moon,
-  Command
-} from 'lucide-react';
+import { MagnifyingGlass as Search, House, Bank as Landmark, GearSix as Settings, Sun, Moon, Command } from '@phosphor-icons/react';
 import { useUIStore, useChatStore } from '@/stores';
 import { navigateWorkspace } from '@/lib/workspace-navigation';
 
@@ -50,22 +40,6 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
       icon: <House className="w-4 h-4" />,
       shortcut: '⌘N',
       action: () => { startNewChat(); navigateWorkspace('/home'); onClose(); },
-      category: 'navigation'
-    },
-    {
-      id: 'go-deals',
-      label: 'Go to Deals',
-      description: 'Open CRE transactions',
-      icon: <BriefcaseBusiness className="w-4 h-4" />,
-      action: () => { navigateWorkspace('/deals'); onClose(); },
-      category: 'navigation'
-    },
-    {
-      id: 'go-vault',
-      label: 'Go to Vault',
-      description: 'Open secure document storage',
-      icon: <FolderLock className="w-4 h-4" />,
-      action: () => { navigateWorkspace('/vault'); onClose(); },
       category: 'navigation'
     },
     {

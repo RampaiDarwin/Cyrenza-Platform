@@ -1,6 +1,6 @@
 "use client";
 
-import { Trash2 } from "lucide-react";
+import { Trash as Trash2 } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
 import {
   Dialog,
@@ -19,6 +19,8 @@ interface ConfirmDeleteModalProps {
   itemName?: string;
   confirmLabel?: string;
   isLoading?: boolean;
+  /** Some callers close only after the server confirms success. */
+  closeOnConfirm?: boolean;
 }
 
 export function ConfirmDeleteModal({
@@ -30,6 +32,7 @@ export function ConfirmDeleteModal({
   itemName,
   confirmLabel = "Delete",
   isLoading = false,
+  closeOnConfirm = true,
 }: ConfirmDeleteModalProps) {
   const handleConfirm = async () => {
     try {
@@ -37,11 +40,11 @@ export function ConfirmDeleteModal({
     } catch (error) {
       console.warn('Confirm action failed:', (error as Error)?.message);
     }
-    onClose();
+    if (closeOnConfirm) onClose();
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
+    <Dialog open={isOpen} onOpenChange={() => { if (!isLoading) onClose(); }}>
       <DialogContent className="sm:max-w-sm border shadow-xl bg-background border-border">
         <DialogHeader>
           <div className="flex items-center gap-3">

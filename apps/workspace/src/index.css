@@ -4,14 +4,6 @@
 @import 'react-pdf/dist/Page/TextLayer.css';
 
 /* ============================================================================
-   GLOBAL ICON STYLING
-   ============================================================================ */
-svg[class*="lucide"],
-svg[class*="Lu"] {
-  stroke-width: 1.5 !important;
-}
-
-/* ============================================================================
    ANIMATIONS
    ============================================================================ */
 @keyframes slideIn {
@@ -93,6 +85,11 @@ svg[class*="Lu"] {
   animation: dropdownRollDown 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+.dropdown-reveal.collection-context-menu[data-state],
+.dropdown-reveal.collection-context-menu:not([data-state]) {
+  animation: none;
+}
+
 .dropdown-reveal[data-state='closed'] {
   animation: dropdownRollDown 120ms cubic-bezier(0.4, 0, 1, 1) reverse both;
 }
@@ -169,6 +166,26 @@ svg[class*="Lu"] {
 @keyframes shimmer {
   0% { background-position: 100% center; }
   100% { background-position: 0% center; }
+}
+
+/* Strengthen and slow only the highlight, not the label's typography. */
+.thinking-shimmer {
+  --shimmer-highlight: #000;
+  --shimmer-spread: 24px;
+  background-image:
+    linear-gradient(
+      90deg,
+      transparent calc(50% - var(--shimmer-spread)),
+      var(--shimmer-highlight) calc(50% - 4px),
+      var(--shimmer-highlight) calc(50% + 4px),
+      transparent calc(50% + var(--shimmer-spread))
+    ),
+    linear-gradient(var(--shimmer-base), var(--shimmer-base));
+  animation-duration: 3.8s;
+}
+.dark .thinking-shimmer { --shimmer-highlight: #fff; }
+@media (prefers-reduced-motion: reduce) {
+  .thinking-shimmer { animation: none; -webkit-text-fill-color: hsl(var(--foreground)); }
 }
 
 /* Tool card / block entry animation — used by tool-call-card and phase-progress
@@ -332,6 +349,37 @@ body {
   line-height: var(--workspace-control-line-height);
   font-weight: var(--workspace-control-font-weight);
   letter-spacing: var(--workspace-control-letter-spacing);
+}
+
+.sidebar-section-label {
+  font-weight: 500;
+}
+
+/* One stationary toggle; the sidebar and ordinary floating panel move beneath it. */
+.workspace-sidebar-toggle {
+  position: fixed;
+  top: 14px;
+  left: 9px;
+  z-index: 50;
+  display: flex;
+  width: 40px;
+  height: 40px;
+  align-items: center;
+  justify-content: center;
+}
+
+.workspace-canvas-toggle-inset > header {
+  padding-left: 2.625rem;
+}
+
+/* Centre the drawn mark against the sans text, not just its SVG view box. */
+.workspace-control-icon {
+  display: block;
+  transform: translateY(0.5px);
+}
+
+.workspace-sidebar-toggle .workspace-control-icon {
+  transform: translateY(0.25px);
 }
 
 /* Form-entry copy is intentionally separate from compact action copy. */
@@ -570,9 +618,9 @@ input[placeholder*="search" i]:not([data-workspace-search]):focus-visible {
     box-shadow: none !important;
   }
 
-  .landing-composer textarea,
-  .landing-composer textarea:focus,
-  .landing-composer textarea:focus-visible {
+  .conversation-composer textarea,
+  .conversation-composer textarea:focus,
+  .conversation-composer textarea:focus-visible {
     -webkit-appearance: none !important;
     appearance: none !important;
     font-family: var(--font-sans) !important;
@@ -603,6 +651,64 @@ input[placeholder*="search" i]:not([data-workspace-search]):focus-visible {
 }
 
 @layer components {
+  .recents-conversation-actions { opacity: 0; pointer-events: none; transition: opacity 120ms ease; }
+  .recents-conversation-row:hover .recents-conversation-actions,
+  .recents-conversation-row:has(:focus-visible) .recents-conversation-actions { opacity: 1; pointer-events: auto; }
+  .recents-conversation-row:hover .recents-conversation-title,
+  .recents-conversation-row:has(:focus-visible) .recents-conversation-title { padding-right: 84px; }
+
+  .workspace-list-card { container-type: inline-size; }
+  .workspace-list-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px 24px; align-items: center; padding: 24px; }
+  .workspace-list-label { grid-column: 1; grid-row: 1; color: hsl(var(--muted-foreground)); }
+  .workspace-list-value { grid-column: 1 / -1; grid-row: 2; color: hsl(var(--foreground)); }
+  .workspace-list-action { grid-column: 2; grid-row: 1; justify-self: end; }
+  .workspace-list-row--section .workspace-list-label { color: hsl(var(--foreground)); }
+  .workspace-list-row--section .workspace-list-value { color: hsl(var(--muted-foreground)); }
+  .workspace-list-row + .workspace-list-row { border-top: 1px solid hsl(var(--border-muted)); }
+  .workspace-list-divider { border-color: hsl(var(--border-muted)); }
+  .workspace-list-divided > * + * { border-top: 1px solid hsl(var(--border-muted)); }
+  .workspace-person-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px; align-items: center; padding: 24px; }
+  .workspace-person-identity { grid-column: 1 / -1; grid-row: 1; }
+  .workspace-person-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; grid-column: 1 / -1; grid-row: 2; }
+  .workspace-person-action { grid-column: 1 / -1; grid-row: 3; min-width: 4.25rem; justify-self: end; }
+  .workspace-edit-field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: center; padding-block: 20px; }
+  .workspace-edit-field:first-child { padding-top: 0; }
+  .workspace-edit-field:last-child { padding-bottom: 0; }
+  .workspace-edit-field + .workspace-edit-field { border-top: 1px solid hsl(var(--border-muted) / 0.5); }
+
+  /* Edit menus keep their established width; only their contents use a calmer rhythm. */
+  .workspace-edit-menu .workspace-edit-field { gap: 8px; padding-block: 12px; }
+  .workspace-edit-menu .workspace-edit-field:first-child { padding-top: 0; }
+  .workspace-edit-menu .workspace-edit-field:last-child { padding-bottom: 0; }
+  .workspace-edit-menu .workspace-list-card { border: 0; background: transparent; }
+  .workspace-edit-menu .workspace-list-row { gap: 8px 16px; padding: 12px 0; }
+  .workspace-edit-menu .workspace-list-row:first-child { padding-top: 0; }
+  .workspace-edit-menu .workspace-list-row:last-child { padding-bottom: 0; }
+  @media (min-width: 640px) {
+    .workspace-edit-access .workspace-list-row:not(.workspace-list-row--section) {
+      grid-template-columns: 6.5rem minmax(0, 1fr) auto;
+      align-items: start;
+      column-gap: 12px;
+    }
+    .workspace-edit-access .workspace-list-row:not(.workspace-list-row--section) .workspace-list-label { grid-column: 1; grid-row: 1; }
+    .workspace-edit-access .workspace-list-row:not(.workspace-list-row--section) .workspace-list-value { grid-column: 2; grid-row: 1; }
+    .workspace-edit-access .workspace-list-row:not(.workspace-list-row--section) .workspace-list-action { grid-column: 3; grid-row: 1; }
+    .workspace-edit-access .workspace-list-action button { max-width: 9rem; min-height: 2rem; height: auto; padding-block: 0.25rem; white-space: normal; text-align: right; line-height: 1.125rem; }
+  }
+
+  @container (min-width: 38rem) {
+    .workspace-list-row:not(.workspace-list-row--section) { grid-template-columns: 10rem minmax(0, 1fr) auto; column-gap: 32px; }
+    .workspace-list-row:not(.workspace-list-row--section) .workspace-list-value { grid-column: 2; grid-row: 1; }
+    .workspace-list-row:not(.workspace-list-row--section) .workspace-list-action { grid-column: 3; }
+    .workspace-person-row { grid-template-columns: minmax(0, 1fr) minmax(13rem, 0.6fr) 4.25rem; column-gap: 32px; }
+    .workspace-person-identity { grid-column: 1; }
+    .workspace-person-details { grid-column: 2; grid-row: 1; }
+    .workspace-person-action { grid-column: 3; grid-row: 1; }
+  }
+  @media (min-width: 480px) {
+    .workspace-edit-field { grid-template-columns: 8rem minmax(0, 1fr); column-gap: 24px; }
+  }
+
   .workspace-canvas {
     border-color: var(--workspace-canvas-border) !important;
     box-shadow: var(--workspace-canvas-shadow);

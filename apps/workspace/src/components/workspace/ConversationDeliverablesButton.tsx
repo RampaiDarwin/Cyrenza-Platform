@@ -10,7 +10,7 @@
  */
 
 import React, { useState } from 'react';
-import { FileText, Download, Maximize2 } from 'lucide-react';
+import { FileText, DownloadSimple as Download, ArrowsOutSimple as Maximize2 } from '@phosphor-icons/react';
 import {
   Popover,
   PopoverContent,
@@ -80,8 +80,8 @@ export const ConversationDeliverablesButton: React.FC<ConversationDeliverablesBu
           </button>
         </PopoverTrigger>
         <PopoverContent align="end" className="w-80 p-0 max-h-[60vh] overflow-y-auto">
-          <div className="px-3 py-2 border-b border-border">
-            <h3 className="text-xs font-medium tracking-[-0.025em] text-foreground">
+          <div className="border-b border-border/70 px-3 py-2">
+            <h3 className="ui-control-copy text-xs font-medium text-muted-foreground">
               Work products in this conversation
             </h3>
           </div>
@@ -90,17 +90,17 @@ export const ConversationDeliverablesButton: React.FC<ConversationDeliverablesBu
               Loading…
             </div>
           ) : (
-            <ul className="divide-y divide-border">
+            <ul className="divide-y divide-border/70">
               {artifacts.map((a) => {
                 const sizeLabel = formatSize(a.size_bytes);
                 return (
                   <li
                     key={a.artifact_id}
-                    className="flex items-center gap-2 px-3 py-2 hover:bg-muted/60 transition-colors"
+                    className="flex items-center gap-2 px-3 py-2 transition-colors hover:bg-accent/60"
                   >
                     <FileText className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />
                     <div className="flex-1 min-w-0">
-                      <p className="text-xs font-normal tracking-[-0.025em] text-foreground truncate">
+                      <p className="ui-control-copy truncate text-foreground">
                         {a.title}
                       </p>
                       <p className="text-[11px] font-normal tracking-[-0.025em] text-muted-foreground flex items-center gap-1.5">

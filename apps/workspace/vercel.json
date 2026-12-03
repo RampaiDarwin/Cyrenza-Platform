@@ -2,5 +2,10 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "buildCommand": "cd ../.. && npx pnpm@10 run build:workspace",
   "installCommand": "cd ../.. && npx pnpm@10 install --no-frozen-lockfile",
-  "framework": "nextjs"
+  "framework": "nextjs",
+  "git": {
+    "deploymentEnabled": {
+      "codex/github-sync-2026-12-04": false
+    }
+  }
 }

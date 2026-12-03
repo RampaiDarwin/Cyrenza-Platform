@@ -1,14 +1,5 @@
 import type { ComponentType } from 'react';
-import {
-  FileText,
-  File,
-  Image as ImageIcon,
-  Archive,
-  FileSpreadsheet,
-  FileCode,
-  FileAudio,
-  FileVideo,
-} from 'lucide-react';
+import { FileText, File, Image as ImageIcon, Archive, FileXls as FileSpreadsheet, FileCode, FileAudio, FileVideo } from '@phosphor-icons/react';
 
 /**
  * File type configuration with logos and fallback icons.

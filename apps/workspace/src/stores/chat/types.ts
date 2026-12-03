@@ -32,6 +32,8 @@ export type MessageStatus = 'sending' | 'sent' | 'failed' | 'streaming';
 
 export interface Message {
   message_id: string;
+  /** Local React identity retained when the temporary stream ID is committed. */
+  render_key?: string;
   conversation_id: string;
   role: MessageRole;
   content: string;
@@ -43,24 +45,11 @@ export interface Message {
      *  CitationReference map on render. See lib/conversation/enrichedCitations. */
     enriched_citations?: import('@/lib/streaming/types').EnrichedCitation[];
   };
-  // ===========================================================================
-  // Phase H (2026-05) — matter columns persisted on MessageRow.
-  // All NULL on pre-Phase-H rows; readers must treat these as optional.
-  // ===========================================================================
-  /** Workplan revision when this message was written. Drives staleness badge. */
-  matter_revision_at_write?: number | null;
-  /** When this message is a follow-on (multi-stage / incomplete / re-evaluate),
-   *  points to the original. Renders as an indented thread under the parent. */
-  parent_message_id?: string | null;
-  /** Multi-stage plan position (1-based). Pairs with `parent_message_id`. */
-  stage_index?: number | null;
-  /** Audience this rendering targeted (partner, associate, client, regulator, self, …). */
-  audience?: string | null;
-  /** Only set on parents that promised a follow-on. */
-  followup_status?: 'pending' | 'delivered' | 'failed' | null;
 }
 
 export interface MessageMetadata {
+  stale?: boolean | null;
+  stale_reason?: string | null;
   agent_id?: string;
   agent_name?: string;
   agent_type?: string;
@@ -68,6 +57,7 @@ export interface MessageMetadata {
   model?: string;
   tokens_used?: number;
   duration_ms?: number;
+  work_notes?: string[];
   sources?: ProvenanceSource[];
   citations?: CitationReference[];
   // v4 late-April 2026 (Tranche 11/12) — new marker formats.
@@ -140,7 +130,6 @@ export interface MessageMetadata {
   // v4 April 2026 — provider failover notice for this message
   provider_switch?: ProviderSwitchNotice;
   // v4 April 2026 — approval gate history (summary + decision) for audit
-  approval_history?: ApprovalHistoryEntry[];
   // v4 April 2026 (Cap 6) — nested consultation sub-calls (agent-to-specialist)
   consultations?: ConsultationState[];
   // Plan mode (May 2026) — persisted so the FE can re-render plan cards and
@@ -156,36 +145,6 @@ export interface MessageMetadata {
   // to-end but had no composer-side UI affordance to populate
   // ``requested_audience_variants``, so it never fired in
   // production. Deleted per CLAUDE.md principle #1.
-}
-
-/** One approval gate encountered during a workflow run */
-export interface ApprovalHistoryEntry {
-  execution_id: string;
-  phase_id: string;
-  summary: string;
-  decision: 'approve' | 'reject' | 'feedback';
-  feedback?: string;
-  decided_at: string;
-}
-
-/**
- * v4 April 2026 — pending human-in-the-loop approval gate.
- *
- * The stream ends cleanly when the backend fires `approval_requested`.
- * Resume by POSTing a new `/v1/chat/completions` request with the stored
- * `execution_id` and the user's decision.
- */
-export interface PendingApproval {
-  execution_id: string;
-  phase_id: string;
-  summary: string;
-  next_phase: string;
-  options: Array<'approve' | 'reject' | 'feedback'>;
-  /** Conversation that owns this pending gate — used to render correctly on reload */
-  conversation_id: string | null;
-  /** Message index the card should hang off of */
-  message_id: string | null;
-  requested_at: string;
 }
 
 /**
@@ -226,7 +185,10 @@ export interface Conversation {
   created_at: string;
   updated_at: string;
   deal_id?: string | null;
+  collection_id?: string | null;
+  tabular_id?: string | null;
   is_pinned: boolean;
+  is_archived?: boolean;
   metadata?: ConversationMetadata;
 }
 
@@ -245,6 +207,8 @@ export interface SendMessageRequest {
   context?: ChatContext;
   /** Active CRE Deal. The backend validates access and stores it on the conversation. */
   deal_id?: string;
+  /** Optional Collection continuity, validated by the backend. */
+  collection_id?: string;
   /** Current Tabular focus; internal authority is resolved by the backend. */
   tabular_context?: ApiSchema<'AssistantTabularContext'> | null;
   /** Override conversation ID instead of using global currentConversationId (used by side peek) */
@@ -313,14 +277,6 @@ export interface SafetyWarning {
   message: string;
   severity: string;
   pii_types?: string[];
-}
-
-/** Quiet customer-facing progress. Backend tool identity never crosses the wire. */
-export interface AssistantActivityState {
-  activity_id: string;
-  status: 'running' | 'completed' | 'failed';
-  label: string;
-  progress?: number;
 }
 
 /** Reasoning stream state (from thinking blocks) */
@@ -561,7 +517,6 @@ export interface StreamingState {
   presentations: AssistantPresentation[];
 
   // Customer-facing progress for the current response.
-  activities: AssistantActivityState[];
 
   // Nested consultations (from consultation_start/delta/stop events)
   consultations: ConsultationState[];
@@ -607,26 +562,6 @@ export interface StreamingState {
   // after any fallback). 2026-05-11.
   modelId: string | null;
 
-  // Provider that actually served the turn ("anthropic" / "openai" /
-  // "google"). Comes from message_delta.provider_used. The FE
-  // displays this in the message header so a fallback chain is
-  // transparent to the user.
-  providerUsed: string | null;
-
-  // Thinking enabled (from message_start — controls whether thinking blocks will arrive)
-  thinkingEnabled: boolean;
-
-  // Plan mode (from message_start) — `true` for any turn in a plan arc.
-  // Authoritative; never infer from text content alone.
-  planMode: boolean;
-  // Plan phase (from message_start) — drives badge styling and whether the
-  // FE should switch to the plan-card renderer when ## PROPOSED PLAN appears.
-  planPhase: import('@/lib/streaming/types').PlanModePhase;
-  // Plan-mode checkpoint signal (from message_delta) — `true` when the
-  // executing-phase turn halted at a `## CHECKPOINT` heading and the agent
-  // is awaiting user confirmation. FE uses this to render the confirm /
-  // redirect chip below the last `## CHECKPOINT` heading in the message.
-  awaitingCheckpointConfirmation: boolean;
 
   // Token usage (from message_delta)
   tokenBreakdown: TokenBreakdown | null;
@@ -658,10 +593,6 @@ export interface StreamingState {
   // Provider switch notice (LLM failover during this stream)
   providerSwitch: ProviderSwitchNotice | null;
 
-  // v4 April 2026 — human-in-the-loop approval gate awaiting decision.
-  // When present, the stream has ended and the UI should render an ApprovalCard.
-  pendingApproval: PendingApproval | null;
-
   // 2026-05-11 — structured-decision choice awaiting user pick.
   // When present, the FE renders a ChoicePicker beneath the paused
   // assistant message. Replaces prose-decision anti-pattern.
@@ -682,6 +613,7 @@ export interface StreamingState {
 // =============================================================================
 
 export interface ChatState {
+  composerDrafts: Map<string, string>;
   conversations: Map<string, Conversation>;
   currentConversationId: string | null;
   messagesByConversation: Map<string, Message[]>;
@@ -690,15 +622,18 @@ export interface ChatState {
   isSending: boolean;
   error: string | null;
   hasMoreConversations: boolean;
-  conversationsCursor: string | null;
+  conversationsPage: number;
+  conversationsPageSize: number;
   rateLimitRetryAfter: number | null;
 }
 
 export interface ChatActions {
+  setComposerDraft: (conversationId: string | null, value: string) => void;
   // Conversation actions
   fetchConversations: (limit?: number) => Promise<void>;
   fetchMoreConversations: () => Promise<void>;
-  createConversation: (title?: string) => string;
+  removeUnavailableConversation: (conversationId: string) => void;
+  createConversation: (title?: string, context?: { collection_id?: string | null; deal_id?: string | null }) => string;
   selectConversation: (conversationId: string | null) => void;
   deleteConversation: (conversationId: string) => Promise<void>;
   updateConversationTitle: (conversationId: string, title: string) => Promise<void>;
@@ -774,9 +709,6 @@ export interface ChatActions {
     progress: { phase: string; percent?: number; message?: string },
   ) => void;
 
-  // v4 April 2026 — approval gate (human-in-the-loop)
-  setPendingApproval: (approval: PendingApproval | null) => void;
-  resumeFromApproval: (decision: 'approve' | 'reject' | 'feedback', feedback?: string) => Promise<void>;
   // 2026-05-11 — structured-decision choice (N-way picker).
   setPendingChoice: (choice: PendingChoice | null) => void;
   submitChoice: (optionId: string, freeformText?: string) => Promise<void>;
@@ -850,7 +782,6 @@ export const initialStreamingState: StreamingState = {
   toolCalls: [],
   activeToolId: null,
   presentations: [],
-  activities: [],
   consultations: [],
   artifacts: [],
   agentInfo: null,
@@ -858,11 +789,6 @@ export const initialStreamingState: StreamingState = {
   routingAmbiguous: null,
   safetyWarnings: [],
   modelId: null,
-  providerUsed: null,
-  thinkingEnabled: false,
-  planMode: false,
-  planPhase: 'off',
-  awaitingCheckpointConfirmation: false,
   tokenBreakdown: null,
   stopReason: null,
   citations: [],
@@ -870,7 +796,6 @@ export const initialStreamingState: StreamingState = {
   orchestration: null,
   tokenBudgetWarning: null,
   providerSwitch: null,
-  pendingApproval: null,
   pendingChoice: null,
   system: initialSystemState,
   pendingTitle: null,

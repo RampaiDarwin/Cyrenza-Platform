@@ -40,15 +40,15 @@ const choice: PendingChoice = {
   choice_id: 'action-1',
   action_kind: 'confirmation',
   reason: 'reserved_authority',
-  prompt_text: 'Create Northbank Acquisition?',
+  prompt_text: 'Bring Northbank Acquisition to Cyrenza?',
   options: [
-    { id: 'confirm', label: 'Create Deal' },
+    { id: 'confirm', label: 'Bring Deal to Cyrenza' },
     { id: 'cancel', label: 'Cancel' },
   ],
   target: {
     object_type: 'deal_intake',
     object_id: 'intake-1',
-    capability: 'confirm_deal_creation',
+    capability: 'confirm_deal_context',
     proposal_version: 3,
   },
 };
@@ -61,7 +61,7 @@ describe('assistant Deal confirmation boundary', () => {
     cancelIntake.mockResolvedValue({ ...detail, intake: { ...detail.intake, status: 'cancelled' } });
   });
 
-  it('creates the Deal through the authenticated intake endpoint, not chat', async () => {
+  it('establishes Deal context through the authenticated boundary, not chat', async () => {
     const onSelect = vi.fn();
     const onDealCreated = vi.fn();
     render(
@@ -73,7 +73,7 @@ describe('assistant Deal confirmation boundary', () => {
     );
 
     await screen.findByText('Northbank Acquisition');
-    await userEvent.click(screen.getByRole('button', { name: 'Create Deal' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Bring Deal to Cyrenza' }));
 
     await waitFor(() => expect(confirmIntake).toHaveBeenCalledWith('intake-1', {
       proposal_version: 3,

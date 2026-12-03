@@ -1,4 +1,5 @@
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight } from '@phosphor-icons/react';
+import { usePathname } from 'next/navigation';
 
 import type { AssistantPresentation as AssistantPresentationValue } from '@/lib/streaming/types';
 import {
@@ -8,10 +9,13 @@ import {
 } from '@/lib/product-routes';
 import { navigateWorkspace } from '@/lib/workspace-navigation';
 import { useUIStore } from '@/stores/ui/uiStore';
+import { useChatStore } from '@/stores';
 import { cn } from '@/lib/utils';
 
 interface AssistantPresentationProps {
   presentation: AssistantPresentationValue;
+  /** Native hosts inspect the same results without entering the browser shell. */
+  onOpenReference?: (reference: AssistantPresentationValue['reference'], href?: string | null) => void;
 }
 
 function displayValue(value: string | number | boolean | null | undefined) {
@@ -20,10 +24,15 @@ function displayValue(value: string | number | boolean | null | undefined) {
   return String(value);
 }
 
-export function AssistantPresentation({ presentation }: AssistantPresentationProps) {
+export function AssistantPresentation({ presentation, onOpenReference }: AssistantPresentationProps) {
+  const pathname = usePathname();
   const openDocPanel = useUIStore((state) => state.openDocPanel);
-  const columns = (presentation.columns ?? []).slice(0, 8);
-  const rows = (presentation.rows ?? []).slice(0, 25);
+  const conversationId = useChatStore((state) => state.currentConversationId);
+  const collectionId = useChatStore((state) => state.currentConversationId ? state.conversations?.get(state.currentConversationId)?.collection_id : null);
+  const tableIsOpen = presentation.reference?.kind === 'tabular'
+    && pathname === tabularPath(presentation.reference.id);
+  const columns = (presentation.columns ?? []).slice(0, 4);
+  const rows = presentation.reference?.kind === 'tabular' ? [] : (presentation.rows ?? []).slice(0, 6);
   const metrics = presentation.metrics ?? [];
   const attention = presentation.attention ?? [];
 
@@ -31,13 +40,28 @@ export function AssistantPresentation({ presentation }: AssistantPresentationPro
     reference: AssistantPresentationValue['reference'],
     href?: string | null,
   ) => {
+    if (onOpenReference) { onOpenReference(reference, href); return; }
+    const preserveTableConversation = (destination: string) => {
+      if (!destination.startsWith('/tabular/') || !conversationId || conversationId.startsWith('temp-')) {
+        return destination;
+      }
+      const url = new URL(destination, window.location.origin);
+      url.searchParams.set('conversation', conversationId);
+      if (collectionId) url.searchParams.set('collection', collectionId);
+      const origin = new URL(window.location.href);
+      if (origin.pathname === '/home' || origin.pathname.startsWith('/deals/') || origin.pathname.startsWith('/collections/')) {
+        origin.searchParams.set('conversation', conversationId);
+        url.searchParams.set('return_to', `${origin.pathname}${origin.search}`);
+      }
+      return `${url.pathname}${url.search}${url.hash}`;
+    };
     if (href?.startsWith('/')) {
-      navigateWorkspace(href);
+      navigateWorkspace(preserveTableConversation(href));
       return;
     }
     if (!reference) return;
     if (reference.href?.startsWith('/')) {
-      navigateWorkspace(reference.href);
+      navigateWorkspace(preserveTableConversation(reference.href));
       return;
     }
     if (reference.kind === 'vault_file' || reference.kind === 'artifact') {
@@ -61,7 +85,7 @@ export function AssistantPresentation({ presentation }: AssistantPresentationPro
       tabular: tabularPath(reference.id),
     };
     const destination = destinations[reference.kind];
-    if (destination) navigateWorkspace(destination);
+    if (destination) navigateWorkspace(preserveTableConversation(destination));
   };
 
   const openRow = (row: NonNullable<AssistantPresentationValue['rows']>[number]) => {
@@ -79,14 +103,23 @@ export function AssistantPresentation({ presentation }: AssistantPresentationPro
         <h3 className="text-xs font-medium tracking-[-0.02em] text-foreground">
           {presentation.title}
         </h3>
-        {rows.length > 0 && (
+        {presentation.reference?.kind === 'tabular' ? (
+          <button
+            type="button"
+            onClick={() => openReference(presentation.reference)}
+            className="inline-flex shrink-0 items-center gap-1 text-xs text-foreground hover:underline"
+          >
+            {tableIsOpen ? 'Table open' : 'Open table'}
+            <ArrowUpRight className="h-3 w-3" />
+          </button>
+        ) : (presentation.rows?.length ?? 0) > 0 && (
           <span className="text-[11px] tabular-nums text-muted-foreground">
-            {rows.length}
+            {presentation.rows?.length}
           </span>
         )}
       </div>
-      {presentation.summary && (
-        <p className="pb-2.5 text-xs leading-relaxed text-muted-foreground">
+      {presentation.summary && !tableIsOpen && (
+        <p className="line-clamp-2 pb-2.5 text-xs leading-relaxed text-muted-foreground">
           {presentation.summary}
         </p>
       )}
@@ -103,7 +136,7 @@ export function AssistantPresentation({ presentation }: AssistantPresentationPro
                   <th
                     key={column.key}
                     className={cn(
-                      'whitespace-nowrap border-b border-border/60 py-2 pr-4 text-[10px] font-medium uppercase tracking-[0.08em] text-muted-foreground',
+                      'whitespace-nowrap border-b border-border/60 py-2 pr-4 text-xs font-normal text-muted-foreground',
                       column.align === 'right' && 'text-right',
                     )}
                   >
@@ -187,7 +220,7 @@ export function AssistantPresentation({ presentation }: AssistantPresentationPro
           ))}
         </div>
       )}
-      {presentation.reference && rows.length === 0 && (
+      {presentation.reference && presentation.reference.kind !== 'tabular' && (
         <button
           type="button"
           onClick={() => openReference(presentation.reference)}

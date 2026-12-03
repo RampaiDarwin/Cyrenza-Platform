@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft } from '@phosphor-icons/react/dist/ssr';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
@@ -37,7 +37,7 @@ export default function NotFound() {
             href="/"
             className="inline-flex items-center gap-2 text-sm font-normal tracking-tighter transition-colors text-foreground hover:text-muted-foreground"
           >
-            <ArrowLeft className="w-4 h-4" />
+            <ArrowLeft weight="regular" aria-hidden="true" className="w-4 h-4" />
             Back to Workspace
           </Link>
         </div>

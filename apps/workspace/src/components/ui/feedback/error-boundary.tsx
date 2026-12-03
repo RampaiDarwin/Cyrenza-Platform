@@ -5,6 +5,8 @@ import React from 'react';
 interface ErrorBoundaryProps {
   children: React.ReactNode;
   fallback?: React.ReactNode;
+  onReset?: () => void;
+  retryLabel?: string;
 }
 
 interface ErrorBoundaryState {
@@ -40,10 +42,13 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
               {typeof this.state.error?.message === 'string' ? this.state.error.message : 'An unexpected error occurred.'}
             </p>
             <button
-              onClick={() => this.setState({ hasError: false, error: null })}
+              onClick={() => {
+                if (this.props.onReset) this.props.onReset();
+                else this.setState({ hasError: false, error: null });
+              }}
               className="ui-control-copy px-4 py-2   rounded-md bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
             >
-              Try again
+              {this.props.retryLabel || 'Try again'}
             </button>
           </div>
         </div>

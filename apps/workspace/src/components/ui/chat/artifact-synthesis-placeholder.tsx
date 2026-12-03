@@ -14,7 +14,7 @@
  */
 
 import React from 'react';
-import { FileText, FileSpreadsheet, FileCode } from 'lucide-react';
+import { FileText, FileXls as FileSpreadsheet, FileCode } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
 
 const FORMAT_LABELS: Record<string, string> = {

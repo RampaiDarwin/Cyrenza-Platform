@@ -13,6 +13,30 @@ const APP_BASE_URL = process.env.APP_BASE_URL || 'http://localhost:3001';
 let cachedGrant: { token: string; expiresAt: number } | null = null;
 let grantFlight: Promise<string> | null = null;
 
+/** An expected local service failure that can be retried without rendering a crash. */
+export class LocalDevSessionError extends Error {
+  constructor(message: string, options?: ErrorOptions) {
+    super(message, options);
+    this.name = 'LocalDevSessionError';
+  }
+}
+
+async function fetchLocalBackend(path: string, init?: RequestInit): Promise<Response> {
+  const url = new URL(path, BACKEND_URL);
+  try {
+    return await fetch(url, {
+      ...init,
+      cache: 'no-store',
+      signal: AbortSignal.timeout(10_000),
+    });
+  } catch (cause) {
+    throw new LocalDevSessionError(
+      `The local Cyrenza service at ${url.origin} cannot be reached. Start the backend service and try again.`,
+      { cause },
+    );
+  }
+}
+
 function isLoopbackUrl(value: string): boolean {
   try {
     const hostname = new URL(value).hostname;
@@ -46,12 +70,10 @@ async function localDevAccessToken(): Promise<string> {
   if (grantFlight) return grantFlight;
 
   grantFlight = (async () => {
-    const response = await fetch(new URL('/v1/auth/dev-token', BACKEND_URL), {
-      cache: 'no-store',
-    });
+    const response = await fetchLocalBackend('/v1/auth/dev-token');
     if (!response.ok) {
-      throw new Error(
-        'The local backend did not issue a development session. '
+      throw new LocalDevSessionError(
+        `The local backend did not issue a development session (HTTP ${response.status}). `
         + 'Run it with ENVIRONMENT=development, AUTH_PROVIDER=local and ALLOW_DEV_AUTH=true.',
       );
     }
@@ -75,16 +97,36 @@ export async function localDevAuthorizationHeader(): Promise<string> {
   return `Bearer ${await localDevAccessToken()}`;
 }
 
-export async function localDevSessionUser(): Promise<CyrenzaSessionUser> {
-  const authorization = await localDevAuthorizationHeader();
+async function fetchLocalDevIdentity(authorization: string) {
   const headers = { authorization };
-  const [userResponse, workspaceResponse] = await Promise.all([
-    fetch(new URL('/v1/users/me', BACKEND_URL), { headers, cache: 'no-store' }),
-    fetch(new URL('/v1/workspaces', BACKEND_URL), { headers, cache: 'no-store' }),
+  return Promise.all([
+    fetchLocalBackend('/v1/users/me', { headers }),
+    fetchLocalBackend('/v1/workspaces', { headers }),
   ]);
+}
+
+export async function localDevSessionUser(): Promise<CyrenzaSessionUser> {
+  let responses = await fetchLocalDevIdentity(await localDevAuthorizationHeader());
+
+  // The backend may restart with a new development signing key while the Next
+  // process is still holding its previous short-lived grant. Refresh once on
+  // authentication failure so local UI development recovers without requiring
+  // a frontend restart.
+  if (responses.some((response) => response.status === 401)) {
+    cachedGrant = null;
+    responses = await fetchLocalDevIdentity(await localDevAuthorizationHeader());
+  }
+
+  const [userResponse, workspaceResponse] = responses;
 
   if (!userResponse.ok || !workspaceResponse.ok) {
-    throw new Error('The local Cyrenza development identity could not be initialized.');
+    const failures = [
+      !userResponse.ok ? `/v1/users/me returned ${userResponse.status}` : null,
+      !workspaceResponse.ok ? `/v1/workspaces returned ${workspaceResponse.status}` : null,
+    ].filter(Boolean).join('; ');
+    throw new LocalDevSessionError(
+      `The local Cyrenza development identity could not be initialized (${failures}).`,
+    );
   }
 
   const user = await userResponse.json() as CyrenzaSessionUser;

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Info, AlertTriangle, AlertCircle, X } from 'lucide-react';
+import { Info, Warning as AlertTriangle, WarningCircle as AlertCircle, X } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
 import type { SafetyWarning } from '@/stores/chat/types';
 

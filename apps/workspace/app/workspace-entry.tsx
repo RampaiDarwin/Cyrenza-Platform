@@ -22,6 +22,7 @@ function WorkspaceFrame({
   const {
     route,
     dealId,
+    collectionId,
     tabularId,
     folderId,
     recordId,
@@ -36,6 +37,7 @@ function WorkspaceFrame({
         <WorkspaceLayout
           route={route}
           dealId={dealId}
+          collectionId={collectionId}
           tabularId={tabularId}
           folderId={folderId}
           recordId={recordId}
@@ -54,6 +56,7 @@ export function AuthenticatedWorkspace({
   startOnHome = false,
   route = 'session',
   dealId,
+  collectionId,
   tabularId,
   folderId,
   recordId,
@@ -66,13 +69,14 @@ export function AuthenticatedWorkspace({
   startOnHome?: boolean;
   route?: ProductRoute;
   dealId?: string;
+  collectionId?: string;
   tabularId?: string;
   folderId?: string;
   recordId?: string;
   firmIntelligenceFamily?: FirmIntelligenceFamilyRoute;
   firmIntelligenceRecordKind?: FirmIntelligenceRecordKind;
   creatingDeal?: boolean;
-  settingsSection?: 'connectors' | 'firm-intelligence';
+  settingsSection?: 'connectors' | 'firm-intelligence' | 'people';
 }) {
   useEffect(() => {
     useAuthStore.getState().hydrateAuth0User(user);
@@ -103,6 +107,7 @@ export function AuthenticatedWorkspace({
       routeState={{
         route,
         dealId,
+        collectionId,
         tabularId,
         folderId,
         recordId,

@@ -1,5 +1,5 @@
 import { useState, useRef } from 'react';
-import { Paperclip, FileText, X } from 'lucide-react';
+import { Paperclip, FileText, X } from '@phosphor-icons/react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/overlay/dotted-dialog';
 import { Button } from '@/components/ui/primitives/button';
 import { Input } from '@/components/ui/primitives/input';
