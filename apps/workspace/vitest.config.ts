@@ -13,16 +13,19 @@ import path from 'path';
 export default defineConfig({
   resolve: {
     alias: {
-      '@': path.resolve(__dirname, './src'),
-      '@components': path.resolve(__dirname, './src/components'),
-      '@stores': path.resolve(__dirname, './src/stores'),
-      '@lib': path.resolve(__dirname, './src/lib'),
-      '@hooks': path.resolve(__dirname, './src/hooks'),
-      '@utils': path.resolve(__dirname, './src/utils'),
-      '@data': path.resolve(__dirname, './src/data'),
+      '@': path.resolve(import.meta.dirname, './src'),
+      '@components': path.resolve(import.meta.dirname, './src/components'),
+      '@stores': path.resolve(import.meta.dirname, './src/stores'),
+      '@lib': path.resolve(import.meta.dirname, './src/lib'),
+      '@hooks': path.resolve(import.meta.dirname, './src/hooks'),
+      '@utils': path.resolve(import.meta.dirname, './src/utils'),
+      '@data': path.resolve(import.meta.dirname, './src/data'),
     },
   },
   test: {
+    // Keep browser-like suites responsive; CPU/memory oversubscription caused
+    // unrelated five-second interaction tests to time out under full-suite load.
+    maxWorkers: 4,
     environment: 'jsdom',
     // @testing-library/jest-dom expects `expect` on globalThis to register
     // its custom matchers — keeping `globals: true` matches the convention

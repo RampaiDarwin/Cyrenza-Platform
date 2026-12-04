@@ -5,6 +5,8 @@ import React from 'react';
 interface ErrorBoundaryProps {
   children: React.ReactNode;
   fallback?: React.ReactNode;
+  onReset?: () => void;
+  retryLabel?: string;
 }
 
 interface ErrorBoundaryState {
@@ -33,17 +35,20 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
       return (
         <div className="flex min-h-[200px] items-center justify-center p-8">
           <div className="text-center space-y-3 max-w-md">
-            <h2 className="text-lg font-semibold tracking-[-0.07em] text-foreground">
+            <h2 className="text-lg font-semibold tracking-[-0.025em] text-foreground">
               Something went wrong
             </h2>
-            <p className="text-sm text-muted-foreground tracking-[-0.07em]">
+            <p className="text-sm text-muted-foreground tracking-[-0.025em]">
               {typeof this.state.error?.message === 'string' ? this.state.error.message : 'An unexpected error occurred.'}
             </p>
             <button
-              onClick={() => this.setState({ hasError: false, error: null })}
-              className="px-4 py-2 text-sm font-medium rounded-md bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
+              onClick={() => {
+                if (this.props.onReset) this.props.onReset();
+                else this.setState({ hasError: false, error: null });
+              }}
+              className="ui-control-copy px-4 py-2   rounded-md bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
             >
-              Try again
+              {this.props.retryLabel || 'Try again'}
             </button>
           </div>
         </div>

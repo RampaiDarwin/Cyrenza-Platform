@@ -5,6 +5,8 @@
  * These types match the backend API contract.
  */
 
+import type { ApiSchema } from './contract';
+
 // =============================================================================
 // COMMON
 // =============================================================================
@@ -34,60 +36,6 @@ export interface ErrorResponse {
 // =============================================================================
 // AUTH
 // =============================================================================
-
-export interface LoginRequest {
-  email: string;
-  password: string;
-  remember_me?: boolean;
-}
-
-export interface LoginResponse {
-  access_token: string;
-  refresh_token?: string;
-  token_type: string;
-  expires_in: number;
-  /** v4: user_id and tenant_id are top-level (no nested user object) */
-  user_id: string;
-  tenant_id: string;
-  /** @deprecated v3 compat — v4 returns flat fields instead */
-  user?: User;
-}
-
-export interface RegisterRequest {
-  email: string;
-  password: string;
-  first_name: string;
-  last_name: string;
-  /** v4 field name for company */
-  tenant_name?: string;
-  /** v4: selected industry verticals at signup */
-  industries?: string[];
-  /** @deprecated v3 compat */
-  company?: string;
-}
-
-/** v4 signup returns the same token response as login */
-export interface RegisterResponse {
-  access_token: string;
-  refresh_token?: string;
-  token_type: string;
-  expires_in: number;
-  user_id: string;
-  tenant_id: string;
-}
-
-export interface RefreshRequest {
-  refresh_token: string;
-}
-
-export interface RefreshResponse {
-  access_token: string;
-  refresh_token?: string;
-  expires_in: number;
-  /** v4 includes these in refresh response */
-  user_id?: string;
-  tenant_id?: string;
-}
 
 export interface User {
   id: string;
@@ -119,80 +67,11 @@ export interface ChatMessage {
   content: string;
 }
 
-export interface ChatRequest {
-  /** The user message */
-  message: string;
-  /** Required in v4 — workspace scope */
-  workspace_id: string;
-  /** Agent to route the message to */
-  agent_id?: string;
-  /** Conversation ID for continuing a conversation */
-  conversation_id?: string;
-  /** Optional model override */
-  model?: string;
-  /** Enable SSE streaming (default true) */
-  stream?: boolean;
-  /** Vault file IDs to include as context */
-  vault_file_ids?: string[];
-  /** Vault folder IDs to include as context */
-  vault_folder_ids?: string[];
-  /** Enable extended thinking (null = agent default, true/false = override) */
-  thinking?: boolean;
-  /** Max thinking tokens (default 10000, max 50000) */
-  thinking_budget?: number;
-  /**
-   * Plan-mode opt-out for this turn (May 2026). When `true`, the backend
-   * bypasses plan-mode entirely. The user-level default
-   * (`skip_planning_default`) is read by the backend from
-   * `auth.preferences.skip_planning_default`; the FE only sets this flag
-   * when the user explicitly skips for this single turn (e.g., from a
-   * plan-card "Skip plan" button).
-   */
-  skip_planning?: boolean;
-  /**
-   * v4 May 2026 — when `false`, the backend suppresses thinking blocks in
-   * the SSE stream entirely. Default stays `true` for now; flip to `false`
-   * once the FE's "Cy Agent is thinking…" presence indicator is everywhere.
-   */
-  show_thinking?: boolean;
-  /** Extra context for the agent */
-  context?: Record<string, unknown>;
-  // ===========================================================================
-  // v4 April 2026 — Approval gate resume protocol
-  // When resuming a paused workflow, send ONLY these three fields alongside
-  // the normal workspace_id / conversation_id scope. `message` should be an
-  // empty string — the feedback (if any) travels via `approval_feedback`.
-  // ===========================================================================
-  /** ID of the paused execution to resume */
-  execution_id?: string;
-  /** Decision on the pending approval gate */
-  approval_decision?: 'approve' | 'reject' | 'feedback';
-  /** Required when approval_decision === 'feedback' */
-  approval_feedback?: string;
-  // ===========================================================================
-  // Phase H (2026-05) — matter anchoring + audience.
-  // ===========================================================================
-  /** Anchor this chat to a matter. Both must be set together.
-   *  Acceptable values: matter | deal | property | claim | engagement | campaign | project. */
-  entity_type?: string;
-  entity_id?: string;
-  /** Render the response for this audience.
-   *  Canonical: partner | associate | client | regulator | self. */
-  preferred_audience?: string;
-  // 2026-05-11 — `requested_audience_variants` removed
-  // (CLAUDE.md principle #1: dormant feature).
-}
+export type AssistantTabularContext = ApiSchema<'AssistantTabularContext'>;
+export type AssistantTabularSelection = ApiSchema<'AssistantTabularSelection'>;
+export type ChatRequest = ApiSchema<'ChatRequest'>;
 
-export interface ChatResponse {
-  id: string;
-  conversation_id: string;
-  role: 'user' | 'assistant';
-  content: string;
-  agent_id?: string;
-  agent_name?: string;
-  created_at: string;
-  metadata?: Record<string, unknown>;
-}
+export type ChatResponse = ApiSchema<'ChatResponse'>;
 
 export interface Message {
   id: string;
@@ -201,30 +80,14 @@ export interface Message {
   conversation_id: string;
   role: 'user' | 'assistant' | 'system' | 'tool';
   content: string;
-  agent_id?: string;
-  agent_name?: string;
-  /** Model that produced this response */
-  model?: string;
-  /** v4: structured tool call records */
-  tool_calls?: MessageToolCall[];
+  /** Finished customer results restored independently of tool execution. */
+  results?: ApiSchema<'AssistantResultOut'>[];
+  /** Exact source references restored with the same shape as live SSE. */
+  citations?: ApiSchema<'AssistantCitationOut'>[];
   /** User message attachments (from conversation detail API) */
   attachments?: MessageAttachments | null;
-  /** Persisted thinking text (null if thinking was off or role is user) */
-  thinking_content?: string | null;
-  /** Token count for thinking phase (0 if no thinking occurred) */
-  thinking_tokens?: number;
   created_at: string;
   metadata?: Record<string, unknown>;
-}
-
-/** Tool call persisted on a message (from conversation detail API) */
-export interface MessageToolCall {
-  tool_use_id: string;
-  tool_name: string;
-  input?: Record<string, unknown>;
-  output?: string;
-  is_error?: boolean;
-  execution_time_ms?: number;
 }
 
 /** Attachments on user messages (from conversation detail API) */
@@ -268,7 +131,7 @@ export interface ArtifactReviewIssue {
 
 /**
  * v4 late-April 2026 (Tranche 12) — format advisor output.
- * Emitted on the `create_artifact` tool result when the engine detects the
+ * Emitted with the governed artifact result when the engine detects the
  * chosen format doesn't fit the content (e.g. 24-row table rendered as DOCX).
  * The FE renders a one-click "Re-render as {to}" banner.
  */
@@ -279,7 +142,7 @@ export interface ArtifactFormatSuggestion {
 }
 
 /**
- * Synthesis metadata returned by the backend's create_artifact tool when the
+ * Synthesis metadata returned with the backend's governed production result when the
  * synthesis engine produced the document. Absent on the rare legacy path.
  */
 export interface ArtifactSynthesis {
@@ -342,42 +205,41 @@ export interface ArtifactRevisionDiff {
   title_changed: boolean;
 }
 
-/** Artifact from conversation detail API */
-export interface ConversationArtifact {
-  artifact_id: string;
-  message_id: string | null;
-  title: string;
-  format: string;
-  size_bytes: number;
-  download_url: string | null;
-  created_at: string;
-  /** v4 April 2026 — synthesis metadata from the create_artifact tool result */
-  synthesis?: ArtifactSynthesis;
-}
-
 export interface Conversation {
   id: string;
   title: string;
-  agent_id?: string;
-  model?: string;
   message_count: number;
   last_message?: string;
   created_at: string;
   updated_at: string;
-  // ===========================================================================
-  // Phase H (2026-05) — matter anchoring. Populated by GET /v1/conversations/{id}
-  // when the conversation has a `MatterConversationLinkRow`. All three null
-  // for unanchored / pre-Phase-H conversations.
-  // ===========================================================================
-  matter_id?: string | null;
-  matter_entity_type?: string | null;
-  matter_entity_id?: string | null;
+  deal_id?: string | null;
+  collection_id?: string | null;
+  tabular_id?: string | null;
+  is_pinned?: boolean;
+  is_archived?: boolean;
+}
+
+export interface PendingUserAction {
+  choice_id: string;
+  prompt_text: string;
+  options: Array<{ id: string; label: string; description?: string }>;
+  default_option_id: string | null;
+  allow_freeform: boolean;
+  timeout_seconds: number | null;
+  action_kind?: 'answer' | 'choice' | 'confirmation' | 'upload' | 'approval';
+  reason?: 'missing_evidence' | 'material_choice' | 'accepted_risk' | 'reserved_authority' | 'clarification';
+  required_document_kinds: string[];
+  accepted_extensions: string[];
+  multiple: boolean;
+  target: Record<string, unknown>;
+  message_id: string | null;
+  requested_at: string;
 }
 
 export interface ConversationResponse {
   conversation: Conversation;
   messages: Message[];
-  artifacts: ConversationArtifact[];
+  pending_user_action: PendingUserAction | null;
   /** Total messages in the conversation (for pagination) */
   total_messages: number;
 }
@@ -392,57 +254,6 @@ export interface UpdateConversationResponse {
 }
 
 export type ConversationListResponse = PaginatedResponse<Conversation>;
-
-// =============================================================================
-// AGENTS
-// =============================================================================
-
-export interface Agent {
-  id: string;
-  name: string;
-  description: string;
-  industry: string;
-  category: string;
-  avatar_url?: string;
-  capabilities: string[];
-  /** v4: tools available to the agent */
-  tools?: string[];
-  input_schema?: Record<string, unknown>;
-  output_types: string[];
-  status: 'available' | 'busy' | 'offline';
-  created_at: string;
-}
-
-export type AgentListResponse = PaginatedResponse<Agent>;
-
-export interface AgentExecuteRequest {
-  prompt?: string;
-  /** Backend field name (alias for prompt) — populated automatically by agentsApi. */
-  task?: string;
-  attachments?: string[];
-  context?: Record<string, unknown>;
-  output_format?: string;
-  stream?: boolean;
-}
-
-export interface AgentExecuteResponse {
-  execution_id: string;
-  agent_id: string;
-  status: 'pending' | 'running' | 'completed' | 'failed';
-  result?: string;
-  artifacts?: Artifact[];
-  created_at: string;
-}
-
-export interface Industry {
-  id: string;
-  name: string;
-  description: string;
-  agent_count: number;
-  icon?: string;
-}
-
-export type IndustryListResponse = PaginatedResponse<Industry>;
 
 // =============================================================================
 // VAULT
@@ -460,12 +271,23 @@ export type VaultIndexingStatus =
   | 'failed'
   | 'unsupported';
 
+export interface VaultProcessingIssue {
+  code: 'encrypted_document' | 'embedded_content' | 'unsafe_document' | 'processing_failed';
+  message: string;
+  recovery: 'replace' | 'retry' | 'contact_support';
+}
+
 export interface VaultFile {
   id: string;
   name: string;
   mime_type: string;
   size: number;
+  /** Version of this exact retained file identity, never its newest replacement. */
+  version?: number;
+  is_latest?: boolean;
   folder_id?: string;
+  /** Human-readable canonical folder path returned by the Vault API. */
+  folder?: string;
   url?: string;
   metadata?: Record<string, unknown>;
   created_at: string;
@@ -482,6 +304,24 @@ export interface VaultFile {
   indexed_at?: string | null;
   /** v4 April 2026 — short user‑readable reason when `indexing_status === 'failed'` */
   error_message?: string | null;
+  /** Professional-facing processing failure and its supported recovery. */
+  processing_issue?: VaultProcessingIssue | null;
+  /** CRE transaction links for the canonical file detail response. */
+  deal_links?: Array<{
+    deal_document_id: string;
+    deal_id: string;
+    deal_name: string;
+    deal_type: string;
+    property_id: string | null;
+    property_name: string | null;
+    document_kind: string;
+    source_party: string | null;
+    as_of_date: string | null;
+    effective_date: string | null;
+    is_primary: boolean;
+    extraction_status: string;
+    review_status: string;
+  }>;
 }
 
 /**
@@ -496,23 +336,7 @@ export type FileListResponse = PaginatedResponse<VaultFile> & {
   next_cursor?: string | null;
 };
 
-export interface UploadResponse {
-  file_id: string;
-  filename: string;
-  content_type?: string;
-  size_bytes?: number;
-  folder_id?: string;
-  status: string;
-  has_content?: boolean;
-  download_url?: string;
-  uploaded_at?: string;
-  uploaded_by?: string;
-  message?: string;
-  job_id?: string | null;
-  extracted?: boolean;
-  indexed?: boolean;
-  chunk_count?: number;
-}
+export type UploadResponse = import('./contract').ApiSchema<'VaultUploadResponse'>;
 
 export interface Folder {
   folder_id: string;
@@ -522,10 +346,11 @@ export interface Folder {
   description?: string;
   file_count: number;
   subfolder_count?: number;
-  created_at: string;
-  updated_at: string;
+  created_at?: string | null;
+  updated_at?: string | null;
   created_by?: string;
   metadata?: Record<string, unknown>;
+  breadcrumbs?: Array<{ folder_id: string; name: string }>;
 }
 
 export interface FolderListResponse {
@@ -551,148 +376,6 @@ export interface FolderResponse {
   created_by: string;
 }
 
-export interface ReviewStartRequest {
-  file_ids: string[];
-  agent_id?: string;
-  prompt?: string;
-}
-
-export interface Review {
-  id: string;
-  status: 'pending' | 'processing' | 'completed' | 'failed';
-  file_ids: string[];
-  agent_id?: string;
-  result?: string;
-  citations?: Citation[];
-  created_at: string;
-  completed_at?: string;
-}
-
-export interface ReviewResponse {
-  review: Review;
-}
-
-export type ReviewListResponse = PaginatedResponse<Review>;
-
-// =============================================================================
-// VAULT TOOL RESULTS — v4 Tranche 6 (April 2026)
-// =============================================================================
-// Shapes of JSON payloads the agent's `vault_search` and `vault_fetch` tools
-// return on `tool_result` SSE events. Parsed by the chat's per-tool rich
-// renderers; falls back to plain-text rendering on parse failure.
-
-/** How a `vault_search` hit matched the query. */
-export type VaultSearchMatchType = 'filename' | 'semantic' | 'hybrid';
-
-/** A single row in a `vault_search` result list. */
-export interface VaultSearchResultRow {
-  file_id: string;
-  filename: string;
-  document_type: string;
-  size_bytes: number;
-  folder_id: string | null;
-  /** Materialised display breadcrumb — e.g. "Deals / Project Apollo". */
-  folder_path: string | null;
-  is_indexed: boolean;
-  /** Top 300-char chunk preview; null when file isn't indexed. */
-  snippet: string | null;
-  match_type: VaultSearchMatchType;
-  filename_score: number;
-  semantic_score: number;
-  /** 0.3·filename_score + 0.7·semantic_score (backend-computed). */
-  combined_score: number;
-  created_at: string;
-}
-
-export interface VaultSearchToolOutput {
-  results: VaultSearchResultRow[];
-  total: number;
-  query: string;
-}
-
-/** Discriminator for `vault_fetch` output shapes. */
-export type VaultFetchMode = 'single_file' | 'query_scoped' | 'tabular' | 'folder_fanout';
-
-interface VaultFetchBase {
-  mode: VaultFetchMode;
-}
-
-/** Tabular mode: CSV / XLSX rendered as a headered table. */
-export interface VaultFetchTabular extends VaultFetchBase {
-  mode: 'tabular';
-  headers: string[];
-  rows: string[][];
-  /** Total rows in the source file (may be > rows.length when truncated). */
-  row_count: number;
-  /** How many rows were dropped from the response to fit. */
-  truncated_rows: number;
-  /** Primary sheet name (xlsx only; null for csv). */
-  sheet: string | null;
-  /** Other sheet names available in the source workbook (xlsx only). */
-  other_sheets: string[];
-  download_url: string;
-}
-
-/** Folder-fanout mode: summary of files in a folder (no full contents). */
-export interface VaultFetchFolderFanoutFile {
-  file_id: string;
-  filename: string;
-  document_type: string;
-  size_bytes: number;
-  is_indexed: boolean;
-  content_preview: string | null;
-}
-
-export interface VaultFetchFolderFanout extends VaultFetchBase {
-  mode: 'folder_fanout';
-  folder_id: string;
-  folder_path: string;
-  file_count: number;
-  files: VaultFetchFolderFanoutFile[];
-  /** How many files were dropped from `files[]` to fit. */
-  truncated_files: number;
-  /** True if the call was refused by the routing guardrail and the agent
-   *  must retry via a bulk tool (batch_process / vault_analyze_folder). */
-  routing_redirected: boolean;
-  suggested_next_action?: {
-    tool: string;
-    reason: string;
-    recommended_input: Record<string, unknown>;
-  };
-}
-
-/** Query-scoped mode: top-K chunks from a single file matching a query. */
-export interface VaultFetchChunk {
-  text: string;
-  score: number;
-  chunk_index: number;
-  chunk_id: string;
-  chunk_type: 'standard' | 'parent' | 'child';
-}
-
-export interface VaultFetchQueryScoped extends VaultFetchBase {
-  mode: 'query_scoped';
-  query: string;
-  chunks: VaultFetchChunk[];
-  size_bytes: number;
-  download_url: string;
-}
-
-/** Single-file mode: full content of a single file.
- *  The existing plain-text tool output rendering covers this mode — no rich
- *  renderer is defined for it. Fields may vary by file type. */
-export interface VaultFetchSingleFile extends VaultFetchBase {
-  mode: 'single_file';
-  // Additional fields present but not enforced here; rendering falls through
-  // to the default <pre>{output}</pre> path when mode === 'single_file'.
-}
-
-export type VaultFetchToolOutput =
-  | VaultFetchTabular
-  | VaultFetchFolderFanout
-  | VaultFetchQueryScoped
-  | VaultFetchSingleFile;
-
 export interface Citation {
   id: string;
   text: string;
@@ -700,32 +383,6 @@ export interface Citation {
   page?: number;
   bbox?: { x1: number; y1: number; x2: number; y2: number };
   confidence: number;
-}
-
-// =============================================================================
-// SOURCES
-// =============================================================================
-
-export interface Source {
-  source_id: string;
-  name: string;
-  source_type: string;
-  status: string;
-  last_sync?: string | null;
-  document_count?: number;
-  enabled?: boolean;
-  config?: Record<string, unknown>;
-  created_at?: string;
-  metadata?: Record<string, unknown>;
-}
-
-export type SourceListResponse = PaginatedResponse<Source>;
-
-export interface SourceCreateRequest {
-  name: string;
-  source_type: string;
-  config: Record<string, unknown>;
-  enabled?: boolean;
 }
 
 // =============================================================================
@@ -749,31 +406,6 @@ export type ConnectionListResponse = PaginatedResponse<Connection>;
 export interface ConnectionAuthUrl {
   auth_url: string;
   state: string;
-}
-
-// =============================================================================
-// KNOWLEDGE
-// =============================================================================
-
-export interface KnowledgeArticle {
-  id: string;
-  title: string;
-  content: string;
-  category: string;
-  tags: string[];
-  author_id: string;
-  status: 'draft' | 'published' | 'archived';
-  created_at: string;
-  updated_at: string;
-}
-
-export type KnowledgeListResponse = PaginatedResponse<KnowledgeArticle>;
-
-export interface KnowledgeCreateRequest {
-  title: string;
-  content: string;
-  category: string;
-  tags?: string[];
 }
 
 // =============================================================================
@@ -964,46 +596,6 @@ export interface WorkspaceTemplateCategory {
 }
 
 // =============================================================================
-// TRIGGERS
-// =============================================================================
-
-export interface Trigger {
-  id: string;
-  name: string;
-  type: 'webhook' | 'schedule' | 'event';
-  status: 'active' | 'paused' | 'error';
-  workflow_id?: string;
-  config: TriggerConfig;
-  last_triggered_at?: string;
-  trigger_count: number;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface TriggerConfig {
-  // Webhook
-  webhook_url?: string;
-  webhook_secret?: string;
-  // Schedule
-  cron?: string;
-  timezone?: string;
-  // Event
-  event_type?: string;
-  filters?: Record<string, unknown>;
-}
-
-export interface TriggerLog {
-  id: string;
-  trigger_id: string;
-  status: 'success' | 'failed' | 'skipped';
-  payload?: Record<string, unknown>;
-  response?: Record<string, unknown>;
-  error?: string;
-  duration_ms: number;
-  created_at: string;
-}
-
-// =============================================================================
 // ASYNC JOBS (AGENTS)
 // =============================================================================
 
@@ -1018,90 +610,6 @@ export interface AsyncJob {
   created_at: string;
   started_at?: string;
   completed_at?: string;
-}
-
-// =============================================================================
-// VAULT PROCESSING
-// =============================================================================
-
-export interface FileProcessingStatus {
-  file_id: string;
-  status: 'pending' | 'processing' | 'completed' | 'failed';
-  progress?: number;
-  error?: string;
-  extracted_text?: boolean;
-  page_count?: number;
-  processed_at?: string;
-}
-
-// =============================================================================
-// KNOWLEDGE/ENCYCLOPEDIA
-// =============================================================================
-
-export interface KnowledgeEntry {
-  id: string;
-  title: string;
-  content: string;
-  summary?: string;
-  category?: string;
-  tags: string[];
-  source_ids?: string[];
-  status: 'draft' | 'published' | 'archived';
-  author_id: string;
-  author_name?: string;
-  created_at: string;
-  updated_at: string;
-  published_at?: string;
-}
-
-export interface KnowledgePattern {
-  id: string;
-  name: string;
-  description?: string;
-  type: string;
-  confidence: number;
-  source_count: number;
-  examples?: string[];
-  created_at: string;
-  updated_at: string;
-}
-
-export interface KnowledgeStats {
-  total_entries: number;
-  total_patterns: number;
-  entries_by_category: Record<string, number>;
-  patterns_by_type: Record<string, number>;
-  last_extraction_at?: string;
-}
-
-export interface KnowledgeSearchResult {
-  id: string;
-  title: string;
-  snippet: string;
-  score: number;
-  type: 'entry' | 'pattern';
-  category?: string;
-}
-
-// =============================================================================
-// VAULT SEARCH
-// =============================================================================
-
-export interface VaultSearchRequest {
-  query: string;
-  folder_id?: string;
-  file_types?: string[];
-  date_range?: { start: string; end: string };
-  limit?: number;
-}
-
-export interface VaultSearchResult {
-  file_id: string;
-  file_name: string;
-  snippet: string;
-  score: number;
-  page?: number;
-  highlights?: string[];
 }
 
 // =============================================================================

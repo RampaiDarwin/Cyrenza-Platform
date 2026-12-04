@@ -117,8 +117,8 @@ text-purple-600, text-teal-600, text-pink-600
 ### Font Family
 
 ```css
-font-family: 'Inter', system-ui, sans-serif;
-font-family: 'JetBrains Mono', monospace; /* Code only */
+font-family: var(--font-sans);
+font-family: var(--font-mono); /* Code and technical identifiers only */
 ```
 
 ### Typography Scale
@@ -767,9 +767,10 @@ import { ConfirmDeleteModal } from '@/components/ui/overlay/confirm-delete-modal
 
 ### Icon Library
 
-Primary: **Lucide React** (`lucide-react`)
-Secondary: **Phosphor Icons** (`@phosphor-icons/react`)
-Utility: **React Icons** (`react-icons`)
+Use **Phosphor Icons, Regular** (`@phosphor-icons/react`) throughout the
+workspace. Do not mix interface icon families. Brand marks and document-provider
+logos remain their original assets. Server components use the package's
+`dist/ssr` exports.
 
 ### Icon Sizing
 
@@ -782,14 +783,13 @@ Utility: **React Icons** (`react-icons`)
 | Large | `w-6 h-6` | Empty states |
 | XL | `w-8 h-8` | Major empty states |
 
-### Icon Stroke Width
+### Icon Weight
 
-```css
-/* Global override in index.css */
-svg[class*="lucide"] {
-  stroke-width: 1.5 !important;
-}
-```
+The root `IconContext` sets `weight="regular"`; retain existing size classes.
+Phosphor draws its outline shapes as filled paths, so do not apply Lucide-style
+stroke overrides or `stroke-current`. Only conventional solid state indicators
+(the stop square and selected radio dot) use `weight="fill"`.
+Right-side panel controls mirror `SidebarSimple`; left-side controls do not.
 
 ### Icon Color
 

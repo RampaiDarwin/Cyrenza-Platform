@@ -1,17 +1,7 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@100;200;300;400;500;600;700;800&display=swap');
 @import './styles/tokens.css';
-@import '@cyrenza/brand/typography-sans.css';
+@import '@cyrenza/brand/typography.css';
 @import 'react-pdf/dist/Page/AnnotationLayer.css';
 @import 'react-pdf/dist/Page/TextLayer.css';
-
-/* ============================================================================
-   GLOBAL ICON STYLING
-   ============================================================================ */
-svg[class*="lucide"],
-svg[class*="Lu"] {
-  stroke-width: 1.5 !important;
-}
 
 /* ============================================================================
    ANIMATIONS
@@ -29,6 +19,113 @@ svg[class*="Lu"] {
 @keyframes fadeInUp {
   from { opacity: 0; transform: translateY(4px); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes dropdownRollDown {
+  from {
+    opacity: 0;
+    transform: translateY(-5px);
+    clip-path: inset(0 0 100% 0 round 0.5rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    clip-path: inset(0 round 0.5rem);
+  }
+}
+
+@keyframes dropdownRollUp {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+    clip-path: inset(100% 0 0 0 round 0.5rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    clip-path: inset(0 round 0.5rem);
+  }
+}
+
+@keyframes dropdownRollRight {
+  from {
+    opacity: 0;
+    transform: translateX(-5px);
+    clip-path: inset(0 100% 0 0 round 0.5rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+    clip-path: inset(0 round 0.5rem);
+  }
+}
+
+@keyframes dropdownRollLeft {
+  from {
+    opacity: 0;
+    transform: translateX(5px);
+    clip-path: inset(0 0 0 100% round 0.5rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+    clip-path: inset(0 round 0.5rem);
+  }
+}
+
+.dropdown-reveal {
+  will-change: clip-path, opacity, transform;
+}
+
+.dropdown-reveal[data-state='open'] {
+  animation: dropdownRollDown 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.dropdown-reveal:not([data-state]) {
+  animation: dropdownRollDown 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.dropdown-reveal.collection-context-menu[data-state],
+.dropdown-reveal.collection-context-menu:not([data-state]) {
+  animation: none;
+}
+
+.dropdown-reveal[data-state='closed'] {
+  animation: dropdownRollDown 120ms cubic-bezier(0.4, 0, 1, 1) reverse both;
+}
+
+.dropdown-reveal[data-side='top'][data-state='open'] {
+  animation-name: dropdownRollUp;
+}
+
+.dropdown-reveal[data-side='top'][data-state='closed'] {
+  animation-name: dropdownRollUp;
+}
+
+.dropdown-reveal:not([data-state])[data-side='top'] {
+  animation-name: dropdownRollUp;
+}
+
+.dropdown-reveal[data-side='right'][data-state='open'] {
+  animation-name: dropdownRollRight;
+}
+
+.dropdown-reveal[data-side='right'][data-state='closed'] {
+  animation-name: dropdownRollRight;
+}
+
+.dropdown-reveal[data-side='left'][data-state='open'] {
+  animation-name: dropdownRollLeft;
+}
+
+.dropdown-reveal[data-side='left'][data-state='closed'] {
+  animation-name: dropdownRollLeft;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dropdown-reveal {
+    animation-duration: 1ms !important;
+  }
 }
 
 @keyframes subtlePulse {
@@ -69,6 +166,26 @@ svg[class*="Lu"] {
 @keyframes shimmer {
   0% { background-position: 100% center; }
   100% { background-position: 0% center; }
+}
+
+/* Strengthen and slow only the highlight, not the label's typography. */
+.thinking-shimmer {
+  --shimmer-highlight: #000;
+  --shimmer-spread: 24px;
+  background-image:
+    linear-gradient(
+      90deg,
+      transparent calc(50% - var(--shimmer-spread)),
+      var(--shimmer-highlight) calc(50% - 4px),
+      var(--shimmer-highlight) calc(50% + 4px),
+      transparent calc(50% + var(--shimmer-spread))
+    ),
+    linear-gradient(var(--shimmer-base), var(--shimmer-base));
+  animation-duration: 3.8s;
+}
+.dark .thinking-shimmer { --shimmer-highlight: #fff; }
+@media (prefers-reduced-motion: reduce) {
+  .thinking-shimmer { animation: none; -webkit-text-fill-color: hsl(var(--foreground)); }
 }
 
 /* Tool card / block entry animation — used by tool-call-card and phase-progress
@@ -142,8 +259,8 @@ svg[class*="Lu"] {
    CONTENTEDITABLE STYLING
    ============================================================================ */
 [contenteditable] {
-  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', 'Open Sans', 'Helvetica Neue', sans-serif !important;
-  letter-spacing: -0.05em !important;
+  font-family: var(--font-sans);
+  letter-spacing: -0.012em !important;
   color: hsl(var(--foreground)) !important;
 }
 
@@ -190,8 +307,11 @@ html {
 html.dark { color-scheme: dark; }
 
 body {
-  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  letter-spacing: -0.05em;
+  font-family: var(--font-sans);
+  font-size: var(--text-ui);
+  /* Reading/body text renders at normal tracking; tight tracking is reserved
+     for headings via per-component utilities (e.g. tracking-[-0.025em]). */
+  letter-spacing: normal;
   color: hsl(var(--foreground));
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
@@ -199,15 +319,84 @@ body {
   transition: background-color 0.2s ease-in-out, color 0.2s ease-in-out;
 }
 
+/* Workspace UI identity guard. Native controls always render in Cyrenza Sans.
+   Their size is set by the component's semantic text class so specialised
+   controls are not silently inflated by a global !important declaration. */
+.workspace-app button,
+.workspace-app input,
+.workspace-app textarea,
+.workspace-app select,
+.workspace-app [role='menuitem'],
+.workspace-app [role='option'],
+.workspace-app [role='tab'] {
+  font-family: var(--font-sans) !important;
+}
+
+.workspace-app .text-body-small,
+.workspace-app .text-ui {
+  font-size: var(--text-ui) !important;
+}
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+/* Shared typography for every text-bearing workspace control. The class avoids
+   Tailwind's `text-*` namespace so text-colour utilities cannot discard it. */
+.ui-control-copy {
+  font-family: var(--font-sans);
+  font-size: var(--workspace-control-font-size);
+  line-height: var(--workspace-control-line-height);
+  font-weight: var(--workspace-control-font-weight);
+  letter-spacing: var(--workspace-control-letter-spacing);
+}
+
+.sidebar-section-label {
+  font-weight: 500;
+}
+
+/* One stationary toggle; the sidebar and ordinary floating panel move beneath it. */
+.workspace-sidebar-toggle {
+  position: fixed;
+  top: 14px;
+  left: 9px;
+  z-index: 50;
+  display: flex;
+  width: 40px;
+  height: 40px;
+  align-items: center;
+  justify-content: center;
+}
+
+.workspace-canvas-toggle-inset > header {
+  padding-left: 2.625rem;
+}
+
+/* Centre the drawn mark against the sans text, not just its SVG view box. */
+.workspace-control-icon {
+  display: block;
+  transform: translateY(0.5px);
+}
+
+.workspace-sidebar-toggle .workspace-control-icon {
+  transform: translateY(0.25px);
+}
+
+/* Form-entry copy is intentionally separate from compact action copy. */
+.workspace-input-copy {
+  font-family: var(--font-sans);
+  font-size: var(--text-ui);
+  line-height: var(--workspace-ui-line-height);
+  font-weight: var(--workspace-ui-font-weight);
+  letter-spacing: var(--workspace-ui-letter-spacing);
+}
+
 /* ============================================================================
    SEARCH INPUT OVERRIDE
    ============================================================================ */
-input[placeholder*="Search" i],
-input[placeholder*="search" i] {
+/* Legacy standalone search inputs only. SearchField owns its appearance;
+   changing its placeholder must never change its dimensions or treatment. */
+input[placeholder*="search" i]:not([data-workspace-search]) {
   display: flex !important;
   height: 2rem !important;
   width: 100% !important;
@@ -219,17 +408,19 @@ input[placeholder*="search" i] {
   padding-right: 0.75rem !important;
   padding-top: 0.375rem !important;
   padding-bottom: 0.375rem !important;
-  font-size: 0.875rem !important;
+  font-family: var(--font-sans) !important;
+  font-size: var(--workspace-ui-font-size) !important;
+  line-height: var(--workspace-ui-line-height) !important;
+  font-weight: var(--workspace-ui-font-weight) !important;
+  letter-spacing: var(--workspace-ui-letter-spacing) !important;
   color: hsl(var(--foreground)) !important;
   box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05) !important;
   transition: box-shadow 150ms cubic-bezier(0.4, 0, 0.2, 1) !important;
 }
-input[placeholder*="Search" i]::placeholder,
-input[placeholder*="search" i]::placeholder {
+input[placeholder*="search" i]:not([data-workspace-search])::placeholder {
   color: hsl(var(--muted-foreground) / 0.7) !important;
 }
-input[placeholder*="Search" i]:focus-visible,
-input[placeholder*="search" i]:focus-visible {
+input[placeholder*="search" i]:not([data-workspace-search]):focus-visible {
   outline: none !important;
 }
 
@@ -237,7 +428,7 @@ input[placeholder*="search" i]:focus-visible {
    CSS VARIABLES - Design Tokens
    ============================================================================ */
 :root {
-  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', 'Open Sans', 'Helvetica Neue', sans-serif;
+  font-family: var(--font-sans);
   line-height: 1.5;
   font-weight: 400;
   font-synthesis: none;
@@ -247,76 +438,6 @@ input[placeholder*="search" i]:focus-visible {
 }
 
 @layer base {
-  :root {
-    /* Light-mode surfaces — neutral off-white page, pure-white cards so they
-       pop forward. Easier on the eyes than a pure-white page without the
-       cream tint that fought the neutral grays of sidebar / panels / muted
-       backgrounds. Matches #FAFAFA in public/anti-flash.css. */
-    --background: 0 0% 98%;
-    --foreground: 0 0% 3.9%;
-    --card: 0 0% 100%;
-    --card-foreground: 0 0% 3.9%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 3.9%;
-    /* Canvas-on-desk hierarchy: canvas (98%, lightest, focal) floats on a
-       continuous frame (96%) made up of sidebar + desk. Sidebar and desk
-       share the same colour so they read as a single surrounding surface;
-       the canvas pops because it's the only lighter element on the page. */
-    --sidebar-bg: 0 0% 96%;
-    --desk-bg: 0 0% 96%;
-    --primary: 0 0% 9%;
-    --primary-foreground: 0 0% 98%;
-    --secondary: 0 0% 96.1%;
-    --secondary-foreground: 0 0% 9%;
-    --muted: 0 0% 96.1%;
-    --muted-foreground: 0 0% 45.1%;
-    --accent: 0 0% 96.1%;
-    --accent-foreground: 0 0% 9%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 95%;
-    --input: 0 0% 85%;
-    --ring: 0 0% 40%;
-    --radius: 0.5rem;
-    --panel-bg: 0 0% 98%;
-    --panel-content-bg: 0 0% 100%;
-    --panel-toolbar-bg: 0 0% 100%;
-  }
-
-  .dark {
-    /* Dark mode — page sits at 9% (softer than the previous 7% inky-black,
-       easier on the eyes), cards lift to 13% for clear elevation. Borders
-       drop from 30% → 22% so they're felt rather than seen. Hue stays
-       neutral; no temperature tint. */
-    --background: 0 0% 9%;
-    --foreground: 0 0% 95%;
-    --card: 0 0% 13%;
-    --card-foreground: 0 0% 95%;
-    --popover: 0 0% 11%;
-    --popover-foreground: 0 0% 95%;
-    --primary: 0 0% 95%;
-    --primary-foreground: 0 0% 9%;
-    --secondary: 0 0% 16%;
-    --secondary-foreground: 0 0% 95%;
-    --muted: 0 0% 20%;
-    --muted-foreground: 0 0% 65%;
-    --accent: 0 0% 20%;
-    --accent-foreground: 0 0% 95%;
-    --destructive: 0 62% 50%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 22%;
-    --input: 0 0% 22%;
-    --ring: 0 0% 70%;
-    --panel-bg: 0 0% 11%;
-    --panel-content-bg: 0 0% 14%;
-    --panel-toolbar-bg: 0 0% 14%;
-    /* Dark-mode canvas-on-desk hierarchy — canvas (9%, --background) floats
-       on a continuous frame (12%) made up of sidebar + desk sharing one
-       colour, so the canvas reads as the only lit surface. */
-    --sidebar-bg: 0 0% 12%;
-    --desk-bg: 0 0% 12%;
-  }
-
   *, *::before, *::after { box-sizing: border-box; }
   * { @apply border-border; }
 
@@ -415,6 +536,57 @@ input[placeholder*="search" i]:focus-visible {
     -webkit-focus-ring-color: transparent;
   }
 
+  /* The forms base layer supplies a hard-coded blue focus border/ring for
+     native controls. Workspace controls use the neutral border ladder and
+     never inherit that browser/plugin accent. */
+  .workspace-app input:focus,
+  .workspace-app input:focus-visible,
+  .workspace-app textarea:focus,
+  .workspace-app textarea:focus-visible,
+  .workspace-app select:focus,
+  .workspace-app select:focus-visible {
+    --tw-ring-color: transparent !important;
+    --tw-ring-offset-shadow: 0 0 #0000 !important;
+    --tw-ring-shadow: 0 0 #0000 !important;
+    border-color: hsl(var(--border-strong)) !important;
+    outline: none !important;
+    box-shadow: none !important;
+  }
+
+  /* Native date segments do not inherit an input's typography reliably.
+     Pin the visible date copy to the same metrics as workspace form copy. */
+  .workspace-app input[type='date'],
+  .workspace-app input[type='datetime-local'],
+  .workspace-app input[type='month'],
+  .workspace-app input[type='time'] {
+    font-family: var(--font-sans) !important;
+    font-size: var(--workspace-ui-font-size) !important;
+    line-height: var(--workspace-ui-line-height) !important;
+    font-weight: var(--workspace-ui-font-weight) !important;
+    letter-spacing: var(--workspace-ui-letter-spacing) !important;
+  }
+
+  .workspace-app input[type='date']::-webkit-datetime-edit,
+  .workspace-app input[type='datetime-local']::-webkit-datetime-edit,
+  .workspace-app input[type='month']::-webkit-datetime-edit,
+  .workspace-app input[type='time']::-webkit-datetime-edit {
+    font: inherit;
+    letter-spacing: inherit;
+  }
+
+  .workspace-app input[type='date']::-webkit-datetime-edit-day-field:focus,
+  .workspace-app input[type='date']::-webkit-datetime-edit-month-field:focus,
+  .workspace-app input[type='date']::-webkit-datetime-edit-year-field:focus,
+  .workspace-app input[type='datetime-local']::-webkit-datetime-edit-day-field:focus,
+  .workspace-app input[type='datetime-local']::-webkit-datetime-edit-month-field:focus,
+  .workspace-app input[type='datetime-local']::-webkit-datetime-edit-year-field:focus,
+  .workspace-app input[type='time']::-webkit-datetime-edit-hour-field:focus,
+  .workspace-app input[type='time']::-webkit-datetime-edit-minute-field:focus {
+    background-color: hsl(var(--foreground) / 0.1);
+    color: hsl(var(--foreground));
+    outline: none;
+  }
+
   /* Accessible focus styles - WCAG 2.1 compliant */
   *:focus { outline: none; }
   *:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
@@ -439,12 +611,133 @@ input[placeholder*="search" i]:focus-visible {
     box-shadow: none !important;
   }
 
+  textarea.no-focus-ring,
+  textarea.no-focus-ring:focus,
+  textarea.no-focus-ring:focus-visible {
+    outline: none !important;
+    box-shadow: none !important;
+  }
+
+  .conversation-composer textarea,
+  .conversation-composer textarea:focus,
+  .conversation-composer textarea:focus-visible {
+    -webkit-appearance: none !important;
+    appearance: none !important;
+    font-family: var(--font-sans) !important;
+    /* Native textarea copy reads optically smaller against the composer's
+       open writing surface. Keep workspace controls at 14px and compensate
+       the composer by one pixel so its copy visually matches them. */
+    font-size: calc(var(--workspace-control-font-size) + 0.0625rem) !important;
+    line-height: var(--workspace-control-line-height) !important;
+    font-weight: var(--workspace-control-font-weight) !important;
+    letter-spacing: var(--workspace-control-letter-spacing) !important;
+    border: 0 !important;
+    outline: 0 !important;
+    box-shadow: none !important;
+  }
+
+  .landing-composer {
+    box-shadow: var(--composer-shadow) !important;
+  }
+
+  .landing-composer:focus-within {
+    border-color: hsl(var(--foreground) / 0.2) !important;
+    box-shadow: var(--composer-shadow), 0 0 0 1px hsl(var(--foreground) / 0.08) !important;
+  }
+
   @media (max-width: 768px) {
     .container { @apply px-4; }
   }
 }
 
 @layer components {
+  .recents-conversation-actions { opacity: 0; pointer-events: none; transition: opacity 120ms ease; }
+  .recents-conversation-row:hover .recents-conversation-actions,
+  .recents-conversation-row:has(:focus-visible) .recents-conversation-actions { opacity: 1; pointer-events: auto; }
+  .recents-conversation-row:hover .recents-conversation-title,
+  .recents-conversation-row:has(:focus-visible) .recents-conversation-title { padding-right: 84px; }
+
+  .workspace-list-card { container-type: inline-size; }
+  .workspace-list-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px 24px; align-items: center; padding: 24px; }
+  .workspace-list-label { grid-column: 1; grid-row: 1; color: hsl(var(--muted-foreground)); }
+  .workspace-list-value { grid-column: 1 / -1; grid-row: 2; color: hsl(var(--foreground)); }
+  .workspace-list-action { grid-column: 2; grid-row: 1; justify-self: end; }
+  .workspace-list-row--section .workspace-list-label { color: hsl(var(--foreground)); }
+  .workspace-list-row--section .workspace-list-value { color: hsl(var(--muted-foreground)); }
+  .workspace-list-row + .workspace-list-row { border-top: 1px solid hsl(var(--border-muted)); }
+  .workspace-list-divider { border-color: hsl(var(--border-muted)); }
+  .workspace-list-divided > * + * { border-top: 1px solid hsl(var(--border-muted)); }
+  .workspace-person-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px; align-items: center; padding: 24px; }
+  .workspace-person-identity { grid-column: 1 / -1; grid-row: 1; }
+  .workspace-person-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; grid-column: 1 / -1; grid-row: 2; }
+  .workspace-person-action { grid-column: 1 / -1; grid-row: 3; min-width: 4.25rem; justify-self: end; }
+  .workspace-edit-field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: center; padding-block: 20px; }
+  .workspace-edit-field:first-child { padding-top: 0; }
+  .workspace-edit-field:last-child { padding-bottom: 0; }
+  .workspace-edit-field + .workspace-edit-field { border-top: 1px solid hsl(var(--border-muted) / 0.5); }
+
+  /* Edit menus keep their established width; only their contents use a calmer rhythm. */
+  .workspace-edit-menu .workspace-edit-field { gap: 8px; padding-block: 12px; }
+  .workspace-edit-menu .workspace-edit-field:first-child { padding-top: 0; }
+  .workspace-edit-menu .workspace-edit-field:last-child { padding-bottom: 0; }
+  .workspace-edit-menu .workspace-list-card { border: 0; background: transparent; }
+  .workspace-edit-menu .workspace-list-row { gap: 8px 16px; padding: 12px 0; }
+  .workspace-edit-menu .workspace-list-row:first-child { padding-top: 0; }
+  .workspace-edit-menu .workspace-list-row:last-child { padding-bottom: 0; }
+  @media (min-width: 640px) {
+    .workspace-edit-access .workspace-list-row:not(.workspace-list-row--section) {
+      grid-template-columns: 6.5rem minmax(0, 1fr) auto;
+      align-items: start;
+      column-gap: 12px;
+    }
+    .workspace-edit-access .workspace-list-row:not(.workspace-list-row--section) .workspace-list-label { grid-column: 1; grid-row: 1; }
+    .workspace-edit-access .workspace-list-row:not(.workspace-list-row--section) .workspace-list-value { grid-column: 2; grid-row: 1; }
+    .workspace-edit-access .workspace-list-row:not(.workspace-list-row--section) .workspace-list-action { grid-column: 3; grid-row: 1; }
+    .workspace-edit-access .workspace-list-action button { max-width: 9rem; min-height: 2rem; height: auto; padding-block: 0.25rem; white-space: normal; text-align: right; line-height: 1.125rem; }
+  }
+
+  @container (min-width: 38rem) {
+    .workspace-list-row:not(.workspace-list-row--section) { grid-template-columns: 10rem minmax(0, 1fr) auto; column-gap: 32px; }
+    .workspace-list-row:not(.workspace-list-row--section) .workspace-list-value { grid-column: 2; grid-row: 1; }
+    .workspace-list-row:not(.workspace-list-row--section) .workspace-list-action { grid-column: 3; }
+    .workspace-person-row { grid-template-columns: minmax(0, 1fr) minmax(13rem, 0.6fr) 4.25rem; column-gap: 32px; }
+    .workspace-person-identity { grid-column: 1; }
+    .workspace-person-details { grid-column: 2; grid-row: 1; }
+    .workspace-person-action { grid-column: 3; grid-row: 1; }
+  }
+  @media (min-width: 480px) {
+    .workspace-edit-field { grid-template-columns: 8rem minmax(0, 1fr); column-gap: 24px; }
+  }
+
+  .workspace-canvas {
+    border-color: var(--workspace-canvas-border) !important;
+    box-shadow: var(--workspace-canvas-shadow);
+  }
+
+  /* One set of chrome for the existing chat, document and source SidePeeks. */
+  .workspace-sidepeek {
+    @apply z-40 flex flex-col overflow-hidden rounded-lg border border-border bg-background font-sans text-sm font-normal tracking-[-0.025em];
+  }
+
+  .workspace-sidepeek--docked {
+    @apply relative h-full min-w-0 shrink;
+    max-width: calc(100% - min(24rem, 45%) - 10px);
+  }
+
+  .workspace-sidepeek--floating {
+    @apply fixed bottom-2.5 right-2.5 top-[72px] z-50 shadow-xl;
+    width: calc(100vw - 1.25rem);
+    max-width: calc(100vw - 1.25rem);
+  }
+
+  .workspace-sidepeek-header {
+    @apply flex h-[52px] shrink-0 items-center justify-between gap-2 px-4;
+  }
+
+  .workspace-sidepeek-control {
+    @apply flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground;
+  }
+
   .btn-primary {
     @apply inline-flex items-center justify-center px-4 py-2 border border-transparent text-sm font-medium rounded-md bg-foreground text-background hover:bg-foreground/90 transition-colors duration-200;
   }

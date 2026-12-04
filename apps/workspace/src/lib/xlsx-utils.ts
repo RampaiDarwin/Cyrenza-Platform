@@ -51,7 +51,7 @@ export class XlsxParsingError extends Error {
   constructor(
     message: string,
     public readonly code: 'TIMEOUT' | 'OVERSIZED' | 'INVALID_TYPE' | 'PARSE_ERROR' | 'INVALID_CONTENT',
-    public readonly context?: Record<string, any>
+    public readonly context?: Record<string, unknown>
   ) {
     super(message);
     this.name = 'XlsxParsingError';
@@ -223,7 +223,7 @@ export function getSheetData(
   workbook: XLSX.WorkBook,
   sheetName: string,
   maxRows: number = XLSX_MAX_ROWS
-): any[] {
+): unknown[][] {
   // Validate sheet exists
   if (!workbook.SheetNames.includes(sheetName)) {
     throw new XlsxParsingError(
@@ -306,7 +306,7 @@ export async function parseExcelFile(
 /**
  * Sanitize cell value to prevent injection attacks
  */
-export function sanitizeCellValue(value: any): any {
+export function sanitizeCellValue(value: unknown): string {
   if (value === null || value === undefined) return '';
   
   const str = String(value).trim();
@@ -323,14 +323,14 @@ export function sanitizeCellValue(value: any): any {
 /**
  * Sanitize entire row
  */
-export function sanitizeRow(row: any[]): any[] {
+export function sanitizeRow(row: unknown[]): string[] {
   return row.map(cell => sanitizeCellValue(cell));
 }
 
 /**
  * Sanitize all data from sheet
  */
-export function sanitizeSheetData(data: any[][]): any[][] {
+export function sanitizeSheetData(data: unknown[][]): string[][] {
   return data.map(row => Array.isArray(row) ? sanitizeRow(row) : [sanitizeCellValue(row)]);
 }
 
@@ -358,7 +358,7 @@ export function formatXlsxError(error: XlsxParsingError): string {
   }
 }
 
-export default {
+const xlsxUtils = {
   safeXlsxRead,
   parseExcelFile,
   getSheetData,
@@ -371,3 +371,5 @@ export default {
   validateFileSize,
   XlsxParsingError,
 };
+
+export default xlsxUtils;

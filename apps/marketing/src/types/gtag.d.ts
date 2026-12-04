@@ -3,9 +3,9 @@ interface Window {
   gtag?: (
     command: 'config' | 'event' | 'set' | 'consent',
     targetId: string,
-    config?: Record<string, any>
+    config?: Record<string, unknown>
   ) => void;
-  dataLayer?: any[];
+  dataLayer?: unknown[];
 }
 
 declare function gtag(
@@ -14,7 +14,7 @@ declare function gtag(
   config?: {
     page_path?: string;
     page_title?: string;
-    [key: string]: any;
+    [key: string]: unknown;
   }
 ): void;
 
@@ -25,13 +25,13 @@ declare function gtag(
     event_category?: string;
     event_label?: string;
     value?: number;
-    [key: string]: any;
+    [key: string]: unknown;
   }
 ): void;
 
 declare function gtag(
   command: 'set',
-  config: Record<string, any>
+  config: Record<string, unknown>
 ): void;
 
 declare function gtag(

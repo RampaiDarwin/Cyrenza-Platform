@@ -21,11 +21,11 @@ export default function HomePage() {
       <div className="px-4 md:px-6 flex items-start pt-24 md:pt-40">
         <div className="max-w-6xl mx-auto w-full">
           <div className="max-w-2xl">
-            <h1 className="text-5xl md:text-7xl font-normal tracking-[-0.07em] text-black leading-tight">
+            <h1 className="text-5xl md:text-7xl font-normal tracking-[-0.025em] text-black leading-tight">
               AI Enablement<br />
               <span className="text-gray-400">for the work you put your name to</span>
             </h1>
-            <p className="text-sm font-normal tracking-[-0.07em] text-gray-400 mt-6">
+            <p className="text-sm font-normal tracking-[-0.025em] text-gray-400 mt-6">
               {courses.length} stages · {totalModules} modules · {totalSections} sections
             </p>
           </div>
@@ -38,14 +38,14 @@ export default function HomePage() {
         <div className="px-4 md:px-6">
           <div className="max-w-6xl mx-auto">
             <div className="max-w-2xl">
-              <div className="space-y-4 text-lg font-normal tracking-[-0.07em] text-black leading-relaxed mb-12">
+              <div className="space-y-4 text-lg font-normal tracking-[-0.025em] text-black leading-relaxed mb-12">
                 <p>{programme.description}</p>
                 <p>{programme.longDescription}</p>
               </div>
 
               <Link
                 href="/campus"
-                className="inline-flex items-center px-6 py-3 text-sm font-normal tracking-[-0.07em] text-white bg-black hover:opacity-80 transition-opacity"
+                className="inline-flex items-center px-6 py-3 text-sm font-normal tracking-[-0.025em] text-white bg-black hover:opacity-80 transition-opacity"
               >
                 Go to Campus →
               </Link>

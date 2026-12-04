@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Info, AlertTriangle, AlertCircle, X } from 'lucide-react';
+import { Info, Warning as AlertTriangle, WarningCircle as AlertCircle, X } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
 import type { SafetyWarning } from '@/stores/chat/types';
 
@@ -79,10 +79,10 @@ export const SafetyBanner: React.FC<SafetyBannerProps> = React.memo(({
     >
       <Icon className={cn('w-3.5 h-3.5 flex-shrink-0 mt-0.5', config.iconColor)} />
       <div className="flex-1 min-w-0">
-        <p className={cn('text-xs font-medium tracking-[-0.07em]', config.textColor)}>
+        <p className={cn('text-xs font-medium tracking-[-0.025em]', config.textColor)}>
           {titleFor(warning.type)}
         </p>
-        <p className={cn('text-xs font-normal tracking-[-0.07em] mt-0.5', config.textColor, 'opacity-80')}>
+        <p className={cn('text-xs font-normal tracking-[-0.025em] mt-0.5', config.textColor, 'opacity-80')}>
           {warning.message}
         </p>
       </div>
@@ -90,7 +90,7 @@ export const SafetyBanner: React.FC<SafetyBannerProps> = React.memo(({
         <button
           type="button"
           onClick={() => setDismissed(true)}
-          className={cn('flex-shrink-0 p-0.5 transition-colors', config.textColor, 'opacity-50 hover:opacity-100')}
+          className={cn('ui-control-copy flex-shrink-0 p-0.5 transition-colors', config.textColor, 'opacity-50 hover:opacity-100')}
         >
           <X className="w-3 h-3" />
         </button>

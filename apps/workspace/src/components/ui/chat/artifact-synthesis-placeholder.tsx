@@ -14,7 +14,7 @@
  */
 
 import React from 'react';
-import { FileText, FileSpreadsheet, FileCode } from 'lucide-react';
+import { FileText, FileXls as FileSpreadsheet, FileCode } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
 
 const FORMAT_LABELS: Record<string, string> = {
@@ -53,7 +53,7 @@ export const ArtifactSynthesisPlaceholder: React.FC<ArtifactSynthesisPlaceholder
     return (
       <div
         className={cn(
-          'flex items-center gap-3 px-4 py-3 border border-border bg-card animate-[fadeSlideIn_280ms_cubic-bezier(0.16,1,0.3,1)]',
+          'flex items-center gap-3 border border-border/40 bg-card px-4 py-3 animate-[fadeSlideIn_280ms_cubic-bezier(0.16,1,0.3,1)]',
           className,
         )}
         aria-live="polite"
@@ -64,10 +64,10 @@ export const ArtifactSynthesisPlaceholder: React.FC<ArtifactSynthesisPlaceholder
             swap is positionally stable. */}
         <FormatIcon format={format} className="w-5 h-5 flex-shrink-0" />
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-normal tracking-[-0.07em] text-foreground truncate">
+          <p className="text-sm font-normal tracking-[-0.025em] text-foreground truncate">
             {title}
           </p>
-          <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground flex items-center gap-1.5">
+          <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground flex items-center gap-1.5">
             <span>{label}</span>
             <span className="opacity-40">·</span>
             <span className="animate-shimmer">

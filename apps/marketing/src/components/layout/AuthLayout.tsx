@@ -40,7 +40,7 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({ title, children }) => {
         <div className="max-w-5xl mx-auto">
           {/* Page Header */}
           <div className="mb-8">
-            <h1 className="text-4xl lg:text-5xl font-normal text-black mb-2 tracking-[-0.07em]">
+            <h1 className="text-4xl lg:text-5xl font-normal text-black mb-2 tracking-[-0.025em]">
               {title}
             </h1>
           </div>

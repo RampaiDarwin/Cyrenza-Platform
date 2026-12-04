@@ -11,3 +11,15 @@ coverage
 dist
 .vite
 .eslintcache
+**/node_modules
+**/.next
+**/.env*
+**/.auth
+**/playwright-report
+**/test-results
+**/*.tsbuildinfo
+**/coverage
+**/.turbo
+apps/admin
+apps/learn
+docs

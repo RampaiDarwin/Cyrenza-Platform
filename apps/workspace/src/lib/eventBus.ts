@@ -13,6 +13,7 @@ type EventCallback<T = unknown> = (payload: T) => void;
 type Unsubscribe = () => void;
 
 interface EventBusEvents {
+  'collection:material_changed': { workspaceId: string; collectionId: string };
   // =========================================================================
   // AUTH EVENTS
   // =========================================================================
@@ -44,6 +45,7 @@ interface EventBusEvents {
   'chat:message_deleted': { conversationId: string; messageId: string };
   'chat:conversation_created': { conversationId: string };
   'chat:conversation_deleted': { conversationId: string };
+  'chat:conversation_unavailable': { conversationId: string; wasActive?: boolean; artifactIds?: string[] };
   'chat:conversation_deleted_confirmed': Record<string, never>;
   'chat:conversation_archived': { conversationId: string };
   'chat:streaming_started': { conversationId: string };
@@ -53,16 +55,9 @@ interface EventBusEvents {
   'chat:agent_selected': { agentId: string; agentName: string; agentType: string; confidence: number; industry?: string; requiresAgent?: boolean };
   'chat:model_selected': { modelId: string; modelName: string; modelTier: string; runMultiplier: number; smartRouted: boolean };
   /** Artifact content updated during streaming (chatStore → uiStore decoupled) */
-  'chat:artifact_content': { content: string };
+  'chat:artifact_content': { artifact_id: string; content: string };
   /** Open DocPanel with artifact data (chatStore → uiStore decoupled) */
   'chat:open_doc_panel': Record<string, unknown>;
-  /**
-   * Plan-mode "Redirect" affordance: prefill the chat composer with text
-   * (e.g., "Actually, ") and focus it so the user can type their amendment
-   * after the prefix. Used by `<PlanCard>` and the checkpoint chat-input
-   * variant.
-   */
-  'chat:prefill_compose': { text: string; cursorAtEnd?: boolean };
 
   // =========================================================================
   // AGENT EVENTS
@@ -122,35 +117,6 @@ interface EventBusEvents {
   'artifact:deleted': { artifactId: string };
   'artifact:version_created': { artifactId: string; versionId: string };
   'artifact:exported': { artifactId: string; format: string };
-
-  // =========================================================================
-  // WORKFLOW EVENTS
-  // =========================================================================
-  /** Navigate to a route (workflowsStore → uiStore decoupled) */
-  'workflow:navigate': { route: string };
-  'workflow:created': { workflowId: string };
-  'workflow:updated': { workflowId: string };
-  'workflow:deleted': { workflowId: string };
-  'workflow:activated': { workflowId: string };
-  'workflow:paused': { workflowId: string };
-  'workflow:run_started': { workflowId: string; runId: string };
-  'workflow:run_step_completed': { workflowId: string; runId: string; stepId: string };
-  'workflow:run_completed': { workflowId: string; runId: string };
-  'workflow:run_failed': { workflowId: string; runId: string; error: string };
-  'workflow:run_cancelled': { workflowId: string; runId: string };
-  // Template events (prompt-based workflow system)
-  'workflow:template_created': { templateId: string };
-  'workflow:template_updated': { templateId: string };
-  'workflow:template_deleted': { templateId: string };
-  'workflow:template_published': { templateId: string };
-  'workflow:checkpoint_responded': { runId: string; checkpointId: string };
-  'workflow:phase_regenerated': { runId: string; phase: string };
-  'workflow:template_rollback': { templateId: string; version: number };
-  'workflow:checkpoint_reached': { runId: string };
-  // Legacy aliases
-  'workflow:instance_started': { workflowId: string; instanceId: string };
-  'workflow:instance_completed': { workflowId: string; instanceId: string };
-  'workflow:instance_failed': { workflowId: string; instanceId: string; error: string };
 
   // =========================================================================
   // CONNECTION EVENTS (OAuth/Integrations)

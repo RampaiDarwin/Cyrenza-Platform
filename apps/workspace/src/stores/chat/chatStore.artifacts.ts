@@ -138,7 +138,7 @@ export function createArtifactsSlice(
       set((state) => ({
         streaming: {
           ...state.streaming,
-          artifacts: [...state.streaming.artifacts, artifact],
+          artifacts: [...state.streaming.artifacts.filter((item) => item.artifact_id !== artifact.artifact_id), artifact],
         },
       }));
       // Auto-open DocPanel when artifact streams in
@@ -162,7 +162,6 @@ export function createArtifactsSlice(
         },
       }));
       if (process.env.NODE_ENV === 'development') {
-        // eslint-disable-next-line no-console
         console.warn(`[ChatStore] Artifact ${artifactId} failed: ${errorMessage}`);
       }
     },

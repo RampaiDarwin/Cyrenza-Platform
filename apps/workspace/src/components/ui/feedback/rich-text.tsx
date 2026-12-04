@@ -49,7 +49,7 @@ export function RichText({ children, className }: RichTextProps) {
             href={href}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-violet-600 dark:text-violet-400 underline underline-offset-2 hover:text-violet-700 dark:hover:text-violet-300"
+            className="text-foreground underline underline-offset-2 decoration-foreground/40 hover:decoration-foreground transition-colors"
           >
             {matchedText}
           </a>
@@ -60,7 +60,7 @@ export function RichText({ children, className }: RichTextProps) {
           <a
             key={key++}
             href={`mailto:${matchedText}`}
-            className="text-violet-600 dark:text-violet-400 underline underline-offset-2 hover:text-violet-700 dark:hover:text-violet-300"
+            className="text-foreground underline underline-offset-2 decoration-foreground/40 hover:decoration-foreground transition-colors"
           >
             {matchedText}
           </a>

@@ -50,12 +50,6 @@ const NAV_ITEMS: NavItem[] = [
   { id: 'maintenance', label: 'Maintenance', icon: Wrench, group: 'system' },
 ];
 
-const GROUP_LABELS: Record<string, string> = {
-  main: '',
-  platform: 'Platform',
-  system: 'System',
-};
-
 export function AdminSidebar({
   collapsed = false,
   onToggle,

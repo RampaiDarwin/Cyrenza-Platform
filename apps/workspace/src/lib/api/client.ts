@@ -13,15 +13,11 @@ import { setupInterceptors } from './interceptors';
 
 /**
  * Get API URL from environment.
- * When the app is accessed via a dev tunnel (not localhost), API calls are
- * proxied through Next.js rewrites (/api/proxy → localhost:8000) so the
- * remote browser doesn't need direct access to the backend.
+ * Browser traffic always uses the authenticated BFF.
  */
 const getApiUrl = (): string => {
   if (typeof window !== 'undefined') {
-    // Always use the Next.js rewrite proxy from the browser to avoid CORS.
-    // /api/proxy/:path* → http://localhost:8000/:path* (configured in next.config.mjs)
-    return `${window.location.origin}/api/proxy`;
+    return `${window.location.origin}/api/backend`;
   }
   // Server-side: call backend directly
   return process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
@@ -270,7 +266,7 @@ export function clearInflightRequests(): void {
 // EXPORTS
 // =============================================================================
 
-export default {
+const clientExports = {
   get,
   post,
   put,
@@ -282,3 +278,5 @@ export default {
   getApiBaseUrl,
   clearInflightRequests,
 };
+
+export default clientExports;

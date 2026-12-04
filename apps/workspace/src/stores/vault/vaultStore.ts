@@ -16,7 +16,6 @@ import type {
   VaultFile,
   UploadProgress,
   UploadRequest,
-  ImportItem,
 } from './types';
 
 // Track upload cleanup timers so they can be cancelled on workspace switch
@@ -35,11 +34,6 @@ const initialState: VaultState = {
   selectedFileIds: new Set(),
   selectedFolderIds: new Set(),
   uploads: new Map(),
-  recentImports: [],
-  connectedSources: [],
-  isDragging: false,
-  urlInput: '',
-  isImportingUrl: false,
   isLoading: false,
   isUploading: false,
   error: null,
@@ -58,8 +52,8 @@ function mapApiFolder(apiFolder: {
   description?: string | null;
   file_count: number;
   subfolder_count?: number;
-  created_at: string;
-  updated_at: string;
+  created_at?: string | null;
+  updated_at?: string | null;
   created_by?: string;
 }): VaultFolder {
   return {
@@ -358,18 +352,10 @@ export const useVaultStore = create<VaultStore>()(
             request.chat_attachment
           );
 
-          // Backend returns flat upload status { file_id, filename, status, ... }
-          // Construct a VaultFile from available data
-          const file: VaultFile = {
-            file_id: response.file_id,
-            folder_id: request.folder_id,
-            name: response.filename || request.file.name,
-            mime_type: request.file.type || 'application/octet-stream',
-            size_bytes: request.file.size,
-            status: ['ready', 'completed', 'active'].includes(response.status) ? 'ready' : 'processing',
-            created_at: new Date().toISOString(),
-            updated_at: new Date().toISOString(),
-          };
+          // The upload response is intentionally not canonical file detail.
+          // Load the authoritative record instead of fabricating timestamps or
+          // processing state in the browser.
+          const file = mapApiFile(await vaultApi.getFile(response.file_id));
 
           // Update stores
           const { files, filesByFolder } = get();
@@ -441,35 +427,6 @@ export const useVaultStore = create<VaultStore>()(
           console.error('Some uploads failed:', error);
         } finally {
           set({ isUploading: false });
-        }
-      },
-
-      renameFile: async (fileId: string, name: string) => {
-        const { files, filesByFolder } = get();
-        const file = files.get(fileId);
-        if (!file) return;
-
-        // Optimistic update
-        const newFiles = new Map(files);
-        newFiles.set(fileId, { ...file, name });
-
-        const newFilesByFolder = new Map(filesByFolder);
-        if (file.folder_id) {
-          const folderFiles = newFilesByFolder.get(file.folder_id) || [];
-          newFilesByFolder.set(
-            file.folder_id,
-            folderFiles.map((f) => (f.file_id === fileId ? { ...f, name } : f))
-          );
-        }
-
-        set({ files: newFiles, filesByFolder: newFilesByFolder });
-
-        try {
-          await vaultApi.updateFile(fileId, { name });
-        } catch (error) {
-          // Rollback
-          set({ files, filesByFolder });
-          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -650,141 +607,6 @@ export const useVaultStore = create<VaultStore>()(
           const files = filesByFolder.get(currentFolderId) || [];
           set({ selectedFileIds: new Set(files.map((f) => f.file_id)) });
         }
-      },
-
-      // =====================================================================
-      // IMPORT ACTIONS
-      // =====================================================================
-
-      fetchImportData: async () => {
-        // Fetch recent imports - API call would go here
-        // For now, maintain current state
-      },
-
-      removeImport: async (importId: string) => {
-        set((state) => ({
-          recentImports: state.recentImports.filter((item) => item.id !== importId),
-        }));
-      },
-
-      importFromUrl: async (url: string) => {
-        set({ isImportingUrl: true });
-
-        try {
-          const importItem: ImportItem = {
-            id: `import-${Date.now()}-${Math.random().toString(36).substring(7)}`,
-            name: url,
-            type: 'url',
-            status: 'processing',
-            uploadedAt: new Date().toISOString(),
-            createdAt: new Date().toISOString(),
-          };
-
-          set((state) => ({
-            recentImports: [importItem, ...state.recentImports],
-            urlInput: '',
-          }));
-
-          // API call would go here
-          await new Promise((resolve) => setTimeout(resolve, 1500));
-
-          set((state) => ({
-            recentImports: state.recentImports.map((item) =>
-              item.id === importItem.id
-                ? { ...item, status: 'completed' as const, importedAt: new Date().toISOString() }
-                : item
-            ),
-            isImportingUrl: false,
-          }));
-        } catch (error) {
-          if (!isSilentError(error)) console.error('Failed to import from URL:', error);
-          set({ isImportingUrl: false });
-        }
-      },
-
-      setUrlInput: (url: string) => {
-        set({ urlInput: url });
-      },
-
-      connectSource: async (sourceId: string) => {
-        set((state) => ({
-          connectedSources: state.connectedSources.map((source) =>
-            source.id === sourceId
-              ? { ...source, isConnected: true, lastSyncedAt: new Date().toISOString() }
-              : source
-          ),
-        }));
-      },
-
-      disconnectSource: async (sourceId: string) => {
-        set((state) => ({
-          connectedSources: state.connectedSources.map((source) =>
-            source.id === sourceId
-              ? { ...source, isConnected: false }
-              : source
-          ),
-        }));
-      },
-
-      importFromSource: async (sourceId: string) => {
-        const { connectedSources } = get();
-        const source = connectedSources.find((s) => s.id === sourceId);
-
-        if (!source) return;
-
-        const importItem: ImportItem = {
-          id: `import-${Date.now()}-${Math.random().toString(36).substring(7)}`,
-          name: `Import from ${source.name}`,
-          type: 'source',
-          status: 'processing',
-          uploadedAt: new Date().toISOString(),
-          createdAt: new Date().toISOString(),
-        };
-
-        set((state) => ({
-          recentImports: [importItem, ...state.recentImports],
-        }));
-
-        // API call would go here
-        await new Promise((resolve) => setTimeout(resolve, 2000));
-
-        set((state) => ({
-          recentImports: state.recentImports.map((item) =>
-            item.id === importItem.id
-              ? { ...item, status: 'completed' as const, importedAt: new Date().toISOString() }
-              : item
-          ),
-        }));
-      },
-
-      setIsDragging: (isDragging: boolean) => {
-        set({ isDragging });
-      },
-
-      retryFailedImport: async (importId: string) => {
-        const { recentImports } = get();
-        const importItem = recentImports.find((item) => item.id === importId);
-
-        if (!importItem) return;
-
-        set((state) => ({
-          recentImports: state.recentImports.map((item) =>
-            item.id === importId
-              ? { ...item, status: 'processing' as const, error: undefined }
-              : item
-          ),
-        }));
-
-        // API call would go here
-        await new Promise((resolve) => setTimeout(resolve, 1000));
-
-        set((state) => ({
-          recentImports: state.recentImports.map((item) =>
-            item.id === importId
-              ? { ...item, status: 'completed' as const, importedAt: new Date().toISOString() }
-              : item
-          ),
-        }));
       },
 
       // =====================================================================

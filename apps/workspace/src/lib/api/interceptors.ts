@@ -1,144 +1,35 @@
 /**
  * Cyrenza API Interceptors
  * 
- * Request/Response interceptors for authentication, error handling, and context injection.
+ * Response normalization and request tracing for the authenticated BFF.
  */
 
-import type { AxiosInstance, AxiosError, InternalAxiosRequestConfig } from 'axios';
+import { CanceledError, isCancel, type AxiosInstance, type AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import { ApiError, AuthError, BackendOfflineError, NetworkError, RateLimitError, UploadByteBudgetError, UploadLockedError, ValidationError } from './errors';
 import { getApiUrl } from '@/lib/env';
 
-// =============================================================================
-// SSR-SAFE STORAGE HELPERS
-// =============================================================================
-
 const isBrowser = typeof window !== 'undefined';
-
-function safeGetItem(key: string): string | null {
-  if (!isBrowser) return null;
-  return localStorage.getItem(key);
+let auth0ReauthenticationStarted = false;
+let pageExiting = false;
+if (isBrowser) {
+  // Failed reads can cause a final React render before pagehide. Do not let
+  // that discarded document start another read while navigation is underway.
+  window.addEventListener('beforeunload', () => { pageExiting = true; });
+  window.addEventListener('pageshow', () => { pageExiting = false; });
 }
 
-function safeSetItem(key: string, value: string): void {
-  if (!isBrowser) return;
-  localStorage.setItem(key, value);
+function startAuth0Reauthentication(): void {
+  if (!isBrowser || auth0ReauthenticationStarted) return;
+  auth0ReauthenticationStarted = true;
+  const returnTo = `${window.location.origin}/`;
+  const logout = new URL('/auth/logout', window.location.origin);
+  logout.searchParams.set('returnTo', returnTo);
+  window.location.assign(logout.toString());
 }
 
-function safeRemoveItem(key: string): void {
-  if (!isBrowser) return;
-  localStorage.removeItem(key);
-}
-
-// =============================================================================
-// TOKEN MANAGEMENT
-// =============================================================================
-
-let accessToken: string | null = null;
-let refreshPromise: Promise<string> | null = null;
-
-/** Wait for any in-flight token refresh to complete before proceeding (e.g. devLogin) */
-export async function waitForPendingRefresh(): Promise<void> {
-  if (refreshPromise) {
-    try { await refreshPromise; } catch { /* ignore — caller handles auth separately */ }
-  }
-}
-
-export function setAccessToken(token: string | null): void {
-  // In-memory ONLY. The short-lived (15-min) access token is never persisted to
-  // localStorage — that was an XSS-exfiltration surface. On reload it is
-  // silently re-minted from the httpOnly refresh cookie via /api/auth/refresh.
-  accessToken = token;
-}
-
-export function getAccessToken(): string | null {
-  return accessToken;
-}
-
-export function clearTokens(): void {
-  accessToken = null;
-  tenantId = null;
-  workspaceId = null;
-  safeRemoveItem('access_token');
-  safeRemoveItem('refresh_token');
-  safeRemoveItem('cyrenza_refresh_token');
-  safeRemoveItem('cyrenza_token_expiry');
-  safeRemoveItem('tenant_id');
-  safeRemoveItem('workspace_id');
-}
-
-// =============================================================================
-// CONTEXT HEADERS
-// =============================================================================
-
-let tenantId: string | null = null;
-let workspaceId: string | null = null;
-
-export function setTenantId(id: string | null): void {
-  tenantId = id;
-  if (id) {
-    safeSetItem('tenant_id', id);
-  } else {
-    safeRemoveItem('tenant_id');
-  }
-}
-
-export function getTenantId(): string | null {
-  if (!tenantId) {
-    tenantId = safeGetItem('tenant_id');
-  }
-  return tenantId;
-}
-
-export function setWorkspaceId(id: string | null): void {
-  workspaceId = id;
-  if (id) {
-    safeSetItem('workspace_id', id);
-  } else {
-    safeRemoveItem('workspace_id');
-  }
-}
-
-export function getWorkspaceId(): string | null {
-  if (!workspaceId) {
-    workspaceId = safeGetItem('workspace_id');
-  }
-  return workspaceId;
-}
-
-/**
- * Restore interceptor state from localStorage on module init.
- * Zustand persist rehydrates store state but does NOT re-call
- * setAccessToken / setTenantId / setWorkspaceId, leaving the
- * module-scoped variables null until the next login.
- * This ensures early API calls (before devLogin completes) can
- * still attach the previous session's headers.
- */
-/** Re-read auth tokens from localStorage. Called at module load and should be called after Zustand rehydration. */
-export function restoreFromStorage(): void {
-  if (!isBrowser) return;
-  // Access token is intentionally NOT restored — it lives in memory only and is
-  // re-minted from the httpOnly refresh cookie on startup (see authStore
-  // initSession → refreshCyrenzaToken). Tenant/workspace ids are non-sensitive
-  // scoping hints used to populate URL params and request bodies.
-  if (!tenantId) tenantId = safeGetItem('tenant_id');
-  if (!workspaceId) workspaceId = safeGetItem('workspace_id');
-}
-restoreFromStorage();
-
-// =============================================================================
-// REFRESH TOKEN LOGIC
-// =============================================================================
-
-async function refreshAccessToken(): Promise<string> {
-  try {
-    const { refreshCyrenzaToken } = await import('@/lib/auth/tokenExchange');
-    const data = await refreshCyrenzaToken();
-    return data.access_token;
-  } catch {
-    // Refresh failed — propagate so auth store redirects to login.
-    // Dev login should happen explicitly from authStore, not silently here.
-    throw new Error('Token refresh failed');
-  }
+/** Reset process-local response state after logout. */
+export function resetApiClientState(): void {
+  auth0ReauthenticationStarted = false;
 }
 
 // =============================================================================
@@ -151,29 +42,15 @@ export function setupInterceptors(client: AxiosInstance): void {
   // -------------------------------------------------------------------------
   client.interceptors.request.use(
     async (config: InternalAxiosRequestConfig) => {
+      if (pageExiting && ['get', 'head'].includes(config.method?.toLowerCase() || 'get')) {
+        throw new CanceledError('Page is leaving', config);
+      }
       // Skip auth for public endpoints (login, register, etc.). The client
       // helpers set `_skipAuth` directly on the config — no custom header is
       // ever emitted, so CORS preflight stays clean.
       if ((config as InternalAxiosRequestConfig & { _skipAuth?: boolean })._skipAuth) {
         return config;
       }
-
-      // Add access token
-      const token = getAccessToken();
-      if (token) {
-        config.headers.Authorization = `Bearer ${token}`;
-      }
-
-      // Tenant and workspace scope — NOT sent as headers.
-      // Backend v4 April 2026: confirmed dead weight.
-      //   X-Tenant-ID was only read by a dev-mode fallback in
-      //     cyrenza/auth/middleware.py::_dev_user (defaults to 'dev-tenant').
-      //     Production auth always reads tenant from JWT claims.
-      //   X-Workspace-ID was in the CORS allow_headers list but no handler
-      //     reads it — workspace scoping always flows through URL path /
-      //     query (?workspace_id=) / request body.
-      // The get/set helpers for tenant and workspace remain — they're still
-      // used to populate URL params and request bodies.
 
       // Add request ID for tracing
       config.headers['X-Request-ID'] = crypto.randomUUID();
@@ -189,6 +66,9 @@ export function setupInterceptors(client: AxiosInstance): void {
   client.interceptors.response.use(
     (response) => response,
     async (error: AxiosError) => {
+      // Navigation and revocation deliberately cancel reads. Preserve the
+      // cancellation instead of turning it into a network failure/retry.
+      if (isCancel(error)) throw error;
       const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean };
 
       // Network error - backend not reachable or request timed out
@@ -233,26 +113,15 @@ export function setupInterceptors(client: AxiosInstance): void {
       // bad credentials, not an expired session.
       const wasSkipAuth = (originalRequest as InternalAxiosRequestConfig & { _skipAuth?: boolean })._skipAuth;
       if (status === 401 && !originalRequest._retry && !wasSkipAuth) {
-        originalRequest._retry = true;
-
-        try {
-          // Prevent multiple refresh calls
-          if (!refreshPromise) {
-            refreshPromise = refreshAccessToken().finally(() => {
-              refreshPromise = null;
-            });
-          }
-
-          const newToken = await refreshPromise;
-          originalRequest.headers.Authorization = `Bearer ${newToken}`;
-          return client(originalRequest);
-        } catch {
-          // Refresh failed — just throw. Do NOT clearTokens() or dispatch
-          // auth:logout here. Doing so during devLogin nukes the freshly
-          // obtained token when the workspace-list call 401s.
-          // The auth store's logout() handles session termination explicitly.
-          throw new AuthError('Session expired', 'AUTH_SESSION_EXPIRED');
+        const code = (errorData?.code as string) || 'AUTH0_SESSION_REJECTED';
+        if (code === 'AUTH_SESSION_EXPIRED') {
+          startAuth0Reauthentication();
         }
+        throw new AuthError(
+          (errorData?.message as string) ||
+            'Your Cyrenza identity or organization access is not active',
+          code,
+        );
       }
 
       // Handle 403 - Forbidden
@@ -272,7 +141,7 @@ export function setupInterceptors(client: AxiosInstance): void {
         const message = match
           ? `You need ${match[2]} access on this workspace (you have ${match[1]}).`
           : ((errorData?.message as string) || detail || 'Access forbidden');
-        const err = new AuthError(message, code);
+        const err = new AuthError(message, code, 403);
         if (match) {
           (err as AuthError & { roleGap?: { have: string; need: string } }).roleGap = {
             have: match[1],

@@ -1,94 +1,30 @@
-"use client";
+import LandingHeader from "@/components/layout/LandingHeader";
+import Footer from "@/components/layout/Footer";
+import { CTASection } from "@/components/landing/CTASection";
 
-import { useEffect } from 'react';
-import { useLocation } from '@/lib/navigation';
-import LandingHeader from '@/components/layout/LandingHeader';
-import Footer from '@/components/layout/Footer';
-import { HeroSection } from '@/components/landing/HeroSection';
-import { StackedSections } from '@/components/landing/StackedSections';
-import { CTASection } from '@/components/landing/CTASection';
-import { FAQSection } from '@/components/landing/FAQSection';
-import { SEO } from '@/components/SEO';
-import { getPageSEO } from '@/config/seoConfig';
-import { 
-  generateOrganizationSchema,
-  generateWebSiteSchema,
-  generateSoftwareApplicationSchema,
-  generateSiteNavigationSchema
-} from '@/utils/richSnippets';
-
-export const Landing: React.FC = () => {
-  const location = useLocation();
-
-  useEffect(() => {
-    // Handle hash navigation when component mounts or location changes
-    if (location.hash) {
-      const sectionId = location.hash.replace('#', '');
-      const element = document.getElementById(sectionId);
-      if (element) {
-        // Small delay to ensure the page is fully rendered
-        setTimeout(() => {
-          element.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }, 100);
-      }
-    }
-  }, [location.hash]);
-
-  const homeSEO = getPageSEO('home');
-
-  // Generate comprehensive structured data for homepage
-  const structuredDataSchemas = [
-    generateOrganizationSchema({
-      name: 'Cyrenza',
-      url: 'https://www.cyrenza.com',
-      logo: 'https://www.cyrenza.com/cyrenza-logo.svg',
-      description: 'The AI platform for commercial real estate — Cyrenza turns deal documents into cited, signable investment and credit memos, every figure traced to its source. Built for CRE investment teams, REITs, and lenders.',
-      foundingDate: '2024',
-      sameAs: [
-        'https://twitter.com/CyrenzaAI',
-        'https://linkedin.com/company/cyrenza'
-      ],
-      contactPoint: [
-        {
-          '@type': 'ContactPoint',
-          contactType: 'sales',
-          email: 'sales@cyrenza.com',
-          areaServed: 'Worldwide',
-          availableLanguage: ['English']
-        }
-      ]
-    }),
-    generateWebSiteSchema({
-      name: 'Cyrenza — The AI platform for commercial real estate',
-      url: 'https://www.cyrenza.com',
-      potentialAction: {
-        '@type': 'SearchAction',
-        target: {
-          '@type': 'EntryPoint',
-          urlTemplate: 'https://www.cyrenza.com/search?q={search_term_string}'
-        },
-        'query-input': 'required name=search_term_string'
-      }
-    }),
-    generateSoftwareApplicationSchema(),
-    generateSiteNavigationSchema()
-  ];
-
+export const Landing = () => {
   return (
-    <div className="min-h-screen bg-white">
-      <SEO {...homeSEO} structuredData={structuredDataSchemas} />
+    <div className="flex min-h-screen flex-col bg-white text-black">
       <LandingHeader />
-      <HeroSection />
-      <StackedSections />
+
+      <main className="flex flex-1 items-center">
+        <div className="mx-auto w-full max-w-[76rem] px-4 py-24 md:px-6">
+          <h1 className="max-w-3xl text-5xl font-normal leading-tight tracking-[-0.025em] text-black md:text-7xl">
+            Why We’re Building Cyrenza
+          </h1>
+          <p className="mt-8 max-w-2xl text-lg font-normal leading-relaxed tracking-[-0.025em] text-black">
+            Commercial real estate firms do not lack expertise. Their professionals still have to carry consequential work across documents, data, spreadsheets and disconnected tools. We are building Cyrenza so a firm can give the system a defined assignment, the relevant evidence, approved assumptions and the required output, then receive completed work that can be examined and approved. Evidence, analysis, calculations and material issues remain connected throughout. Cyrenza is still being built, but the boundary is already clear: the system carries the production. The firm’s professionals provide judgment, approve the work and retain final authority.
+          </p>
+        </div>
+      </main>
+
       <CTASection
-        showSecurity
-        title="Built for the people who sign."
-        description="Cyrenza is launching with commercial real estate investment teams, REITs, and property-finance lenders. We take a small number of design partners — your deals, your standards, a memo you can defend."
-        industry="Commercial Real Estate"
-        ctaHref="/contact/sales"
-        ctaLabel="Request a pilot memo"
+        title="Work with Cyrenza"
+        description="Initial access is for principal CRE investors with active acquisition teams and eligible transactions."
+        industry="General"
+        ctaHref="/contact-sales"
+        ctaLabel="Request access"
       />
-      <FAQSection />
       <Footer />
     </div>
   );

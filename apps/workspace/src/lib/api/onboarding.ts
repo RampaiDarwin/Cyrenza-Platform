@@ -8,10 +8,7 @@
 
 import { get, patch } from './client';
 
-export interface OnboardingState {
-  dismissed: boolean;
-  enabled_industries: string[];
-}
+export type OnboardingState = import('./contract').ApiSchema<'FirmOnboardingState'>;
 
 export const onboardingApi = {
   /** Current cold-start state. Throws (403) for non-admin callers. */

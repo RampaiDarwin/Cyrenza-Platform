@@ -1,20 +1,19 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Check, ArrowRight, X } from 'lucide-react';
-import { useAuthStore, useUIStore } from '@/stores';
+import { Check, ArrowRight, X } from '@phosphor-icons/react';
+import { useAuthStore } from '@/stores';
 import { onboardingApi } from '@/lib/api/onboarding';
 import { connectionsApi } from '@/lib/api/connections';
-import { firmKnowledgeSeedApi } from '@/lib/api/firmKnowledgeSeed';
+import { navigateWorkspace } from '@/lib/workspace-navigation';
 
 /**
  * GetStartedChecklist — the first-run cold-start.
  *
  * A calm, dismissible "Get started" card on the Session landing that guides a
- * new firm through the three setup steps, each linking into a surface that
+ * new firm to connected sources, linking into a surface that
  * already exists. The moat is ambient first, so this never blocks the product
  * — it overlays (absolute) and disappears once complete or dismissed.
  *
- * Admin/owner-only (connecting + seeding are admin actions): if the
- * onboarding fetch 403s, the card simply doesn't render.
+ * Admin/owner-only: if the onboarding fetch 403s, the card does not render.
  */
 
 interface Step {
@@ -27,12 +26,9 @@ interface Step {
 
 export function GetStartedChecklist() {
   const workspaceId = useAuthStore((s) => s.currentWorkspaceId);
-  const setCurrentRoute = useUIStore((s) => s.setCurrentRoute);
 
   const [visible, setVisible] = useState(false);
-  const [industriesDone, setIndustriesDone] = useState(false);
   const [connectionsDone, setConnectionsDone] = useState(false);
-  const [priorWorkDone, setPriorWorkDone] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -50,20 +46,13 @@ export function GetStartedChecklist() {
         setVisible(false);
         return;
       }
-      setIndustriesDone((onb.enabled_industries?.length ?? 0) > 0);
       setVisible(true);
-      // Derive the other two steps best-effort (failures leave them "to do").
+      // A completed connection must come from the backend, not a local default.
       try {
         if (workspaceId) {
           const configured = await connectionsApi.listConfigured(workspaceId);
           if (alive) setConnectionsDone(configured.some((c) => c.is_active));
         }
-      } catch {
-        // rationale: best-effort step derivation; a failed check just shows the step as to-do
-      }
-      try {
-        const jobs = await firmKnowledgeSeedApi.list();
-        if (alive) setPriorWorkDone(jobs.length > 0);
       } catch {
         // rationale: best-effort step derivation; a failed check just shows the step as to-do
       }
@@ -84,25 +73,11 @@ export function GetStartedChecklist() {
 
   const steps: Step[] = [
     {
-      key: 'industries',
-      label: 'Set up your workspace',
-      description: 'Branding, locale, and your team',
-      done: industriesDone,
-      onClick: () => setCurrentRoute('settings'),
-    },
-    {
       key: 'connections',
       label: 'Connect your sources',
-      description: 'Email, drive, chat — the moat’s ongoing intake',
+      description: 'Email and file sources for Deal and firm evidence',
       done: connectionsDone,
-      onClick: () => setCurrentRoute('firm-knowledge'),
-    },
-    {
-      key: 'prior_work',
-      label: 'Seed your prior work',
-      description: 'Past memos give the moat instant depth',
-      done: priorWorkDone,
-      onClick: () => setCurrentRoute('firm-knowledge'),
+      onClick: () => navigateWorkspace('/settings/connectors'),
     },
   ];
 
@@ -110,15 +85,15 @@ export function GetStartedChecklist() {
   if (!visible || completed === steps.length) return null;
 
   return (
-    <div className="absolute bottom-6 right-6 z-20 w-80 border bg-card border-border shadow-lg">
+    <div className="absolute bottom-6 right-6 z-20 w-80 border border-border/40 bg-card shadow-lg">
       <div className="flex items-start justify-between px-4 py-3 border-b border-border">
         <div>
-          <h3 className="text-sm font-normal tracking-[-0.07em] text-foreground">Get started</h3>
+          <h3 className="text-sm font-normal tracking-[-0.025em] text-foreground">Get started</h3>
           <p className="text-caption text-muted-foreground">{completed} of {steps.length} complete</p>
         </div>
         <button
           onClick={dismiss}
-          className="p-1 -mr-1 text-muted-foreground hover:text-foreground transition-colors"
+          className="ui-control-copy p-1 -mr-1 text-muted-foreground hover:text-foreground transition-colors"
           aria-label="Dismiss get-started checklist"
         >
           <X className="w-4 h-4" />
@@ -130,7 +105,7 @@ export function GetStartedChecklist() {
             key={s.key}
             onClick={s.done ? undefined : s.onClick}
             disabled={s.done}
-            className={`w-full flex items-start gap-3 px-3 py-2 text-left transition-colors ${
+            className={`ui-control-copy w-full flex items-start gap-3 px-3 py-2 text-left transition-colors ${
               s.done ? 'opacity-60' : 'hover:bg-accent cursor-pointer'
             }`}
           >
@@ -142,7 +117,7 @@ export function GetStartedChecklist() {
               {s.done && <Check className="w-3 h-3" />}
             </span>
             <span className="flex-1 min-w-0">
-              <span className="block text-sm font-normal tracking-[-0.07em] text-foreground">{s.label}</span>
+              <span className="block    text-foreground">{s.label}</span>
               <span className="block text-caption text-muted-foreground">{s.description}</span>
             </span>
             {!s.done && <ArrowRight className="w-3.5 h-3.5 text-muted-foreground/50 mt-0.5 flex-shrink-0" />}

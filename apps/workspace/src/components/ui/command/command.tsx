@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Search } from 'lucide-react';
+import { MagnifyingGlass as Search } from '@phosphor-icons/react';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '../overlay/dotted-dialog';
 
 // Simple cn utility function for className merging
@@ -75,7 +75,7 @@ export const Command: React.FC<CommandProps> = ({ className, children, onValueCh
   return (
     <CommandContext.Provider value={{ search, setSearch: handleSearchChange, onValueChange }}>
       <div className={cn(
-        "flex h-full w-full flex-col overflow-hidden rounded-lg bg-white text-gray-900",
+        "flex h-full w-full flex-col overflow-hidden rounded-lg bg-card text-foreground",
         className
       )}>
         {children}
@@ -90,7 +90,7 @@ export const CommandDialog: React.FC<CommandDialogProps> = ({ open, onOpenChange
       <DialogContent className="overflow-hidden p-0 max-w-md">
         <DialogTitle className="sr-only">Command Palette</DialogTitle>
         <DialogDescription className="sr-only">Search commands and actions</DialogDescription>
-        <Command className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:font-normal [&_[cmdk-group-heading]]:text-gray-600">
+        <Command className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:font-normal [&_[cmdk-group-heading]]:text-muted-foreground">
           {children}
         </Command>
       </DialogContent>
@@ -133,7 +133,7 @@ export const CommandInput: React.FC<CommandInputProps> = ({
         onChange={handleChange}
         placeholder={placeholder}
         className={cn(
-          "flex h-10 w-full rounded-lg bg-transparent py-2 text-sm outline-none placeholder:text-gray-400 disabled:cursor-not-allowed disabled:opacity-50",
+          "flex h-10 w-full rounded-lg bg-transparent py-2 text-sm outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50",
           className
         )}
       />
@@ -151,7 +151,7 @@ export const CommandList: React.FC<CommandListProps> = ({ className, children })
 
 export const CommandEmpty: React.FC<CommandEmptyProps> = ({ children, className }) => {
   return (
-    <div className={cn("py-4 text-center text-sm text-gray-600", className)}>
+    <div className={cn("py-4 text-center text-sm text-muted-foreground", className)}>
       {children}
     </div>
   );
@@ -159,9 +159,9 @@ export const CommandEmpty: React.FC<CommandEmptyProps> = ({ children, className 
 
 export const CommandGroup: React.FC<CommandGroupProps> = ({ heading, className, children }) => {
   return (
-    <div className={cn("overflow-hidden p-1 text-gray-900", className)}>
+    <div className={cn("overflow-hidden p-1 text-foreground", className)}>
       {heading && (
-        <div className="px-2 py-1.5 text-xs font-normal text-gray-600">
+        <div className="px-2 py-1.5 text-xs font-normal text-muted-foreground">
           {heading}
         </div>
       )}

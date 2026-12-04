@@ -19,7 +19,6 @@ import type {
   ConversationArtifactSummary,
   ArtifactVersion,
 } from '@/lib/api/artifacts';
-import type { ArtifactRevisionDiff } from '@/lib/api/types';
 
 // =============================================================================
 // QUERY KEYS
@@ -31,8 +30,6 @@ export const artifactKeys = {
     [...artifactKeys.all, 'conversation', conversationId] as const,
   preview: (artifactId: string) => [...artifactKeys.all, 'preview', artifactId] as const,
   versions: (artifactId: string) => [...artifactKeys.all, 'versions', artifactId] as const,
-  revisionsDiff: (artifactId: string) =>
-    [...artifactKeys.all, 'revisions-diff', artifactId] as const,
 };
 
 // =============================================================================
@@ -44,9 +41,12 @@ export const artifactKeys = {
  * Returns an empty array while disabled (no conversation selected).
  */
 export function useConversationArtifacts(conversationId: string | null | undefined) {
+  const isAuthoritativeConversation = Boolean(
+    conversationId && !conversationId.startsWith('temp-'),
+  );
   return useQuery({
     queryKey: artifactKeys.conversation(conversationId ?? ''),
-    enabled: !!conversationId,
+    enabled: isAuthoritativeConversation,
     queryFn: (): Promise<ConversationArtifactSummary[]> =>
       artifactsApi.getByConversation(conversationId!),
     staleTime: 30_000,
@@ -75,23 +75,6 @@ export function useArtifactVersions(artifactId: string | null | undefined, enabl
     queryKey: artifactKeys.versions(artifactId ?? ''),
     enabled: enabled && !!artifactId,
     queryFn: (): Promise<ArtifactVersion[]> => artifactsApi.listVersions(artifactId!),
-    staleTime: 60_000,
-  });
-}
-
-/**
- * v4 late-April 2026 (Tranche 12) — per-revision diff across retry iterations.
- * Powers the "View changes" link when `synthesis.version > 1`.
- */
-export function useArtifactRevisionsDiff(
-  artifactId: string | null | undefined,
-  enabled = true,
-) {
-  return useQuery({
-    queryKey: artifactKeys.revisionsDiff(artifactId ?? ''),
-    enabled: enabled && !!artifactId,
-    queryFn: (): Promise<ArtifactRevisionDiff[]> =>
-      artifactsApi.getRevisionsDiff(artifactId!),
     staleTime: 60_000,
   });
 }

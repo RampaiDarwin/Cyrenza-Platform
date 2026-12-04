@@ -6,7 +6,7 @@
  */
 
 import React from 'react';
-import { Upload, CheckCircle2, AlertCircle, X } from 'lucide-react';
+import { UploadSimple as Upload, CheckCircle as CheckCircle2, WarningCircle as AlertCircle, X } from '@phosphor-icons/react';
 
 export interface AttachmentProgress {
   id: string;
@@ -14,16 +14,19 @@ export interface AttachmentProgress {
   progress: number; // 0-100
   status: 'uploading' | 'completed' | 'error';
   error?: string;
+  canRetry?: boolean;
 }
 
 interface AttachmentProgressBarProps {
   attachments: AttachmentProgress[];
   onRemove?: (id: string) => void;
+  onRetry?: (id: string) => void;
 }
 
 export const AttachmentProgressBar: React.FC<AttachmentProgressBarProps> = ({
   attachments,
   onRemove,
+  onRetry,
 }) => {
   if (attachments.length === 0) {
     return null;
@@ -58,10 +61,13 @@ export const AttachmentProgressBar: React.FC<AttachmentProgressBarProps> = ({
               </span>
             )}
 
-            {onRemove && (
+            {attachment.canRetry && onRetry && <button type="button" onClick={() => onRetry(attachment.id)} className="ui-control-copy text-xs underline">Retry import</button>}
+            {onRemove && attachment.status !== 'uploading' && (
               <button
+                type="button"
+                aria-label={`Dismiss ${attachment.name}`}
                 onClick={() => onRemove(attachment.id)}
-                className="text-muted-foreground hover:text-foreground p-0.5"
+                className="ui-control-copy text-muted-foreground hover:text-foreground p-0.5"
               >
                 <X className="w-3 h-3" />
               </button>

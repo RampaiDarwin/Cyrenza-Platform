@@ -1,539 +1,229 @@
-/**
- * History — Sessions History page.
- *
- * Lists every conversation in the workspace, grouped by recency
- * (Today / Yesterday / Last 7 days / Last 30 days / Older). Page chrome
- * (description, search input, count row, empty-state card) follows the
- * Workflows / Briefs convention so the visual grammar is shared.
- */
-
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useState } from 'react';
+import { DotsThree as MoreHorizontal, Plus } from '@phosphor-icons/react';
+import { useConversationHistory } from '@/hooks/useConversationHistory';
+import { SearchField } from '@/components/ui/forms/search-field';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/data-display/table';
+import { Button } from '@/components/ui/primitives/button';
+import { Input } from '@/components/ui/primitives/input';
+import { Skeleton } from '@/components/ui/primitives/skeleton';
+import { EmptyState } from '@/components/ui/feedback/empty-state';
 import {
-  MoreHorizontal,
-  Edit2,
-  Trash2,
-  Share2,
-  ArrowRightLeft,
-  MessageCirclePlus,
-  X,
-  Loader2,
-  History as HistoryIcon,
-} from 'lucide-react';
-import { useFlatConversations } from '@/hooks/useChatConversations';
-import { useChatStore, useUIStore, useWorkspacesStore } from '@/stores';
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem,
+  DropdownMenuSeparator, DropdownMenuTrigger,
+} from '@/components/ui/overlay/dropdown-menu';
+import {
+  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
+} from '@/components/ui/overlay/dotted-dialog';
+import { navigateWorkspace } from '@/lib/workspace-navigation';
 import { resolveConversationTitle, resolveTitleForEditing } from '@/lib/conversation/title';
-import { formatRelativeTime } from '@/utils';
-import { cn } from '@/lib/utils';
-
-// =============================================================================
-// GROUPING — bucket by recency
-// =============================================================================
-
-type Bucket = 'today' | 'yesterday' | 'week' | 'month' | 'older';
-
-const BUCKET_LABEL: Record<Bucket, string> = {
-  today: 'Today',
-  yesterday: 'Yesterday',
-  week: 'Last 7 days',
-  month: 'Last 30 days',
-  older: 'Older',
-};
-
-const BUCKET_ORDER: Bucket[] = ['today', 'yesterday', 'week', 'month', 'older'];
-
-function bucketFor(updatedAt: string): Bucket {
-  const ts = new Date(updatedAt).getTime();
-  if (Number.isNaN(ts)) return 'older';
-  const now = Date.now();
-  const startOfToday = new Date();
-  startOfToday.setHours(0, 0, 0, 0);
-  const startOfYesterday = startOfToday.getTime() - 24 * 60 * 60 * 1000;
-  if (ts >= startOfToday.getTime()) return 'today';
-  if (ts >= startOfYesterday) return 'yesterday';
-  if (now - ts < 7 * 24 * 60 * 60 * 1000) return 'week';
-  if (now - ts < 30 * 24 * 60 * 60 * 1000) return 'month';
-  return 'older';
-}
-
-// =============================================================================
-// HISTORY PAGE
-// =============================================================================
+import { formatProductDate, formatProductDateTime } from '@/lib/product-language';
+import { notify } from '@/lib/notify';
+import { useChatStore } from '@/stores';
+import { chatApi } from '@/lib/api/chat';
+import { queryClient } from '@/lib/react-query';
+import { conversationPath } from '@/lib/product-routes';
 
 export function History() {
   const {
-    conversations: rqConversations,
-    isLoading,
-    hasNextPage,
-    fetchNextPage,
-    isFetchingNextPage,
-  } = useFlatConversations();
-
-  const zustandConversations = useChatStore((s) => s.conversations);
-  const conversations = useMemo(() => {
-    const serverConvs = rqConversations.map((c) => {
-      const z = zustandConversations.get(c.id);
-      return {
-        id: c.id,
-        title: z?.title || c.title,
-        agent_id: c.agent_id,
-        created_at: c.created_at,
-        updated_at: z?.updated_at || c.updated_at,
-        is_pinned: z?.is_pinned || false,
-        last_message: c.last_message,
-      };
-    });
-    const serverIds = new Set(serverConvs.map((c) => c.id));
-    const localOnly = Array.from(zustandConversations.values())
-      .filter((c) => c.id && !serverIds.has(c.id))
-      .map((c) => ({
-        id: c.id,
-        title: c.title,
-        agent_id: c.agent_id,
-        created_at: c.created_at,
-        updated_at: c.updated_at,
-        is_pinned: c.is_pinned,
-        last_message: c.metadata?.last_message_preview,
-      }));
-    return [...localOnly, ...serverConvs];
-  }, [rqConversations, zustandConversations]);
-
-  const streamingConversationId = useChatStore((s) =>
-    s.streaming.isStreaming ? s.currentConversationId : null,
+    conversations, isLoading, isError, hasNextPage,
+    fetchNextPage, isFetchingNextPage, refetch,
+  } = useConversationHistory(true);
+  const selectConversation = useChatStore((state) => state.selectConversation);
+  const deleteConversation = useChatStore((state) => state.deleteConversation);
+  const updateConversationTitle = useChatStore((state) => state.updateConversationTitle);
+  const createConversation = useChatStore((state) => state.createConversation);
+  const streamingConversationId = useChatStore((state) =>
+    state.streaming.isStreaming ? state.currentConversationId : null,
   );
+  const [search, setSearch] = useState('');
+  const [renameTarget, setRenameTarget] = useState<{ id: string; title: string } | null>(null);
+  const [name, setName] = useState('');
+  const [busy, setBusy] = useState(false);
+  const query = search.trim().toLowerCase();
+  const rows = conversations.map((conversation) => ({
+    ...conversation,
+    displayTitle: resolveConversationTitle({
+      title: conversation.title,
+      lastMessage: conversation.last_message,
+      isStreamingWithoutTitle: conversation.id === streamingConversationId,
+    }),
+  })).filter((conversation) => conversation.displayTitle.toLowerCase().includes(query));
 
-  const selectConversation = useChatStore((s) => s.selectConversation);
-  const deleteConversation = useChatStore((s) => s.deleteConversation);
-  const updateConversationTitle = useChatStore((s) => s.updateConversationTitle);
-  const createConversation = useChatStore((s) => s.createConversation);
-  const setCurrentRoute = useUIStore((s) => s.setCurrentRoute);
-  const currentWorkspaceId = useWorkspacesStore((s) => s.currentWorkspaceId);
-  const allWorkspaces = useWorkspacesStore((s) => s.workspaces);
-  const workspacesList = useMemo(
-    () => Array.from(allWorkspaces.values()),
-    [allWorkspaces],
-  );
+  const openConversation = (id: string) => {
+    selectConversation(id);
+    const conversation = conversations.find((item) => item.id === id);
+    navigateWorkspace(conversationPath(conversation || { id }));
+  };
 
-  // ===== Local state =====
-
-  const [searchQuery, setSearchQuery] = useState('');
-  const [renamingId, setRenamingId] = useState<string | null>(null);
-  const [renameValue, setRenameValue] = useState('');
-  const [activeMenu, setActiveMenu] = useState<string | null>(null);
-  const [movePickerId, setMovePickerId] = useState<string | null>(null);
-  const menuRef = useRef<HTMLDivElement | null>(null);
-
-  // Close menu on outside click — same pattern Vault uses for its folder
-  // 3-dot dropdown.
-  useEffect(() => {
-    if (!activeMenu) return;
-    const handleClickOutside = (e: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-        setActiveMenu(null);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [activeMenu]);
-
-  // ===== Filtered + grouped =====
-
-  const grouped = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    const match = (c: typeof conversations[number]) => {
-      if (!q) return true;
-      const title = resolveConversationTitle({
-        title: c.title,
-        lastMessage: c.last_message,
-        isStreamingWithoutTitle: c.id === streamingConversationId,
-      }).toLowerCase();
-      return title.includes(q);
-    };
-
-    const buckets: Record<Bucket, typeof conversations> = {
-      today: [],
-      yesterday: [],
-      week: [],
-      month: [],
-      older: [],
-    };
-    for (const c of conversations) {
-      if (!match(c)) continue;
-      buckets[bucketFor(c.updated_at)].push(c);
-    }
-    return buckets;
-  }, [conversations, searchQuery, streamingConversationId]);
-
-  const totalCount = useMemo(
-    () =>
-      grouped.today.length +
-      grouped.yesterday.length +
-      grouped.week.length +
-      grouped.month.length +
-      grouped.older.length,
-    [grouped],
-  );
-
-  // ===== Handlers =====
-
-  const handleOpen = useCallback(
-    (id: string) => {
-      selectConversation(id);
-      setCurrentRoute('session');
-    },
-    [selectConversation, setCurrentRoute],
-  );
-
-  const handleStartNew = useCallback(() => {
+  const startInstruction = () => {
     createConversation();
-    setCurrentRoute('session');
-  }, [createConversation, setCurrentRoute]);
+    navigateWorkspace('/home');
+  };
 
-  const handleSubmitRename = useCallback(
-    (id: string, currentTitle: string) => {
-      const trimmed = renameValue.trim();
-      if (trimmed && trimmed !== currentTitle) {
-        updateConversationTitle(id, trimmed);
-      }
-      setRenamingId(null);
-      setRenameValue('');
-    },
-    [renameValue, updateConversationTitle],
-  );
+  const renameConversation = async () => {
+    if (!renameTarget || !name.trim()) return;
+    setBusy(true);
+    try {
+      await updateConversationTitle(renameTarget.id, name.trim());
+      await refetch();
+      setRenameTarget(null);
+    } catch (error) {
+      notify.error(error instanceof Error ? error.message : 'The conversation could not be renamed.');
+    } finally {
+      setBusy(false);
+    }
+  };
 
-  // Infinite scroll — IntersectionObserver on a sentinel.
-  const sentinelRef = useRef<HTMLDivElement | null>(null);
-  const sentinelCallback = useCallback(
-    (node: HTMLDivElement | null) => {
-      sentinelRef.current = node;
-      if (!node || !hasNextPage || isFetchingNextPage) return;
-      const observer = new IntersectionObserver(
-        (entries) => {
-          if (entries[0]?.isIntersecting) fetchNextPage();
-        },
-        { rootMargin: '200px' },
-      );
-      observer.observe(node);
-      return () => observer.disconnect();
-    },
-    [hasNextPage, isFetchingNextPage, fetchNextPage],
-  );
+  const removeConversation = async (id: string) => {
+    setBusy(true);
+    try {
+      await deleteConversation(id);
+    } catch (error) {
+      notify.error(error instanceof Error ? error.message : 'The conversation could not be deleted.');
+    } finally {
+      // Refresh the shared history after success or rollback, including rows
+      // that were loaded only in the server list.
+      await refetch();
+      setBusy(false);
+    }
+  };
 
-  // ===== Render =====
+  const restoreConversation = async (id: string) => {
+    setBusy(true);
+    try { await chatApi.restoreConversation(id); await queryClient.invalidateQueries({ queryKey: ['conversations'] }); await refetch(); }
+    catch (error) { notify.error(error instanceof Error ? error.message : 'The conversation could not be restored.'); }
+    finally { setBusy(false); }
+  };
 
   return (
-    <div className="h-full overflow-y-auto overscroll-none transition-colors duration-200 bg-background">
-      <div className="w-full max-w-7xl mx-auto px-4 md:px-6 py-12 pb-6">
-        {/* Description — matches Workflows / Briefs */}
-        <p className="text-sm font-normal tracking-[-0.07em] mb-6 text-muted-foreground">
-          Every session you've started in this workspace. Search by title, jump back in, or clean up.
-        </p>
+    <div className="h-full overflow-y-auto overscroll-none bg-background">
+      <div className="w-full px-6 py-10 md:px-8">
+        <div className="mb-6 flex min-w-0 items-center gap-2 overflow-x-auto pb-1">
+          <SearchField
+            containerClassName="min-w-[14rem] max-w-sm flex-1"
+            placeholder="Find in history"
+            aria-label="Find in history"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+          <Button type="button" size="sm" className="ml-auto h-8 shrink-0 gap-1.5" onClick={startInstruction}>
+            <Plus className="h-3.5 w-3.5" />
+            New instruction
+          </Button>
+        </div>
 
-        {/* Search + status row — pattern lifted from Workflows.tsx so the
-            input chrome (bg-muted, no border, inset magnifying glass) is
-            identical across pages. */}
-        <div className="flex items-center justify-between mb-6">
-          <div className="relative w-full md:w-[calc(33.333%-2px)]">
-            <input
-              type="text"
-              placeholder="Find sessions..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-8 pr-3 py-2 rounded-none border-0 text-sm font-normal tracking-[-0.07em] focus:outline-none focus:ring-0 transition-all bg-muted text-foreground placeholder:text-muted-foreground"
-            />
-            <div className="absolute inset-y-0 left-0 flex items-center pl-3">
-              <svg
-                className="w-4 h-4 text-muted-foreground"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-              >
-                <circle cx="11" cy="11" r="8" />
-                <path d="M21 21l-4.35-4.35" />
-              </svg>
-            </div>
+        {isError && conversations.length > 0 && (
+          <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-3 border border-border/40 bg-card px-4 py-3 text-sm">
+            <span>History could not be refreshed. Showing previously loaded conversations.</span>
+            <Button type="button" size="sm" variant="ghost" onClick={() => void refetch()}>Try again</Button>
           </div>
+        )}
 
-          <button
-            onClick={handleStartNew}
-            className="px-3 py-1.5 text-xs font-normal tracking-[-0.07em] transition-colors bg-foreground text-background hover:opacity-90 inline-flex items-center gap-1.5"
-          >
-            <MessageCirclePlus className="w-3.5 h-3.5" />
-            New Session
-          </button>
-        </div>
+        {isLoading && conversations.length === 0 ? (
+          <div role="status" aria-label="Loading history" className="space-y-3">
+            {Array.from({ length: 5 }, (_, index) => <Skeleton key={index} className="h-[38px] w-full" />)}
+          </div>
+        ) : isError && conversations.length === 0 ? (
+          <EmptyState
+            title="History unavailable"
+            description="Your previous conversations could not be loaded."
+            action={<Button size="sm" onClick={() => void refetch()}>Try again</Button>}
+          />
+        ) : rows.length === 0 ? (
+          <EmptyState
+            title={query ? (hasNextPage ? 'No matches in loaded history' : 'No matching conversations') : 'No previous instructions'}
+            description={query
+              ? (hasNextPage ? 'Try another title or load more history to search older conversations.' : 'Try another title or clear your search.')
+              : 'Start a new instruction to work with the Assistant.'}
+            action={query
+              ? <Button size="sm" variant="secondary" onClick={() => setSearch('')}>Clear search</Button>
+              : undefined}
+          />
+        ) : (
+          <Table variant="register" aria-label="History" className="min-w-[480px] table-fixed text-left text-foreground">
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                <TableHead className="h-8 px-3 py-0 text-foreground">Conversation</TableHead>
+                <TableHead className="h-8 w-36 px-3 py-0 text-foreground">Updated</TableHead>
+                <TableHead className="h-8 w-10 p-0 text-foreground"><span className="sr-only">Actions</span></TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {rows.map((conversation) => (
+                <TableRow key={conversation.id} className="group text-sm">
+                  <TableCell className="h-[38px] px-3 py-0">
+                    <button
+                      type="button"
+                      title={conversation.displayTitle}
+                      onClick={() => openConversation(conversation.id)}
+                      className="block max-w-full truncate text-left hover:underline"
+                    >
+                      {conversation.displayTitle}
+                    </button>
+                    {conversation.is_archived && <span className="text-xs text-muted-foreground">Archived</span>}
+                  </TableCell>
+                  <TableCell className="h-[38px] px-3 py-0 text-xs" title={formatProductDateTime(conversation.updated_at)}>
+                    {formatProductDate(conversation.updated_at)}
+                  </TableCell>
+                  <TableCell className="h-[38px] p-0 pr-1">
+                    <DropdownMenu modal={false}>
+                      <DropdownMenuTrigger asChild>
+                        <button
+                          type="button"
+                          aria-label={`Actions for ${conversation.displayTitle}`}
+                          className="ui-control-copy no-min-height ml-auto flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground opacity-0 hover:bg-accent hover:text-foreground group-hover:opacity-100 group-focus-within:opacity-100 data-[state=open]:opacity-100 [@media(hover:none)]:opacity-100"
+                        >
+                          <MoreHorizontal className="h-4 w-4" />
+                        </button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="w-44">
+                        <DropdownMenuItem onSelect={() => openConversation(conversation.id)}>Open conversation</DropdownMenuItem>
+                        <DropdownMenuItem disabled={busy || conversation.id === streamingConversationId} onSelect={() => {
+                          setRenameTarget({ id: conversation.id, title: conversation.displayTitle });
+                          setName(resolveTitleForEditing({ title: conversation.title, lastMessage: conversation.last_message }));
+                        }}>Rename</DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        {conversation.is_archived ? <DropdownMenuItem disabled={busy} onSelect={() => void restoreConversation(conversation.id)}>Restore conversation</DropdownMenuItem> : <DropdownMenuItem
+                          disabled={busy || conversation.id === streamingConversationId}
+                          className="text-destructive focus:text-destructive"
+                          onSelect={() => void removeConversation(conversation.id)}
+                        >Archive</DropdownMenuItem>}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
 
-        {/* Count row — same shape as Workflows' count + filters row. */}
-        <div className="flex items-center justify-between flex-wrap gap-2 mb-6">
-          <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
-            {isLoading && conversations.length === 0
-              ? 'Loading…'
-              : `${totalCount} session${totalCount !== 1 ? 's' : ''}`}
-          </p>
-        </div>
-
-        {/* Content — empty state mirrors Workflows' card-empty pattern;
-            populated state shows grouped sections of rows. */}
-        <div className="max-w-7xl">
-          {isLoading && conversations.length === 0 ? (
-            <div className="text-center py-20 border bg-card border-border">
-              <div className="inline-flex items-center justify-center w-16 h-16 mb-4">
-                <div className="w-5 h-5 border-2 border-muted-foreground/30 border-t-foreground animate-spin rounded-full" />
-              </div>
-              <p className="text-sm font-normal tracking-[-0.07em] text-muted-foreground">
-                Loading sessions…
-              </p>
-            </div>
-          ) : totalCount === 0 ? (
-            <div className="text-center py-20 border bg-card border-border">
-              <div className="inline-flex items-center justify-center w-16 h-16 mb-4">
-                <HistoryIcon className="w-8 h-8 text-muted-foreground" />
-              </div>
-              <h3 className="text-sm font-normal tracking-[-0.07em] mb-2 text-foreground">
-                {searchQuery ? 'No sessions found' : 'No sessions yet'}
-              </h3>
-              <p className="text-sm font-normal tracking-[-0.07em] max-w-md mx-auto mb-6 text-muted-foreground">
-                {searchQuery ? (
-                  <button
-                    onClick={() => setSearchQuery('')}
-                    className="underline hover:text-foreground transition-colors"
-                  >
-                    Clear search
-                  </button>
-                ) : (
-                  'Start a session to begin building your firm’s knowledge — every conversation lands here.'
-                )}
-              </p>
-              {!searchQuery && (
-                <button
-                  onClick={handleStartNew}
-                  className="px-3 py-1.5 text-xs font-normal tracking-[-0.07em] transition-colors bg-foreground text-background hover:opacity-90 inline-flex items-center gap-1.5"
-                >
-                  <MessageCirclePlus className="w-3.5 h-3.5" />
-                  Start a session
-                </button>
-              )}
-            </div>
-          ) : (
-            <div className="space-y-8">
-              {BUCKET_ORDER.map((bucket) => {
-                const items = grouped[bucket];
-                if (items.length === 0) return null;
-                return (
-                  <section key={bucket}>
-                    {/* Bucket label sits flush at x=0 of the content area
-                        so it lines up with the count row above ("N sessions")
-                        and the description, plus with each row's title
-                        below. Same secondary typography ramp used for
-                        count rows / column headers across Workflows,
-                        Briefs, Vault — no uppercase, no wide tracking. */}
-                    <h2 className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mb-2">
-                      {BUCKET_LABEL[bucket]}
-                    </h2>
-                    <ul className="space-y-px">
-                      {items.map((conv) => {
-                        const title = resolveConversationTitle({
-                          title: conv.title,
-                          lastMessage: conv.last_message,
-                          isStreamingWithoutTitle: conv.id === streamingConversationId,
-                        });
-                        const isRenaming = renamingId === conv.id;
-                        const isMenuOpen = activeMenu === conv.id;
-                        return (
-                          <li
-                            key={conv.id}
-                            // No px-3 on the row so the title sits flush at
-                            // x=0 — aligned with the bucket label above and
-                            // the count row at the page top. Hover bg
-                            // (`-mx-2 px-2`) extends slightly past the
-                            // content for breathing room without adding a
-                            // visible left inset to the title text itself.
-                            className="group relative flex items-center gap-3 -mx-2 px-2 h-12 rounded-md hover:bg-foreground/5 transition-colors"
-                          >
-                            {isRenaming ? (
-                              <input
-                                type="text"
-                                autoFocus
-                                value={renameValue}
-                                onChange={(e) => setRenameValue(e.target.value)}
-                                onBlur={() => handleSubmitRename(conv.id, title)}
-                                onKeyDown={(e) => {
-                                  if (e.key === 'Enter') {
-                                    e.preventDefault();
-                                    handleSubmitRename(conv.id, title);
-                                  } else if (e.key === 'Escape') {
-                                    setRenamingId(null);
-                                    setRenameValue('');
-                                  }
-                                }}
-                                className="flex-1 bg-transparent border-0 outline-none text-sm font-normal tracking-[-0.07em] text-foreground"
-                              />
-                            ) : (
-                              <button
-                                onClick={() => handleOpen(conv.id)}
-                                className="flex-1 min-w-0 flex items-center gap-2 text-left"
-                              >
-                                <span className="text-sm font-normal tracking-[-0.07em] text-foreground truncate">
-                                  {title}
-                                </span>
-                                <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground flex-shrink-0">
-                                  {formatRelativeTime(conv.updated_at)}
-                                </span>
-                              </button>
-                            )}
-
-                            {/* 3-dot menu — pixel-matches the Vault folder
-                                grid dropdown (Vault.tsx). Same container
-                                shape (w-32, py-1, rounded-lg, shadow-lg,
-                                border, bg-popover), same item styling
-                                (mx-1.5 px-2 py-1, text-xs, gap-2.5,
-                                rounded-lg, hover:bg-accent), same icon
-                                size (w-3 h-3), same red-500 destructive
-                                action. */}
-                            {!isRenaming && (
-                              <div
-                                className="relative flex-shrink-0"
-                                ref={isMenuOpen ? menuRef : null}
-                              >
-                                <button
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setActiveMenu(isMenuOpen ? null : conv.id);
-                                  }}
-                                  className={cn(
-                                    'p-1 rounded opacity-0 group-hover:opacity-100 transition-opacity hover:bg-accent',
-                                    isMenuOpen && 'opacity-100',
-                                  )}
-                                >
-                                  <MoreHorizontal className="w-4 h-4 text-muted-foreground" />
-                                </button>
-                                {isMenuOpen && (
-                                  <div
-                                    className="absolute right-0 top-full mt-1 w-32 py-1 rounded-lg shadow-lg border z-50 overflow-hidden bg-popover border-border"
-                                    onClick={(e) => e.stopPropagation()}
-                                  >
-                                    <button
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        setRenamingId(conv.id);
-                                        setRenameValue(
-                                          resolveTitleForEditing({
-                                            title: conv.title,
-                                            lastMessage: conv.last_message,
-                                          }),
-                                        );
-                                        setActiveMenu(null);
-                                      }}
-                                      className="w-[calc(100%-12px)] mx-1.5 px-2 py-1 text-left text-xs font-normal tracking-[-0.07em] flex items-center gap-2.5 rounded-lg transition-all hover:bg-accent text-foreground"
-                                    >
-                                      <Edit2 className="w-3 h-3" />
-                                      Rename
-                                    </button>
-                                    {workspacesList.length > 1 && (
-                                      <button
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          setMovePickerId(conv.id);
-                                          setActiveMenu(null);
-                                        }}
-                                        className="w-[calc(100%-12px)] mx-1.5 px-2 py-1 text-left text-xs font-normal tracking-[-0.07em] flex items-center gap-2.5 rounded-lg transition-all hover:bg-accent text-foreground"
-                                      >
-                                        <ArrowRightLeft className="w-3 h-3" />
-                                        Move to…
-                                      </button>
-                                    )}
-                                    {workspacesList.length > 1 && (
-                                      <button
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          setMovePickerId(conv.id);
-                                          setActiveMenu(null);
-                                        }}
-                                        className="w-[calc(100%-12px)] mx-1.5 px-2 py-1 text-left text-xs font-normal tracking-[-0.07em] flex items-center gap-2.5 rounded-lg transition-all hover:bg-accent text-foreground"
-                                      >
-                                        <Share2 className="w-3 h-3" />
-                                        Share to…
-                                      </button>
-                                    )}
-                                    <button
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        void deleteConversation(conv.id);
-                                        setActiveMenu(null);
-                                      }}
-                                      className="w-[calc(100%-12px)] mx-1.5 px-2 py-1 text-left text-xs font-normal tracking-[-0.07em] flex items-center gap-2.5 rounded-lg transition-all text-red-500 hover:bg-accent"
-                                    >
-                                      <Trash2 className="w-3 h-3" />
-                                      Delete
-                                    </button>
-                                  </div>
-                                )}
-                              </div>
-                            )}
-
-                            {movePickerId === conv.id && (
-                              <div
-                                className="absolute right-3 top-full z-40 mt-1 w-56 py-1 bg-popover border border-border rounded-md shadow-lg"
-                                onMouseLeave={() => setMovePickerId(null)}
-                              >
-                                <p className="px-3 py-1 text-[10px] font-normal tracking-[-0.07em] uppercase text-muted-foreground">
-                                  Move to
-                                </p>
-                                {workspacesList
-                                  .filter((w) => w.workspace_id !== currentWorkspaceId)
-                                  .map((w) => (
-                                    <button
-                                      key={w.workspace_id}
-                                      onClick={async (e) => {
-                                        e.stopPropagation();
-                                        try {
-                                          const { chatApi } = await import('@/lib/api/chat');
-                                          await chatApi.moveConversation(conv.id, w.workspace_id);
-                                          void deleteConversation(conv.id);
-                                        } catch {
-                                          /* silent */
-                                        }
-                                        setMovePickerId(null);
-                                      }}
-                                      className="w-full flex items-center justify-between gap-2 px-3 py-1.5 text-xs font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground hover:bg-foreground/5 transition-colors text-left"
-                                    >
-                                      <span className="truncate">{w.name}</span>
-                                      {w.is_personal && (
-                                        <span className="text-[10px] text-muted-foreground/60">(P)</span>
-                                      )}
-                                    </button>
-                                  ))}
-                                <button
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setMovePickerId(null);
-                                  }}
-                                  className="w-full flex items-center gap-2 px-3 py-1.5 text-xs font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground hover:bg-foreground/5 transition-colors text-left border-t border-border/60 mt-1"
-                                >
-                                  <X className="w-3 h-3" />
-                                  Cancel
-                                </button>
-                              </div>
-                            )}
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </section>
-                );
-              })}
-
-              {/* Infinite scroll sentinel */}
-              <div ref={sentinelCallback} className="h-4" />
-              {isFetchingNextPage && (
-                <div className="flex items-center justify-center py-4 text-muted-foreground">
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                </div>
-              )}
-            </div>
-          )}
-        </div>
+        {conversations.length > 0 && (
+          <div className="flex items-center justify-between gap-3 py-3 text-xs text-muted-foreground">
+            <span>{rows.length} conversation{rows.length === 1 ? '' : 's'}{hasNextPage ? ' shown · more available' : ''}</span>
+            {hasNextPage && (
+              <Button type="button" variant="ghost" size="sm" disabled={isFetchingNextPage} onClick={() => void fetchNextPage()}>
+                {isFetchingNextPage ? 'Loading…' : 'Load more'}
+              </Button>
+            )}
+          </div>
+        )}
       </div>
+
+      <Dialog open={Boolean(renameTarget)} onOpenChange={(open) => { if (!open && !busy) setRenameTarget(null); }}>
+        <DialogContent className="workspace-edit-menu max-w-md border-0 bg-popover shadow-md">
+          <form onSubmit={(event) => { event.preventDefault(); void renameConversation(); }}>
+            <DialogHeader>
+              <DialogTitle className="text-base font-medium leading-5 text-foreground">Rename conversation</DialogTitle>
+              <DialogDescription className="truncate text-[13px] leading-5">{renameTarget?.title}</DialogDescription>
+            </DialogHeader>
+            <Input aria-label="Conversation title" className="my-4 h-9 border-0 bg-muted shadow-none" value={name} onChange={(event) => setName(event.target.value)} disabled={busy} autoFocus />
+            <DialogFooter>
+              <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => setRenameTarget(null)}>Cancel</Button>
+              <Button type="submit" size="sm" disabled={busy || !name.trim()}>{busy ? 'Saving…' : 'Save'}</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

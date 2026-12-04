@@ -16,6 +16,14 @@ module.exports = {
       },
     },
     extend: {
+      // Workspace copy shares a readable 14px UI baseline. Keep display sizes
+      // (lg and above) on Tailwind's standard scale so headings and the serif
+      // greeting retain their hierarchy.
+      fontSize: {
+        xs: ['0.8125rem', { lineHeight: '1.125rem' }],
+        sm: ['0.875rem', { lineHeight: '1.25rem' }],
+        base: ['1rem', { lineHeight: '1.5rem' }],
+      },
       colors: {
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
@@ -87,8 +95,9 @@ module.exports = {
         sm: "calc(var(--radius) - 4px)",
       },
       fontFamily: {
-        sans: ['Inter', 'system-ui', 'sans-serif'],
-        mono: ['JetBrains Mono', 'monospace'],
+        sans: ['var(--font-sans)'],
+        serif: ['var(--font-editorial)'],
+        mono: ['var(--font-mono)'],
       },
       animation: {
         'fade-in': 'fadeIn 0.5s ease-in-out',

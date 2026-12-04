@@ -20,6 +20,7 @@ const initialState: ConnectionsState = {
   isLoading: false,
   connectingType: null,
   syncingIds: {},
+  disconnectingIds: {},
   error: null,
 };
 
@@ -105,16 +106,21 @@ export const useConnectionsStore = create<ConnectionsStore>()(
       },
 
       disconnect: async (connectorId) => {
-        const prev = get().configured;
-        const provider = prev.find((c) => c.id === connectorId)?.connector_type ?? '';
-        // Optimistic removal.
-        set({ configured: prev.filter((c) => c.id !== connectorId) });
+        if (get().disconnectingIds[connectorId]) return;
+        const connection = get().configured.find((c) => c.id === connectorId);
+        const provider = connection?.connector_type ?? '';
+        set((state) => ({ error: null, disconnectingIds: { ...state.disconnectingIds, [connectorId]: true } }));
         try {
           await connectionsApi.disconnect(connectorId);
+          // A pending request must not present a connection as removed. Also
+          // ignore a late completion after logout/account reset cleared it.
+          if (!get().disconnectingIds[connectorId]) return;
+          set((state) => ({ configured: state.configured.filter((item) => item.id !== connectorId) }));
           eventBus.emit('connections:disconnected', { connectionId: connectorId, provider });
         } catch (e) {
-          set({ configured: prev }); // rollback
-          if (!isSilentError(e)) set({ error: errMessage(e, 'Disconnect failed') });
+          if (get().disconnectingIds[connectorId] && !isSilentError(e)) set({ error: errMessage(e, 'Disconnect failed') });
+        } finally {
+          set((state) => ({ disconnectingIds: { ...state.disconnectingIds, [connectorId]: false } }));
         }
       },
 

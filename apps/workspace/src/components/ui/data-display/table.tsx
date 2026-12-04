@@ -3,12 +3,19 @@ import { cn } from "@/lib/utils"
 
 const Table = React.forwardRef<
   HTMLTableElement,
-  React.HTMLAttributes<HTMLTableElement>
->(({ className, ...props }, ref) => (
+  React.HTMLAttributes<HTMLTableElement> & { variant?: "default" | "register" }
+>(({ className, variant = "default", ...props }, ref) => (
   <div className="relative w-full overflow-auto">
     <table
       ref={ref}
-      className={cn("w-full caption-bottom text-sm", className)}
+      data-variant={variant}
+      className={cn(
+        "w-full caption-bottom text-sm",
+        // The Deals register uses compact labels and link-only hover feedback.
+        // Opt in here without changing tables elsewhere in the workspace.
+        variant === "register" && "font-normal tracking-[-0.025em] text-muted-foreground [&_th]:text-xs [&_tbody>tr]:border-border/40 [&_tr]:transition-none [&_tr:not([data-state=selected]):hover]:bg-transparent",
+        className,
+      )}
       {...props}
     />
   </div>

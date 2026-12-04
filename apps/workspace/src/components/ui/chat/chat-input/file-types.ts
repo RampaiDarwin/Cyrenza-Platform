@@ -1,14 +1,5 @@
 import type { ComponentType } from 'react';
-import {
-  FileText,
-  File,
-  Image as ImageIcon,
-  Archive,
-  FileSpreadsheet,
-  FileCode,
-  FileAudio,
-  FileVideo,
-} from 'lucide-react';
+import { FileText, File, Image as ImageIcon, Archive, FileXls as FileSpreadsheet, FileCode, FileAudio, FileVideo } from '@phosphor-icons/react';
 
 /**
  * File type configuration with logos and fallback icons.
@@ -74,7 +65,7 @@ export const getFileTypeConfig = (filename: string): FileTypeConfig => {
 
   // Text files
   if (['txt', 'rtf'].includes(ext)) {
-    return { icon: FileText, color: 'text-gray-500', label: 'Text' };
+    return { icon: FileText, color: 'text-muted-foreground', label: 'Text' };
   }
 
   // Default

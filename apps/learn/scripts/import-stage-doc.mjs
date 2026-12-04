@@ -80,29 +80,6 @@ const curriculum = JSON.parse(fs.readFileSync(CURRICULUM_FILE, 'utf8'));
 // ===================================================================
 
 /**
- * Regex matching top-level section headings.
- * 
- * Matches:
- *   ## **Section N \u2014 Title    (em-dash separator)
- *   ### **Section N: Title    (colon separator)
- *   ### **Section 1.2.1 \u2014 T   (multi-level with separator)
- * 
- * Does NOT match:
- *   ## **Section 1.1 Title    (two-level sub-section without separator)
- *   ## **Module 3.1: Title    (module heading, not section)
- *   ### **1.1.1 Title         (three-level numbered — handled per-module below)
- * 
- * The three-level numbered pattern (X.Y.Z) is built per-module in
- * buildModuleSectionRegex() so that only headings matching the current
- * module prefix (e.g. 3.2.Z for module 3.2) are treated as section breaks.
- */
-const SECTION_HEADING_RE = new RegExp(
-  '^#{2,3}\\s+\\*{0,2}(?:' +
-    'Section\\s+[\\d.]+\\s*[\u2014:\u2013\\-]' +
-  ')'
-);
-
-/**
  * Build a module-specific section regex.
  * 
  * Strategy: detect what heading format the module content uses.
@@ -128,7 +105,6 @@ function buildModuleSectionRegex(stage, num, content) {
     }
 
     // Check if module-prefix headings fill gaps in section numbering
-    const prefixStr = stage + '.' + num + '.';
     const prefixRe = new RegExp(
       '^#{2,3}\\s+\\*{0,2}' + stage + '\\.' + num + '\\.(\\d+)\\s+', 'gm'
     );

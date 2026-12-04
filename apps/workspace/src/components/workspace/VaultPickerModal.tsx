@@ -1,6 +1,6 @@
 'use client';
 
-import { X } from 'lucide-react';
+import { X } from '@phosphor-icons/react';
 import { VaultPickerPanel } from './VaultPickerPanel';
 
 interface VaultPickerModalProps {
@@ -13,7 +13,7 @@ interface VaultPickerModalProps {
 /**
  * Modal-wrapped vault file/folder picker. Wraps `<VaultPickerPanel>` in a
  * fixed overlay for callers that want a full-screen picking experience
- * (e.g. WorkflowDetail's "Add reference document"). For callers that
+ * Used when a user needs to attach an existing Vault document. For callers that
  * already live inside another modal, prefer embedding the panel inside a
  * Popover or inline section so the user doesn't see modal-on-modal.
  */
@@ -31,12 +31,12 @@ export function VaultPickerModal({ isOpen, onClose, onSelect, mode }: VaultPicke
       <div className="relative bg-popover border border-border rounded-lg shadow-lg w-[420px] max-h-[480px] flex flex-col overflow-hidden">
         {/* Header */}
         <div className="flex items-center justify-between px-4 py-3 border-b border-border flex-shrink-0">
-          <h3 className="text-sm font-medium tracking-[-0.07em] text-foreground">
+          <h3 className="text-sm font-medium tracking-[-0.025em] text-foreground">
             Select from Vault
           </h3>
           <button
             onClick={onClose}
-            className="text-muted-foreground hover:text-foreground transition-colors"
+            className="ui-control-copy text-muted-foreground hover:text-foreground transition-colors"
           >
             <X className="w-4 h-4" />
           </button>

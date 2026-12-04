@@ -1,19 +1,9 @@
 "use client";
 
-import { useRef, useState, useEffect } from "react";
+import { useEffect, useRef } from "react";
 import type * as React from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import {
-  Plus,
-  CloudUpload,
-  FolderLock,
-  ChevronDown,
-  ChevronRight,
-  Folder,
-  FolderOpen,
-  Check,
-  File,
-} from "lucide-react";
+import { motion } from "framer-motion";
+import { Plus, CloudArrowUp as CloudUpload, FolderLock, CaretDown as ChevronDown, Folder, FolderOpen, Check, File } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
 import { getFileTypeConfig } from "./file-types";
 import type { useComposer } from "./use-composer";
@@ -38,6 +28,7 @@ interface AttachMenuProps {
   selectedVaultFiles: Composer["selectedVaultFiles"];
   setSelectedVaultFiles: Composer["setSelectedVaultFiles"];
   onFileSelect: Composer["handleFileSelect"];
+  onFolderSelect: Composer["handleFolderSelect"];
 }
 
 /**
@@ -62,21 +53,14 @@ export function AttachMenu({
   selectedVaultFiles,
   setSelectedVaultFiles,
   onFileSelect,
+  onFolderSelect,
 }: AttachMenuProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [flipFilesLeft, setFlipFilesLeft] = useState(false);
-
-  // When the vault submenu opens, decide whether the Level-3 files panel would
-  // overflow the right viewport edge — if so, fly it out to the left instead.
+  const folderInputRef = useRef<HTMLInputElement>(null);
+  const selectedCount = selectedVaultFolders.length + selectedVaultFiles.length;
   useEffect(() => {
-    if (!showVaultInMenu) return;
-    const el = attachMenuRef.current;
-    if (!el || typeof window === "undefined") return;
-    const rect = el.getBoundingClientRect();
-    const PANEL = 224; // w-56
-    const level3Left = rect.left + PANEL + 6; // Level-2 width + gap
-    setFlipFilesLeft(level3Left + PANEL > window.innerWidth - 8);
-  }, [showVaultInMenu, attachMenuRef]);
+    if (showAttachMenu) attachMenuRef.current?.querySelector<HTMLButtonElement>('[role="menuitem"]')?.focus();
+  }, [showAttachMenu, attachMenuRef]);
 
   return (
     <div className="relative" ref={attachMenuRef}>
@@ -95,253 +79,228 @@ export function AttachMenu({
         whileTap={disabled ? {} : { scale: 0.94 }}
         disabled={disabled}
         className={cn(
-          "p-1 rounded transition-colors relative group flex items-center justify-center",
+          "ui-control-copy flex h-8 w-8 items-center justify-center rounded-md transition-colors",
           disabled
             ? "text-muted-foreground cursor-default"
             : showAttachMenu
-              ? "bg-accent text-foreground"
-              : "text-muted-foreground hover:text-foreground hover:bg-accent"
+              ? "bg-muted text-foreground"
+              : "text-muted-foreground hover:bg-muted hover:text-foreground"
         )}
       >
-        <Plus className={cn("w-4 h-4 stroke-current fill-none transition-transform duration-200", showAttachMenu && "rotate-45")} />
+        <Plus className="h-4 w-4" />
       </motion.button>
 
-      <AnimatePresence>
-        {showAttachMenu && !disabled && (
-          <motion.div
-            initial={{ opacity: 0, y: menuOpensUp ? 5 : -5 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: menuOpensUp ? 5 : -5 }}
-            transition={{ duration: 0.15 }}
+      {showAttachMenu && !disabled && (
+          <div
             role="menu"
+            aria-label="Attach files"
+            onBlur={(event) => {
+              if (event.relatedTarget && !attachMenuRef.current?.contains(event.relatedTarget as Node)) { setShowAttachMenu(false); setShowVaultInMenu(false); }
+            }}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') {
+                event.preventDefault(); setShowAttachMenu(false); setShowVaultInMenu(false);
+                attachMenuRef.current?.querySelector<HTMLButtonElement>('[aria-haspopup="menu"]')?.focus();
+              } else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
+                event.preventDefault();
+                const items = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="menuitem"]'));
+                const current = items.indexOf(document.activeElement as HTMLButtonElement);
+                const next = event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1
+                  : (current + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+                items[next]?.focus();
+              }
+            }}
             className={cn(
-              "absolute left-0 w-56 backdrop-blur-xl z-[100] shadow-lg border rounded-lg",
-              menuOpensUp ? "bottom-full mb-1" : "top-full mt-1",
-              "bg-popover border-border"
+              "absolute left-0 z-[100] w-64 overflow-hidden rounded-lg border border-border/40 bg-popover p-1 shadow-md",
+              menuOpensUp ? "bottom-full mb-2" : "top-full mt-2"
             )}
           >
-            <div className="py-1">
-              {/* Upload file */}
-              <motion.div
+              <button
+                type="button"
                 role="menuitem"
-                tabIndex={-1}
-                className="flex items-center gap-2.5 mx-1.5 px-2 py-1.5 text-sm transition-all cursor-pointer font-normal tracking-[-0.07em] rounded-lg text-foreground hover:bg-accent"
+                className="ui-control-copy flex min-h-8 w-full items-center gap-2 rounded-md px-2 py-1 text-left text-foreground transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:outline-none"
                 onClick={() => {
                   fileInputRef.current?.click();
                   setShowAttachMenu(false);
                 }}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 0 }}
               >
-                <CloudUpload className="w-4 h-4 flex-shrink-0 text-muted-foreground" />
-                <span className="flex-1 min-w-0">Upload file</span>
-              </motion.div>
+                <CloudUpload className="h-3.5 w-3.5 flex-shrink-0 text-muted-foreground" />
+                <span className="ui-control-copy min-w-0 flex-1 text-foreground">Upload file</span>
+              </button>
 
-              {/* Vault section divider */}
-              <div className="my-1 mx-1.5 border-t border-border" />
+              <button type="button" role="menuitem"
+                className="ui-control-copy flex min-h-8 w-full items-center gap-2 rounded-md px-2 py-1 text-left text-foreground hover:bg-accent focus-visible:bg-accent focus-visible:outline-none"
+                onClick={() => { folderInputRef.current?.click(); setShowAttachMenu(false); }}>
+                <Folder className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />Upload folder
+              </button>
 
-              {/* Vault item — opens submenu to the right */}
-              <motion.div
+              <button
+                type="button"
                 role="menuitem"
-                aria-haspopup="menu"
                 aria-expanded={showVaultInMenu}
-                tabIndex={-1}
                 className={cn(
-                  "relative flex items-center gap-2.5 mx-1.5 px-2 py-1.5 text-sm transition-all cursor-pointer font-normal tracking-[-0.07em] rounded-lg text-foreground hover:bg-accent",
+                  "ui-control-copy flex min-h-8 w-full items-center gap-2 rounded-md px-2 py-1 text-left text-foreground transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:outline-none",
                   showVaultInMenu && "bg-accent"
                 )}
                 onClick={(e: React.MouseEvent) => {
                   e.stopPropagation();
                   setShowVaultInMenu((prev) => !prev);
                 }}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 0.03 }}
               >
-                <FolderLock className="w-4 h-4 flex-shrink-0 text-muted-foreground" />
-                <span className="flex-1 min-w-0">
-                  {(() => {
-                    const total = selectedVaultFolders.length + selectedVaultFiles.length;
-                    return total > 0 ? `Vault (${total})` : 'From Vault';
-                  })()}
+                <FolderLock className="h-3.5 w-3.5 flex-shrink-0 text-muted-foreground" />
+                <span className="ui-control-copy min-w-0 flex-1 text-foreground">
+                  Existing files
                 </span>
-                <ChevronDown className={cn("w-3 h-3 text-muted-foreground transition-transform", showVaultInMenu && "rotate-180")} />
-              </motion.div>
-            </div>
+                {selectedCount > 0 && <span className=" text-muted-foreground">{selectedCount}</span>}
+                <ChevronDown className={cn("h-3.5 w-3.5 text-muted-foreground transition-transform", showVaultInMenu && "rotate-180")} />
+              </button>
 
-            {/* Vault submenu — folders panel (Level 2) below Level 1 + files panel (Level 3) to the right */}
-            <AnimatePresence>
               {showVaultInMenu && (
-                <div
-                  className="relative z-[101]"
-                  onMouseLeave={() => setHoveredVaultFolderId(null)}
-                >
-                  {/* Level 2: Folders panel — below the "From Vault" row */}
-                  <motion.div
-                    initial={{ opacity: 0, y: -4 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -4 }}
-                    transition={{ duration: 0.12 }}
-                    className="mt-1 w-full backdrop-blur-xl shadow-lg border rounded-lg bg-popover border-border"
+                  <div
+                    className="mt-1 overflow-hidden border-t border-border/70"
                   >
-                    <div className="py-1">
-                      <div className="max-h-64 overflow-y-auto scrollbar-thin py-0.5">
-                        {vaultFolders.length === 0 ? (
-                          <div className="text-center py-3 px-3 text-muted-foreground">
-                            <p className="text-xs font-normal tracking-[-0.07em]">No folders in Vault</p>
-                          </div>
-                        ) : (
-                          vaultFolders.map((folder) => {
-                            const isFolderSelected = selectedVaultFolders.some((sf) => sf.id === folder.id);
-                            const isHovered = hoveredVaultFolderId === folder.id;
-                            const FolderIcon = isHovered ? FolderOpen : Folder;
-                            return (
-                              <div
-                                key={folder.id}
-                                onMouseEnter={() => {
-                                  setHoveredVaultFolderId(folder.id);
-                                  fetchVaultFiles(folder.id).catch(() => {});
-                                }}
-                              >
-                                <div
-                                  role="menuitemcheckbox"
-                                  aria-checked={isFolderSelected}
-                                  title={folder.name}
-                                  className={cn(
-                                    "flex items-center gap-1.5 mx-1.5 px-2 py-1.5 text-sm transition-all cursor-pointer font-normal tracking-[-0.07em] rounded-lg",
-                                    (isFolderSelected || isHovered)
-                                      ? "bg-accent text-foreground"
-                                      : "text-foreground hover:bg-accent"
-                                  )}
+                    <div className="flex items-center justify-between border-b border-border/70 px-2 py-1.5">
+                      <span className="ui-control-copy text-xs font-medium text-muted-foreground">File folders</span>
+                      {selectedCount > 0 && (
+                        <button
+                          type="button"
+                          onClick={(e: React.MouseEvent) => {
+                            e.stopPropagation();
+                            setSelectedVaultFolders([]);
+                            setSelectedVaultFiles([]);
+                          }}
+                          className="ui-control-copy text-muted-foreground hover:text-foreground"
+                        >
+                          Clear
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="max-h-56 overflow-y-auto p-1">
+                      {vaultFolders.length === 0 ? (
+                        <div className="px-3 py-4 text-center">
+                          <p className="ui-control-copy text-muted-foreground">No saved folders</p>
+                        </div>
+                      ) : (
+                        vaultFolders.map((folder) => {
+                          const isFolderSelected = selectedVaultFolders.some((selected) => selected.id === folder.id);
+                          const isExpanded = hoveredVaultFolderId === folder.id;
+                          const folderFiles = filesByFolder.get(folder.id) || [];
+                          const FolderIcon = isExpanded ? FolderOpen : Folder;
+
+                          return (
+                            <div key={folder.id} className="border-b border-border/50 last:border-0">
+                              <div className="flex items-center gap-1 py-1">
+                                <button
+                                  type="button"
+                                  aria-pressed={isFolderSelected}
                                   onClick={(e: React.MouseEvent) => {
                                     e.stopPropagation();
-                                    if (!isFolderSelected) {
+                                    if (isFolderSelected) {
+                                      setSelectedVaultFolders((prev) => prev.filter((selected) => selected.id !== folder.id));
+                                    } else {
                                       setSelectedVaultFolders((prev) => [...prev, {
                                         id: folder.id,
                                         name: folder.name,
                                         path: folder.path,
                                         fileCount: folder.fileCount || 0,
                                       }]);
-                                    } else {
-                                      setSelectedVaultFolders((prev) => prev.filter((sf) => sf.id !== folder.id));
                                     }
                                   }}
-                                >
-                                  <FolderIcon className="w-3.5 h-3.5 flex-shrink-0 text-muted-foreground" />
-                                  <span className="flex-1 min-w-0 truncate">{folder.name}</span>
-                                  <span className="text-xs flex-shrink-0 text-muted-foreground/60">{folder.fileCount || 0}</span>
-                                  {isFolderSelected && (
-                                    <Check className="w-3 h-3 flex-shrink-0 text-foreground" />
+                                  className={cn(
+                                    "ui-control-copy flex min-h-8 min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1 text-left transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:outline-none",
+                                    isFolderSelected && "bg-accent"
                                   )}
-                                  <ChevronRight className="w-3 h-3 flex-shrink-0 text-muted-foreground/50" />
-                                </div>
+                                >
+                                  <FolderIcon className="h-4 w-4 flex-shrink-0 text-muted-foreground" />
+                                  <span className="ui-control-copy min-w-0 flex-1 truncate text-foreground">{folder.name}</span>
+                                  <span className=" tabular-nums text-muted-foreground">{folder.fileCount || 0}</span>
+                                  <span className={cn(
+                                    "flex h-4 w-4 items-center justify-center rounded border border-border",
+                                    isFolderSelected && "border-foreground bg-foreground text-background"
+                                  )}>
+                                    {isFolderSelected && <Check className="h-3 w-3" />}
+                                  </span>
+                                </button>
+                                <button
+                                  type="button"
+                                  aria-label={`${isExpanded ? "Hide" : "Show"} files in ${folder.name}`}
+                                  aria-expanded={isExpanded}
+                                  onClick={(e: React.MouseEvent) => {
+                                    e.stopPropagation();
+                                    const nextId = isExpanded ? null : folder.id;
+                                    setHoveredVaultFolderId(nextId);
+                                    if (nextId) fetchVaultFiles(folder.id).catch(() => {});
+                                  }}
+                                  className="ui-control-copy flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                                >
+                                  <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", isExpanded && "rotate-180")} />
+                                </button>
                               </div>
-                            );
-                          })
-                        )}
-                      </div>
-                      {(selectedVaultFolders.length > 0 || selectedVaultFiles.length > 0) && (
-                        <div className="mx-1.5 mt-1 pt-1 border-t border-border px-2 py-1.5">
-                          <button
-                            onClick={(e: React.MouseEvent) => {
-                              e.stopPropagation();
-                              setSelectedVaultFolders([]);
-                              setSelectedVaultFiles([]);
-                            }}
-                            className="text-xs font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground"
-                          >
-                            Clear all ({selectedVaultFolders.length + selectedVaultFiles.length})
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  </motion.div>
 
-                  {/* Level 3: Files panel — flies out to the right of Level 2 */}
-                  <AnimatePresence>
-                    {hoveredVaultFolderId && (() => {
-                      const folderFiles = filesByFolder.get(hoveredVaultFolderId) || [];
-                      const hoveredFolder = vaultFolders.find((f) => f.id === hoveredVaultFolderId);
-                      return (
-                        <motion.div
-                          key={hoveredVaultFolderId}
-                          initial={{ opacity: 0, x: flipFilesLeft ? 4 : -4 }}
-                          animate={{ opacity: 1, x: 0 }}
-                          exit={{ opacity: 0, x: flipFilesLeft ? 4 : -4 }}
-                          transition={{ duration: 0.1 }}
-                          className={cn("absolute top-0 z-[102]", flipFilesLeft ? "right-full" : "left-full")}
-                          style={flipFilesLeft ? { paddingRight: '6px' } : { paddingLeft: '6px' }}
-                        >
-                          <div className="w-56 backdrop-blur-xl shadow-lg border rounded-lg bg-popover border-border">
-                          <div className="py-1">
-                            {/* Folder name header */}
-                            <div className="px-3 py-1.5 border-b border-border mb-0.5">
-                              <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">{hoveredFolder?.name}</span>
-                            </div>
-                            <div className="max-h-52 overflow-y-auto scrollbar-thin py-0.5">
-                              {folderFiles.length === 0 ? (
-                                <div className="text-center py-3 px-3 text-muted-foreground">
-                                  <p className="text-xs font-normal tracking-[-0.07em]">No files</p>
+                              {isExpanded && (
+                                <div className="mb-1 ml-6 space-y-0.5 border-l border-border pl-2">
+                                  {folderFiles.length === 0 ? (
+                                    <p className="ui-control-copy px-2 py-2 text-muted-foreground">No files in this folder</p>
+                                  ) : (
+                                    folderFiles.map((file) => {
+                                      const isFileSelected = selectedVaultFiles.some((selected) => selected.id === file.file_id);
+                                      const fileConfig = getFileTypeConfig(file.name);
+                                      const FileIcon = fileConfig.icon || File;
+
+                                      return (
+                                        <button
+                                          key={file.file_id}
+                                          type="button"
+                                          aria-pressed={isFileSelected}
+                                          onClick={(e: React.MouseEvent) => {
+                                            e.stopPropagation();
+                                            if (isFileSelected) {
+                                              setSelectedVaultFiles((prev) => prev.filter((selected) => selected.id !== file.file_id));
+                                            } else {
+                                              setSelectedVaultFiles((prev) => [...prev, {
+                                                id: file.file_id,
+                                                name: file.name,
+                                                folderId: folder.id,
+                                              }]);
+                                            }
+                                          }}
+                                          className={cn(
+                                            "ui-control-copy flex min-h-8 w-full items-center gap-2 rounded-md px-2 py-1 text-left transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:outline-none",
+                                            isFileSelected && "bg-accent"
+                                          )}
+                                        >
+                                          {fileConfig.logo ? (
+                                            <img src={fileConfig.logo} alt="" className="h-3.5 w-3.5 flex-shrink-0 object-contain" />
+                                          ) : (
+                                            <FileIcon className={cn("h-3.5 w-3.5 flex-shrink-0", fileConfig.color)} />
+                                          )}
+                                          <span className="ui-control-copy min-w-0 flex-1 truncate text-foreground">{file.name}</span>
+                                          {isFileSelected && <Check className="h-3.5 w-3.5 text-foreground" />}
+                                        </button>
+                                      );
+                                    })
+                                  )}
                                 </div>
-                              ) : (
-                                folderFiles.map((file) => {
-                                  const isFileSelected = selectedVaultFiles.some((sf) => sf.id === file.file_id);
-                                  const fileConfig = getFileTypeConfig(file.name);
-                                  const FileIcon = fileConfig.icon || File;
-                                  return (
-                                    <div
-                                      key={file.file_id}
-                                      role="menuitemcheckbox"
-                                      aria-checked={isFileSelected}
-                                      title={file.name}
-                                      className={cn(
-                                        "flex items-center gap-1.5 mx-1.5 px-2 py-1.5 text-sm transition-all cursor-pointer font-normal tracking-[-0.07em] rounded-lg",
-                                        isFileSelected
-                                          ? "bg-accent text-foreground"
-                                          : "text-muted-foreground hover:text-foreground hover:bg-accent/50"
-                                      )}
-                                      onClick={(e: React.MouseEvent) => {
-                                        e.stopPropagation();
-                                        if (!isFileSelected) {
-                                          setSelectedVaultFiles((prev) => [...prev, { id: file.file_id, name: file.name, folderId: hoveredVaultFolderId }]);
-                                        } else {
-                                          setSelectedVaultFiles((prev) => prev.filter((sf) => sf.id !== file.file_id));
-                                        }
-                                      }}
-                                    >
-                                      {fileConfig.logo ? (
-                                        <img src={fileConfig.logo} alt={fileConfig.label} className="w-3.5 h-3.5 flex-shrink-0 object-contain" />
-                                      ) : (
-                                        <FileIcon className={cn("w-3.5 h-3.5 flex-shrink-0", fileConfig.color)} />
-                                      )}
-                                      <span className="flex-1 min-w-0 truncate">{file.name}</span>
-                                      {isFileSelected && (
-                                        <Check className="w-3 h-3 flex-shrink-0 text-foreground" />
-                                      )}
-                                    </div>
-                                  );
-                                })
                               )}
                             </div>
-                          </div>
-                          </div>
-                        </motion.div>
-                      );
-                    })()}
-                  </AnimatePresence>
-                </div>
+                          );
+                        })
+                      )}
+                    </div>
+                  </div>
               )}
-            </AnimatePresence>
-          </motion.div>
-        )}
-      </AnimatePresence>
+          </div>
+      )}
 
       {/* Hidden file input */}
+      <input ref={folderInputRef} type="file" multiple hidden aria-label="Upload instruction folder" {...{ webkitdirectory: '', directory: '' }}
+        onChange={(event) => { void onFolderSelect(Array.from(event.target.files || [])); event.target.value = ''; }} />
       <input
         ref={fileInputRef}
         type="file"
         multiple
+        aria-label="Upload instruction files"
         className="hidden"
         accept=".pdf,.doc,.docx,.txt,.png,.jpg,.jpeg,.gif,.xls,.xlsx,.ppt,.pptx,.csv,.json,.md,.xml,.yaml,.yml,.mp3,.wav,.mp4,.mov,.zip,.rar"
         onChange={(e: React.ChangeEvent<HTMLInputElement>) => {

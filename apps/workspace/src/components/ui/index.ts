@@ -18,6 +18,7 @@ export { Separator } from './primitives/separator';
 export { Progress } from './primitives/progress';
 export { Badge, type BadgeProps } from './primitives/badge';
 export { badgeVariants, type BadgeVariants } from './primitives/badge-variants';
+export { Skeleton } from './primitives/skeleton';
 
 // ============================================================================
 // OVERLAY
@@ -57,7 +58,6 @@ export {
 
 export { Tooltip, tooltipVariants } from './overlay/tooltip';
 export { ConfirmDeleteModal } from './overlay/confirm-delete-modal';
-export { CreateTaskModal } from './overlay/create-task-modal';
 
 // ============================================================================
 // NAVIGATION
@@ -104,6 +104,8 @@ export {
 } from './feedback/notification-system';
 export { DotLoader } from './feedback/dot-loader';
 export { StreamingText } from './feedback/streaming-text';
+export { EmptyState, type EmptyStateProps } from './feedback/empty-state';
+export { ErrorState, type ErrorStateProps } from './feedback/error-state';
 
 // ============================================================================
 // COMMAND

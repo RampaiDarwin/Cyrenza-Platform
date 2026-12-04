@@ -4,32 +4,27 @@
  * Tests critical authentication state management:
  * - Initial state
  * - Login/logout flows
- * - Token management
+ * - Server-owned Auth0 session state
  * - State reset on logout
  */
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { useAuthStore } from '@/stores/auth/authStore';
+import { resetApiClientState } from '@/lib/api/interceptors';
 
-// Mock the API module
-vi.mock('@/lib/api', () => ({
+vi.mock('@/lib/api/auth', () => ({
   authApi: {
-    login: vi.fn(),
-    logout: vi.fn(),
-    register: vi.fn(),
-    refresh: vi.fn(),
-    getMe: vi.fn(),
-    devToken: vi.fn(),
+    me: vi.fn(),
+    updateProfile: vi.fn(),
   },
 }));
 
-// Mock interceptors
+vi.mock('@/lib/api/workspaces', () => ({
+  workspacesApi: { list: vi.fn() },
+}));
+
 vi.mock('@/lib/api/interceptors', () => ({
-  setAccessToken: vi.fn(),
-  clearTokens: vi.fn(),
-  setTenantId: vi.fn(),
-  setWorkspaceId: vi.fn(),
-  getAccessToken: vi.fn(),
+  resetApiClientState: vi.fn(),
 }));
 
 // Mock event bus
@@ -49,8 +44,6 @@ describe('AuthStore', () => {
       isAuthenticated: false,
       isLoading: false,
       error: null,
-      accessToken: null,
-      expiresAt: null,
       currentTenantId: null,
       currentWorkspaceId: null,
     });
@@ -65,7 +58,6 @@ describe('AuthStore', () => {
       expect(state.isAuthenticated).toBe(false);
       expect(state.isLoading).toBe(false);
       expect(state.error).toBeNull();
-      expect(state.accessToken).toBeNull();
     });
   });
 
@@ -104,7 +96,6 @@ describe('AuthStore', () => {
           notification_settings: {
             email_enabled: true,
             push_enabled: true,
-            workflow_completed: true,
             agent_mentions: true,
           },
           ui_settings: {
@@ -136,40 +127,56 @@ describe('AuthStore', () => {
       
       expect(useAuthStore.getState().currentTenantId).toBe('tenant-789');
     });
-  });
 
-  describe('Token Management', () => {
-    it('should store access token', () => {
-      useAuthStore.setState({ 
-        accessToken: 'test-access-token',
-        expiresAt: Date.now() + 3600000,
+    it('preserves an authorized active workspace during Auth0 hydration', () => {
+      useAuthStore.setState({ currentWorkspaceId: 'workspace-2' });
+
+      useAuthStore.getState().hydrateAuth0User({
+        user_id: 'user-1',
+        email: 'analyst@example.com',
+        tenant_id: 'tenant-1',
+        workspaces: ['workspace-1', 'workspace-2'],
       });
-      
-      const state = useAuthStore.getState();
-      expect(state.accessToken).toBe('test-access-token');
-      expect(state.expiresAt).toBeDefined();
+
+      expect(useAuthStore.getState().currentWorkspaceId).toBe('workspace-2');
     });
 
-    it('should clear tokens on logout state reset', () => {
+    it('falls back to an authorized workspace when the persisted workspace is stale', () => {
+      useAuthStore.setState({ currentWorkspaceId: 'workspace-no-access' });
+
+      useAuthStore.getState().hydrateAuth0User({
+        user_id: 'user-1',
+        email: 'analyst@example.com',
+        tenant_id: 'tenant-1',
+        workspaces: ['workspace-1'],
+      });
+
+      expect(useAuthStore.getState().currentWorkspaceId).toBe('workspace-1');
+    });
+
+    it('can clear the authoritative workspace context', () => {
+      useAuthStore.setState({ currentWorkspaceId: 'workspace-1' });
+
+      useAuthStore.getState().setWorkspace(null);
+
+      expect(useAuthStore.getState().currentWorkspaceId).toBeNull();
+    });
+  });
+
+  describe('Session Management', () => {
+    it('should clear the browser session state on logout reset', () => {
       // Set some auth state
       useAuthStore.setState({
-        accessToken: 'test-token',
         isAuthenticated: true,
         user: { user_id: '123' } as never,
       });
 
-      // Reset to initial state (simulating logout)
-      useAuthStore.setState({
-        user: null,
-        isAuthenticated: false,
-        accessToken: null,
-        expiresAt: null,
-      });
+      useAuthStore.getState().reset();
 
       const state = useAuthStore.getState();
-      expect(state.accessToken).toBeNull();
       expect(state.isAuthenticated).toBe(false);
       expect(state.user).toBeNull();
+      expect(resetApiClientState).toHaveBeenCalledOnce();
     });
   });
 

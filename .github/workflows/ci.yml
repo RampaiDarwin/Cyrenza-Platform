@@ -11,6 +11,41 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  production-browser-security:
+    name: Local production browser security
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      APP_BASE_URL: http://127.0.0.1:3107
+      AUTH0_DOMAIN: controlled-fixture.example.invalid
+      AUTH0_CLIENT_ID: controlled-client
+      AUTH0_CLIENT_SECRET: controlled-noncredential
+      AUTH0_SECRET: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+      CYRENZA_E2E_PRODUCTION_CSP: '1'
+      CYRENZA_E2E_LOCAL_AUTH: '1'
+      CYRENZA_E2E_BASE_URL: http://127.0.0.1:3107
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @cyrenza/workspace exec playwright install --with-deps webkit
+      - run: pnpm --filter @cyrenza/workspace build
+      - name: Prove nonce enforcement against a local production build
+        working-directory: apps/workspace
+        run: |
+          pnpm exec next start --hostname 127.0.0.1 --port 3107 > /tmp/cyrenza-csp-server.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid"' EXIT
+          for attempt in $(seq 1 40); do
+            if curl --fail --silent http://127.0.0.1:3107/auth/error?code=access_denied > /dev/null; then break; fi
+            sleep 1
+          done
+          pnpm exec playwright test tests/e2e/production-csp.spec.ts --project=authenticated-webkit --reporter=line
+
   verify:
     name: lint · type-check · build
     runs-on: ubuntu-latest
@@ -30,13 +65,25 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Audit production dependencies
+        run: pnpm audit --prod --audit-level high
+
+      - name: Verify backend contract snapshot
+        run: pnpm --filter @cyrenza/workspace contract:check
+
       - name: Lint
         run: pnpm run lint
 
       - name: Type-check
         run: pnpm run type-check
 
-      # Build needs NEXT_PUBLIC_* values; wire them as repo secrets/vars if the
-      # build reads env at build time (otherwise it runs with framework defaults).
+      - name: Workspace tests
+        run: pnpm --filter @cyrenza/workspace test:run
+
       - name: Build
+        # Compile the marketing draft route with fixture identifiers only.
+        # Production still supplies its own Sanity configuration and tokens.
+        env:
+          NEXT_PUBLIC_SANITY_PROJECT_ID: cyrenzaci
+          NEXT_PUBLIC_SANITY_DATASET: ci-fixture
         run: pnpm run build

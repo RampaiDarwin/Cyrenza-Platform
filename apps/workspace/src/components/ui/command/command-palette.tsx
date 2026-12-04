@@ -1,20 +1,8 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { 
-  Search, 
-  MessageCircle, 
-  FolderLock, 
-  Waypoints, 
-  Settings, 
-  FileText,
-  BookOpen,
-  Database,
-  Sun,
-  Moon,
-  Command,
-  Library
-} from 'lucide-react';
+import { MagnifyingGlass as Search, House, Bank as Landmark, GearSix as Settings, Sun, Moon, Command } from '@phosphor-icons/react';
 import { useUIStore, useChatStore } from '@/stores';
+import { navigateWorkspace } from '@/lib/workspace-navigation';
 
 interface CommandItem {
   id: string;
@@ -37,7 +25,6 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   
-  const setCurrentRoute = useUIStore((state) => state.setCurrentRoute);
   const startNewChat = useChatStore((state) => state.createConversation);
   const resolvedTheme = useUIStore((state) => state.resolvedTheme);
   const setTheme = useUIStore((state) => state.setTheme);
@@ -47,36 +34,20 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
   const commands: CommandItem[] = useMemo(() => [
     // Navigation
     {
-      id: 'new-session',
-      label: 'New Session',
-      description: 'Start a new AI chat session',
-      icon: <MessageCircle className="w-4 h-4" />,
+      id: 'go-home',
+      label: 'Go to Home',
+      description: 'Work with Cyrenza',
+      icon: <House className="w-4 h-4" />,
       shortcut: '⌘N',
-      action: () => { startNewChat(); setCurrentRoute('session'); onClose(); },
+      action: () => { startNewChat(); navigateWorkspace('/home'); onClose(); },
       category: 'navigation'
     },
     {
-      id: 'go-vault',
-      label: 'Go to Vault',
-      description: 'Open secure document storage',
-      icon: <FolderLock className="w-4 h-4" />,
-      action: () => { setCurrentRoute('vault'); onClose(); },
-      category: 'navigation'
-    },
-    {
-      id: 'go-workflows',
-      label: 'Go to Workflows',
-      description: 'View and manage workflows',
-      icon: <Waypoints className="w-4 h-4" />,
-      action: () => { setCurrentRoute('workflows'); onClose(); },
-      category: 'navigation'
-    },
-    {
-      id: 'go-records',
-      label: 'Go to Records',
-      description: 'Browse artifacts, encyclopedia, and sources',
-      icon: <Library className="w-4 h-4" />,
-      action: () => { setCurrentRoute('records'); onClose(); },
+      id: 'go-firm-intelligence',
+      label: 'Go to Firm Intelligence',
+      description: 'Browse firm decisions, assumptions, and outcomes',
+      icon: <Landmark className="w-4 h-4" />,
+      action: () => { navigateWorkspace('/firm-intelligence'); onClose(); },
       category: 'navigation'
     },
     {
@@ -84,32 +55,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
       label: 'Go to Settings',
       description: 'Manage account and preferences',
       icon: <Settings className="w-4 h-4" />,
-      action: () => { setCurrentRoute('settings'); onClose(); },
-      category: 'navigation'
-    },
-    // Records sub-navigation
-    {
-      id: 'go-artifacts',
-      label: 'Go to Artifacts',
-      description: 'AI-generated outputs',
-      icon: <FileText className="w-4 h-4" />,
-      action: () => { setCurrentRoute('records'); onClose(); },
-      category: 'navigation'
-    },
-    {
-      id: 'go-encyclopedia',
-      label: 'Go to Encyclopedia',
-      description: 'Curated knowledge reference',
-      icon: <BookOpen className="w-4 h-4" />,
-      action: () => { setCurrentRoute('records'); onClose(); },
-      category: 'navigation'
-    },
-    {
-      id: 'go-sources',
-      label: 'Go to Sources',
-      description: 'Raw input data & references',
-      icon: <Database className="w-4 h-4" />,
-      action: () => { setCurrentRoute('records'); onClose(); },
+      action: () => { navigateWorkspace('/settings'); onClose(); },
       category: 'navigation'
     },
     // Settings/Actions
@@ -121,7 +67,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
       action: () => { setTheme(isDark ? 'light' : 'dark'); onClose(); },
       category: 'settings'
     },
-  ], [isDark, startNewChat, setCurrentRoute, setTheme, onClose]);
+  ], [isDark, onClose, setTheme, startNewChat]);
 
   // Filter commands based on query
   const filteredCommands = useMemo(() => {
@@ -243,9 +189,9 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
                 value={query}
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => setQuery(e.target.value)}
                 placeholder="Type a command or search..."
-                className="flex-1 bg-transparent border-none outline-none text-sm font-normal tracking-[-0.07em] text-foreground placeholder:text-muted-foreground"
+                className="flex-1 bg-transparent border-none outline-none text-sm font-normal tracking-[-0.025em] text-foreground placeholder:text-muted-foreground"
               />
-              <kbd className="px-1.5 py-0.5 text-xs rounded font-normal tracking-[-0.07em] bg-muted text-muted-foreground">
+              <kbd className="px-1.5 py-0.5 text-xs rounded font-normal tracking-[-0.025em] bg-muted text-muted-foreground">
                 esc
               </kbd>
             </div>
@@ -253,7 +199,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
             {/* Commands List */}
             <div ref={listRef} className="max-h-[320px] overflow-y-auto py-2">
               {filteredCommands.length === 0 ? (
-                <div className="px-4 py-8 text-center text-sm font-normal tracking-[-0.07em] text-muted-foreground">
+                <div className="px-4 py-8 text-center text-sm font-normal tracking-[-0.025em] text-muted-foreground">
                   No commands found
                 </div>
               ) : (
@@ -262,7 +208,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
                   
                   return (
                     <div key={category}>
-                      <div className="px-4 py-1.5 text-xs font-normal tracking-[-0.07em] uppercase text-muted-foreground">
+                      <div className="px-4 py-1.5 text-xs font-normal tracking-[-0.025em] uppercase text-muted-foreground">
                         {categoryLabels[category]}
                       </div>
                       {items.map((cmd) => {
@@ -275,7 +221,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
                             data-index={flatIndex}
                             onClick={cmd.action}
                             onMouseEnter={() => setSelectedIndex(flatIndex)}
-                            className={`w-full flex items-center gap-3 px-4 py-2 text-left transition-colors ${
+                            className={`ui-control-copy w-full flex items-center gap-3 px-4 py-2 text-left transition-colors ${
                               isSelected ? 'bg-accent' : ''
                             }`}
                           >
@@ -283,17 +229,17 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
                               {cmd.icon}
                             </span>
                             <div className="flex-1 min-w-0">
-                              <div className="text-sm font-normal tracking-[-0.07em] text-foreground">
+                              <div className="   text-foreground">
                                 {cmd.label}
                               </div>
                               {cmd.description && (
-                                <div className="text-xs font-normal tracking-[-0.07em] truncate text-muted-foreground">
+                                <div className="   truncate text-muted-foreground">
                                   {cmd.description}
                                 </div>
                               )}
                             </div>
                             {cmd.shortcut && (
-                              <kbd className="px-1.5 py-0.5 text-xs rounded font-normal tracking-[-0.07em] bg-muted text-muted-foreground">
+                              <kbd className="px-1.5 py-0.5  rounded   bg-muted text-muted-foreground">
                                 {cmd.shortcut}
                               </kbd>
                             )}
@@ -307,7 +253,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
             </div>
             
             {/* Footer Hint */}
-            <div className="px-4 py-2 border-t border-border flex items-center gap-4 text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+            <div className="px-4 py-2 border-t border-border flex items-center gap-4 text-xs font-normal tracking-[-0.025em] text-muted-foreground">
               <span className="flex items-center gap-1">
                 <Command className="w-3 h-3" /> K to open
               </span>

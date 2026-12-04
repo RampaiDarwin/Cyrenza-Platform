@@ -1,0 +1,4 @@
+.vercel
+.auth/
+playwright-report/
+test-results/

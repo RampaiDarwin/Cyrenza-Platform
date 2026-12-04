@@ -58,7 +58,7 @@ export function useCancelDeletion() {
 /**
  * Download a ZIP of all user data (GDPR right to data portability).
  * Triggers a download via a temporary <a> element, mirroring the
- * `useDownloadInvoice` pattern in useBilling.
+ * Uses the same authenticated blob-download pattern as other exported work products.
  */
 export function useExportData() {
   return useMutation({

@@ -6,7 +6,7 @@
  * @example
  * import { authApi, chatApi, vaultApi } from '@/lib/api';
  * 
- * await authApi.login({ email, password });
+ * const user = await authApi.me();
  * const conversations = await chatApi.listConversations();
  */
 
@@ -28,20 +28,6 @@ export {
 } from './client';
 
 export type { RequestOptions, ClientConfig } from './client';
-
-// =============================================================================
-// Interceptors
-// =============================================================================
-
-export {
-  setAccessToken,
-  getAccessToken,
-  clearTokens,
-  setTenantId,
-  getTenantId,
-  setWorkspaceId,
-  getWorkspaceId,
-} from './interceptors';
 
 // =============================================================================
 // Errors
@@ -114,72 +100,57 @@ export { authApi } from './auth';
 export { usersApi } from './users';
 export { orgApi } from './org';
 export { chatApi } from './chat';
-export { agentsApi } from './agents';
 export { vaultApi } from './vault';
-export { sourcesApi } from './sources';
+export type {
+  VaultSearchResponse,
+} from './vault';
+export { dealIntakeApi } from './dealIntake';
+export type {
+  DealIntake,
+  DealIntakeDetail,
+  DealIntakeFile,
+} from './dealIntake';
 export { connectionsApi } from './connections';
-export { knowledgeApi } from './knowledge';
+export type {
+  ConfiguredConnector,
+  ConnectedSourceItem,
+  ConnectedSourcePage,
+  ConnectorVerification,
+} from './connections';
 export { artifactsApi } from './artifacts';
 export { artifactTemplatesApi } from './artifactTemplates';
-export { encyclopediaApi } from './encyclopedia';
-export { sourceConnectionsApi } from './sourceConnections';
 export { workspacesApi } from './workspaces';
-export { workflowsApi } from './workflows';
+export { creApi } from './cre';
+export { tabularApi } from './tabular';
 export type {
-  ExecutionPhase,
-  GoldenExample,
-  WorkflowSpec,
-  WorkflowRevision,
-  WorkflowRunStatus,
-  WorkflowRunSummary,
-  WorkflowRun,
-  WorkflowSummary,
-  Workflow,
-  SaveFromConversationRequest,
-  WorkflowSpecUpdates,
-  WorkflowPatchRequest,
-  WorkflowRunRequest,
-  WorkflowSource,
-  WorkflowVertical,
-  DeliverableType,
-  CatalogInputType,
-  CatalogRequiredInput,
-  CatalogBlock,
-  WorkflowForkRequest,
-  WorkflowForkResponse,
-  WorkflowListResponse,
-  WorkflowListParams,
-  RunInputValidationDetail,
-} from './workflows';
-export { triggersApi } from './triggers';
-export { briefsApi } from './briefs';
-export { billingApi } from './billing';
+  TabularCell,
+  TabularGrid,
+  TabularList,
+  TabularListParams,
+  TabularSummary,
+} from './tabular';
+export type {
+  AssetClass,
+  Deal,
+  DealContextEstablish,
+  DealDetail,
+  DealPrecedentDetailContract,
+  DealPrecedentListContract,
+  DealPrecedentListParams,
+  DealStage,
+  DealStatus,
+  DealType,
+  Property,
+  PerformanceLearningDetailContract,
+  PerformanceLearningListContract,
+  PerformanceLearningListParams,
+  StandardCandidate,
+  StandardCandidateEnvelope,
+  StandardCandidateListContract,
+  StandardCandidatePromotionContract,
+} from './cre';
 export { apiKeysApi } from './apiKeys';
 export { healthApi } from './health';
-export { modelsApi } from './models';
-export { schedulesApi } from './schedules';
-export { webhooksApi } from './webhooks';
-export { documentsApi } from './documents';
-export { governanceApi } from './governance';
-export {
-  adminV4Api,
-  adminWorkspacesApi,
-  adminUsersApi,
-  adminAgentsApi,
-  adminModelsApi,
-  adminPoliciesApi,
-  adminRolesApi,
-  adminConnectionsApi,
-  adminSSOApi,
-  adminSharingApi,
-  adminExportsApi,
-  adminActivityApi,
-  adminAnalyticsApi,
-  adminBillingApi,
-  adminOrganizationApi,
-} from './admin';
-export { fetchDevToken, isDevMode, isDevTokenAvailable } from './devAuth';
-export type { DevTokenResponse } from './devAuth';
 
 // =============================================================================
 // Types
@@ -192,12 +163,6 @@ export type {
   ErrorResponse,
   
   // Auth
-  LoginRequest,
-  LoginResponse,
-  RegisterRequest,
-  RegisterResponse,
-  RefreshRequest,
-  RefreshResponse,
   User,
   UserResponse,
   
@@ -209,14 +174,6 @@ export type {
   ConversationResponse,
   ConversationListResponse,
   
-  // Agents
-  Agent,
-  AgentListResponse,
-  AgentExecuteRequest,
-  AgentExecuteResponse,
-  Industry,
-  IndustryListResponse,
-  
   // Vault
   VaultFile,
   FileListResponse,
@@ -225,66 +182,17 @@ export type {
   FolderListResponse,
   FolderCreateRequest,
   FolderResponse,
-  ReviewStartRequest,
-  Review,
-  ReviewResponse,
-  ReviewListResponse,
   Citation,
-  FileProcessingStatus,
-  VaultSearchRequest,
-  VaultSearchResult,
-  
-  // Sources
-  Source,
-  SourceListResponse,
-  SourceCreateRequest,
   
   // Connections
   Connection,
   ConnectionListResponse,
   ConnectionAuthUrl,
   
-  // Knowledge
-  KnowledgeArticle,
-  KnowledgeListResponse,
-  KnowledgeCreateRequest,
-  KnowledgeEntry,
-  KnowledgePattern,
-  KnowledgeStats,
-  KnowledgeSearchResult,
-  
   // Artifacts
   Artifact,
   ArtifactListResponse,
   
-  // Billing
-  Plan,
-  PricingTier,
-  Subscription,
-  CreateSubscriptionRequest,
-  UsageSummary,
-  UsageHistoryItem,
-  Usage,
-  Invoice,
-  InvoiceLineItem,
-  InvoicePreview,
-  PaymentMethod,
-  BillingData,
-  RecordRunRequest,
-  UpdateSeatsRequest,
-  UpdateVerticalsRequest,
-  
-  // Workspace Templates
-  WorkspaceTemplate,
-  WorkspaceTemplateCategory,
-  
-  // Triggers
-  Trigger as TriggerType,
-  TriggerConfig as TriggerConfigType,
-  TriggerLog,
-  
-  // Async Jobs
-  AsyncJob,
 } from './types';
 
 // Users types (from users.ts)
@@ -295,7 +203,6 @@ export type {
 
 // Org types (from org.ts)
 export type {
-  Industry as OrgIndustry,
   OrgRole,
   InvitationCreateRequest,
   InvitationCreateResponse,
@@ -312,53 +219,11 @@ export type {
 
 // Workspace types (from workspaces.ts)
 export type {
-  Workspace,
-  WorkspaceMember,
-  WorkspaceInvite,
   WorkspaceResponse,
   WorkspaceListResponse,
-  WorkspaceCreate,
-  WorkspaceUpdate,
   WorkspaceSettings,
-  WorkspaceUserSettings,
-  MemberResponse,
-  MemberListResponse,
   MemberRole,
-  AddMemberRequest,
-  UpdateMemberRequest,
-  TransferOwnershipRequest,
-  DuplicateWorkspaceRequest,
 } from './workspaces';
-
-// Trigger types (from triggers.ts)
-export type {
-  Trigger,
-  TriggerConfig,
-  TriggerTarget,
-  TriggerExecution,
-} from './triggers';
-
-// Model types (from models.ts)
-export type {
-  Model,
-  ModelConfig,
-  ModelUsage,
-  ModelTiers,
-  ModelsResponse,
-} from './models';
-
-// Schedule types (from schedules.ts)
-export type {
-  Schedule,
-  ScheduleCreateRequest,
-} from './schedules';
-
-// Webhook types (from webhooks.ts)
-export type {
-  Webhook,
-  WebhookEvent,
-  WebhookCreateRequest,
-} from './webhooks';
 
 // API Key types (from apiKeys.ts)
 export type {
@@ -372,121 +237,12 @@ export type {
   ServiceCheck,
 } from './health';
 
-// Document types (from documents.ts)
-export type {
-  Document,
-  DocumentChunk,
-  ExtractionResult,
-} from './documents';
-
-// Governance types (from governance.ts)
-export type {
-  Approval,
-  ApprovalApprover,
-  ApprovalComment,
-  CreateApprovalRequest,
-  ApprovalActionRequest,
-  AuditLog,
-  AuditLogFilters,
-  AuditReportRequest,
-  AuditReport,
-  ComplianceFramework,
-  ComplianceControl,
-  ComplianceEvidence,
-  Policy,
-  PolicyRule,
-  PolicyCondition,
-  PolicyAction,
-  PolicyScope,
-  CreatePolicyRequest as GovernanceCreatePolicyRequest,
-  UpdatePolicyRequest as GovernanceUpdatePolicyRequest,
-  Risk,
-} from './governance';
-
-// Admin types (from admin.ts)
-export type {
-  AdminUser,
-  AdminAgent,
-  AdminModel,
-  AdminPolicy,
-  AdminPolicyRule,
-  AdminConnection,
-  AdminRole,
-  AdminSSOConfig,
-  AdminSharingSettings,
-  AdminExportSettings,
-  AdminExportFormat,
-  AdminActivityLog,
-  AdminAnalytics,
-  AdminAgentAnalytics,
-  AdminUserAnalytics,
-  AdminOrganization,
-  AdminOrgSettings,
-  AdminBilling,
-  InviteUserRequest,
-  CreatePolicyRequest as AdminCreatePolicyRequest,
-  UpdatePolicyRequest as AdminUpdatePolicyRequest,
-  CreateRoleRequest,
-  UpdateRoleRequest,
-  UpdateSSOConfigRequest,
-} from './admin';
-
-// Encyclopedia types (from encyclopedia.ts)
-export type {
-  EncyclopediaEntry,
-  EntryCategory,
-  EntryStatus,
-  RelationType,
-  ChangeType,
-  WorkflowAction,
-  EntryCreateRequest,
-  EntryUpdateRequest,
-  EntryVersion,
-  EntryRelation,
-  EntryDiff,
-  EntrySearchRequest,
-  EntrySearchResponse,
-  CategoryInfo,
-  EntryListResponse,
-  SuggestionType,
-  SuggestionStatus,
-  SuggestionAction,
-  EntrySuggestion,
-  SuggestionListResponse,
-} from './encyclopedia';
-
-// Source Connections types (from sourceConnections.ts)
-export type {
-  ConnectorType,
-  ConnectionStatus,
-  SyncType,
-  SyncStatus,
-  IngestionStatus,
-  Connector,
-  Connection as SourceConnection,
-  ConnectionCreateRequest as SourceConnectionCreateRequest,
-  OAuthInitResponse,
-  OAuthCallbackResponse,
-  SyncJob,
-  TriggerSyncRequest,
-  SourceProvenance,
-  ExtractedEntity,
-  SourceDocument,
-  SourceListResponse as SourceDocumentListResponse,
-} from './sourceConnections';
-
 // Artifact types (from artifacts.ts)
 export type {
   ArtifactType,
   ArtifactFormat,
-  VersionStatus,
   ArtifactVersion,
   ArtifactMetadata,
-  ArtifactCreateRequest,
-  LineageNode,
-  LineageEdge,
-  LineageResponse,
-  ArtifactResponse,
   ArtifactPreviewResponse,
   ConversationArtifactSummary,
 } from './artifacts';

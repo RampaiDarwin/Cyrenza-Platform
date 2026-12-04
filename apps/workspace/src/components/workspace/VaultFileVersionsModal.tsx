@@ -7,7 +7,7 @@
  */
 
 import React from 'react';
-import { Download, Loader2, Check } from 'lucide-react';
+import { DownloadSimple as Download, CircleNotch as Loader2, Check } from '@phosphor-icons/react';
 import {
   Dialog,
   DialogContent,
@@ -70,7 +70,7 @@ export function VaultFileVersionsModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md p-0 gap-0 overflow-hidden">
         <DialogHeader className="px-4 py-3 border-b border-border">
-          <DialogTitle className="text-sm font-normal tracking-[-0.07em] text-foreground truncate">
+          <DialogTitle className="text-sm font-normal tracking-[-0.025em] text-foreground truncate">
             Versions — {filename}
           </DialogTitle>
         </DialogHeader>
@@ -79,16 +79,16 @@ export function VaultFileVersionsModal({
           {isLoading && (
             <div className="flex items-center justify-center gap-2 py-8 text-muted-foreground">
               <Loader2 className="w-4 h-4 animate-spin" />
-              <span className="text-xs font-normal tracking-[-0.07em]">Loading versions…</span>
+              <span className="text-xs font-normal tracking-[-0.025em]">Loading versions…</span>
             </div>
           )}
           {error && (
-            <p className="px-4 py-6 text-center text-xs font-normal tracking-[-0.07em] text-red-500">
+            <p className="px-4 py-6 text-center text-xs font-normal tracking-[-0.025em] text-red-500">
               Failed to load version history.
             </p>
           )}
           {!isLoading && !error && versions && versions.length === 0 && (
-            <p className="px-4 py-6 text-center text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+            <p className="px-4 py-6 text-center text-xs font-normal tracking-[-0.025em] text-muted-foreground">
               No version history.
             </p>
           )}
@@ -101,38 +101,34 @@ export function VaultFileVersionsModal({
                 >
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-medium tracking-[-0.07em] text-foreground">
+                      <span className="text-xs font-medium tracking-[-0.025em] text-foreground">
                         v{v.version}
                       </span>
                       {v.is_latest && (
-                        <span className="inline-flex items-center gap-0.5 text-[10px] font-normal tracking-[-0.07em] text-emerald-600 bg-emerald-500/10 px-1.5 py-0.5 rounded">
+                        <span className="inline-flex items-center gap-0.5 text-[10px] font-normal tracking-[-0.025em] text-emerald-600 bg-emerald-500/10 px-1.5 py-0.5 rounded">
                           <Check className="w-2.5 h-2.5" />
                           Latest
                         </span>
                       )}
                     </div>
-                    <p className="text-[11px] font-normal tracking-[-0.07em] text-muted-foreground mt-0.5 flex items-center gap-1.5">
+                    <p className="text-[11px] font-normal tracking-[-0.025em] text-muted-foreground mt-0.5 flex items-center gap-1.5">
                       <span>{formatTimestamp(v.created_at)}</span>
                       <span className="opacity-40">·</span>
                       <span>{formatBytes(v.size_bytes)}</span>
-                      {v.created_by && (
-                        <>
-                          <span className="opacity-40">·</span>
-                          <span className="truncate max-w-[120px]">{v.created_by}</span>
-                        </>
-                      )}
                     </p>
-                    <p
-                      className="text-[10px] font-mono text-muted-foreground/50 mt-0.5 truncate"
-                      title={v.content_hash}
-                    >
-                      {v.content_hash.slice(0, 12)}…
-                    </p>
+                    {v.content_hash && (
+                      <p
+                        className="text-[10px] font-mono text-muted-foreground/50 mt-0.5 truncate"
+                        title={v.content_hash}
+                      >
+                        {v.content_hash.slice(0, 12)}…
+                      </p>
+                    )}
                   </div>
                   <button
                     type="button"
                     onClick={() => handleDownloadVersion(v)}
-                    className="p-1 text-muted-foreground/60 hover:text-foreground transition-colors flex-shrink-0"
+                    className="ui-control-copy p-1 text-muted-foreground/60 hover:text-foreground transition-colors flex-shrink-0"
                     title="Download this version"
                   >
                     <Download className="w-3.5 h-3.5" />

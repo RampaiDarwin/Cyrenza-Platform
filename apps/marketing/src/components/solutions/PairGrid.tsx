@@ -25,7 +25,7 @@ interface PairGridProps {
 /**
  * Pair grid — drops onto solutions pages and the Workforce page. Mirrors the
  * exact layout of IndustryAgentsSection: gradient seam on top, #f5f5f5
- * section background, two-tone heading with industry-italic Playfair,
+ * section background and a two-tone heading with an italic industry name,
  * arrow-controlled horizontal carousel of cards, right-aligned description
  * column. The cards inside are PairCards (specialist + deliverable + tools),
  * not AgentCards — that's the only structural difference.
@@ -66,7 +66,7 @@ function PairGrid({ vertical, title, subtitle, description, seamlessTop }: PairG
     }
   };
 
-  // Headline with industry name italicised in Playfair — same pattern as
+  // Headline with the industry name italicised — same pattern as
   // IndustryAgentsSection.renderTitle.
   const headlineText = title || `Your ${verticalLabel} bundle`;
   const renderHeadline = () => {
@@ -77,7 +77,7 @@ function PairGrid({ vertical, title, subtitle, description, seamlessTop }: PairG
           {parts[0]}
           <span
             className="italic text-3xl md:text-4xl lg:text-5xl"
-            style={{ fontFamily: "'Playfair Display', serif", color: verticalColor }}
+            style={{ fontFamily: "var(--font-editorial)", color: verticalColor }}
           >
             {verticalLabel}
           </span>
@@ -105,10 +105,10 @@ function PairGrid({ vertical, title, subtitle, description, seamlessTop }: PairG
         <div className="max-w-7xl mx-auto px-4 md:px-6">
           {/* Header */}
           <div className="mb-8">
-            <h2 className="text-2xl md:text-3xl font-normal tracking-[-0.07em] text-black leading-tight">
+            <h2 className="text-2xl md:text-3xl font-normal tracking-[-0.025em] text-black leading-tight">
               {renderHeadline()}
             </h2>
-            <p className="text-2xl md:text-3xl font-normal tracking-[-0.07em] text-gray-400 leading-tight">
+            <p className="text-2xl md:text-3xl font-normal tracking-[-0.025em] text-gray-400 leading-tight">
               {sub}
             </p>
             <div className="flex items-center gap-3 mt-6">
@@ -157,10 +157,10 @@ function PairGrid({ vertical, title, subtitle, description, seamlessTop }: PairG
 
             <div className="flex-1 flex flex-col justify-center lg:min-h-[320px]">
               <div>
-                <p className="text-xs font-normal tracking-[-0.07em] text-gray-400 uppercase mb-4">
+                <p className="text-xs font-normal tracking-[-0.025em] text-gray-400 uppercase mb-4">
                   Pairs in your {verticalLabel} bundle
                 </p>
-                <p className="text-lg font-normal tracking-[-0.07em] text-black leading-relaxed">
+                <p className="text-lg font-normal tracking-[-0.025em] text-black leading-relaxed">
                   {desc}
                 </p>
               </div>

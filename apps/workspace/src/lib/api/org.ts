@@ -1,154 +1,54 @@
 /**
  * Cyrenza Organization Admin API (v4)
  *
- * 13 endpoints under /v1/org/* for org-level administration:
+ * Organization endpoints under /v1/org/* for firm administration:
  *   - Invitations (single, bulk, list, cancel)
  *   - User management (list, role change, deactivate)
  *   - Billing dashboard
  *   - Org settings + branding
- *   - Industry/vertical management
  *   - Activity log
  *
  * Access: admin+ unless noted otherwise.
  */
 
 import { get, post, patch, del } from './client';
+import type { ApiSchema } from './contract';
 
 // =============================================================================
 // TYPES
 // =============================================================================
 
-/** Valid industry verticals */
-export type Industry =
-  | 'business'
-  | 'commercial_real_estate'
-  | 'consulting'
-  | 'finance'
-  | 'insurance'
-  | 'legal'
-  | 'marketing'
-  | 'residential_real_estate';
-
-/** Organization roles */
 export type OrgRole = 'owner' | 'admin' | 'member';
-
-// --- Invitations ---
-
-export interface InvitationCreateRequest {
-  email: string;
-  role: 'admin' | 'member';
-}
-
-export interface InvitationCreateResponse {
-  invitation_id: string;
-  email: string;
-  token: string;
-  expires_at: string;
-}
-
-export interface BulkInviteRequest {
-  emails: string[];
-  role: 'admin' | 'member';
-}
-
-export interface BulkInviteResponse {
-  results: Array<{ email: string; status: string; token?: string }>;
-  total_invited: number;
-}
-
-export interface Invitation {
-  id: string;
-  email: string;
-  role: OrgRole;
-  status: 'pending' | 'accepted' | 'expired' | 'cancelled';
-  expires_at: string;
-  created_at: string;
-}
-
-// --- Users ---
-
-export interface OrgUser {
-  user_id: string;
-  email: string;
-  username?: string;
-  role: OrgRole;
-  status: 'active' | 'deactivated';
-  profile?: Record<string, unknown>;
-  created_at: string;
-  last_login_at?: string;
-}
-
-// --- Billing ---
-
-export interface OrgBilling {
-  plan: string;
-  enabled_industries: Industry[];
-  billing_period: { start: string; end: string };
-  tokens: {
-    used: number;
-    limit: number;
-    remaining: number;
-    percent_used: number;
-  };
-  cost_usd: number;
-  by_agent: Array<{ agent_id: string; name: string; tokens: number; runs: number }>;
-  by_user: Array<{ user_id: string; email: string; tokens: number; runs: number }>;
-  warning?: string;
-}
-
-// --- Settings ---
-
-export interface OrgBranding {
-  company_name?: string;
-  primary_color?: string;
-  secondary_color?: string;
-  header_text?: string;
-  footer_text?: string;
-  logo_file_id?: string;
-}
-
-export interface OrgSettings {
-  name: string;
-  slug: string;
-  plan: string;
-  enabled_industries: Industry[];
-  settings: {
-    disabled_agents: string[];
-    default_model_tier: string;
-    branding: OrgBranding;
-  };
-}
-
-export interface OrgSettingsUpdate {
-  name?: string;
-  disabled_agents?: string[];
-  default_model_tier?: string;
-  branding?: Partial<OrgBranding>;
-}
-
-// --- Activity ---
-
-export interface ActivityLogEntry {
-  id: string;
-  actor_id: string;
-  actor_email: string;
-  action: string;
-  resource_type: string;
-  resource_id: string;
-  details?: Record<string, unknown>;
-  created_at: string;
-  /**
-   * v4 April 2026 — GDPR purge audit rows (and other legally-binding records)
-   * are emitted with `immutable: true`. UI should display a lock icon.
-   */
-  immutable?: boolean;
-}
+export type InvitationCreateRequest = ApiSchema<'FirmInvitationCreate'>;
+export type InvitationCreateResponse = ApiSchema<'FirmInvitationCreateResponse'>;
+export type BulkInviteRequest = ApiSchema<'FirmBulkInvitationCreate'>;
+export type BulkInviteResponse = ApiSchema<'FirmBulkInvitationResponse'>;
+export type Invitation = ApiSchema<'FirmInvitationResponse'>;
+export type OrgUser = ApiSchema<'FirmUserResponse'>;
+export type OrgBilling = ApiSchema<'FirmBillingResponse'>;
+export type OrgBranding = ApiSchema<'FirmBranding'>;
+export type OrgSettings = ApiSchema<'FirmSettingsResponse'>;
+export type OrgSettingsUpdate = ApiSchema<'FirmSettingsUpdate'>;
+export type FirmProfile = ApiSchema<'FirmProfileResponse'>;
+export type ActivityLogEntry = ApiSchema<'FirmActivityResponse'>;
 
 // =============================================================================
 // API
 // =============================================================================
 
 export const orgApi = {
+  async getProfile(): Promise<FirmProfile> {
+    const profile = await get<FirmProfile>('/org/profile');
+    return {
+      ...profile,
+      logo_url:
+        profile.logo_url ||
+        (profile.logo_file_id
+          ? `/api/backend/v1/vault/files/${profile.logo_file_id}/download`
+          : undefined),
+    };
+  },
+
   // =========================================================================
   // INVITATIONS
   // =========================================================================
@@ -174,8 +74,7 @@ export const orgApi = {
    * GET /org/invitations?status=pending
    */
   async listInvitations(status?: string): Promise<Invitation[]> {
-    const raw = await get<unknown>('/org/invitations', status ? { status } : undefined);
-    return Array.isArray(raw) ? raw : (raw as Record<string, unknown>).invitations as Invitation[] ?? [];
+    return get<Invitation[]>('/org/invitations', status ? { status } : undefined);
   },
 
   /**
@@ -195,16 +94,34 @@ export const orgApi = {
    * GET /org/users
    */
   async listUsers(): Promise<OrgUser[]> {
-    const raw = await get<unknown>('/org/users');
-    return Array.isArray(raw) ? raw : (raw as Record<string, unknown>).users as OrgUser[] ?? [];
+    return get<OrgUser[]>('/org/users');
   },
 
   /**
    * Change a user's role (owner only).
    * PATCH /org/users/{id}/role
    */
-  async updateUserRole(userId: string, role: 'admin' | 'member'): Promise<{ status: string; user_id: string; role: string }> {
-    return patch<{ status: string; user_id: string; role: string }>(`/org/users/${userId}/role`, { role });
+  async updateUserRole(userId: string, role: 'admin' | 'member'): Promise<ApiSchema<'FirmUserRoleResponse'>> {
+    return patch<ApiSchema<'FirmUserRoleResponse'>>(`/org/users/${userId}/role`, { role });
+  },
+
+  async updateUserStatus(
+    userId: string,
+    status: 'active' | 'suspended',
+  ): Promise<ApiSchema<'FirmUserStatusResponse'>> {
+    return patch<ApiSchema<'FirmUserStatusResponse'>>(
+      `/org/users/${userId}/status`,
+      { status },
+    );
+  },
+
+  async transferOwnership(
+    targetUserId: string,
+  ): Promise<ApiSchema<'FirmOwnershipTransferResponse'>> {
+    return post<ApiSchema<'FirmOwnershipTransferResponse'>>(
+      '/org/ownership-transfer',
+      { target_user_id: targetUserId },
+    );
   },
 
   /**
@@ -245,26 +162,6 @@ export const orgApi = {
    */
   async updateSettings(updates: OrgSettingsUpdate): Promise<{ status: string }> {
     return patch<{ status: string }>('/org/settings', updates);
-  },
-
-  // =========================================================================
-  // INDUSTRY / VERTICAL MANAGEMENT
-  // =========================================================================
-
-  /**
-   * Add an industry vertical (owner only).
-   * POST /org/industries
-   */
-  async addIndustry(industry: Industry): Promise<{ enabled_industries: Industry[] }> {
-    return post<{ enabled_industries: Industry[] }>('/org/industries', { industry });
-  },
-
-  /**
-   * Remove an industry vertical (owner only).
-   * DELETE /org/industries/{industry}
-   */
-  async removeIndustry(industry: Industry): Promise<{ enabled_industries: Industry[] }> {
-    return del(`/org/industries/${industry}`) as unknown as Promise<{ enabled_industries: Industry[] }>;
   },
 
   // =========================================================================

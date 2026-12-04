@@ -1,6 +1,6 @@
 "use client";
 
-import { Trash2 } from "lucide-react";
+import { Trash as Trash2 } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
 import {
   Dialog,
@@ -19,6 +19,8 @@ interface ConfirmDeleteModalProps {
   itemName?: string;
   confirmLabel?: string;
   isLoading?: boolean;
+  /** Some callers close only after the server confirms success. */
+  closeOnConfirm?: boolean;
 }
 
 export function ConfirmDeleteModal({
@@ -30,6 +32,7 @@ export function ConfirmDeleteModal({
   itemName,
   confirmLabel = "Delete",
   isLoading = false,
+  closeOnConfirm = true,
 }: ConfirmDeleteModalProps) {
   const handleConfirm = async () => {
     try {
@@ -37,11 +40,11 @@ export function ConfirmDeleteModal({
     } catch (error) {
       console.warn('Confirm action failed:', (error as Error)?.message);
     }
-    onClose();
+    if (closeOnConfirm) onClose();
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
+    <Dialog open={isOpen} onOpenChange={() => { if (!isLoading) onClose(); }}>
       <DialogContent className="sm:max-w-sm border shadow-xl bg-background border-border">
         <DialogHeader>
           <div className="flex items-center gap-3">
@@ -49,10 +52,10 @@ export function ConfirmDeleteModal({
               <Trash2 className="w-4 h-4 text-red-600 dark:text-red-400" />
             </div>
             <div>
-              <DialogTitle className="text-sm font-normal tracking-[-0.07em] text-foreground">
+              <DialogTitle className="text-sm font-normal tracking-[-0.025em] text-foreground">
                 {title}
               </DialogTitle>
-              <DialogDescription className="text-xs font-normal tracking-[-0.07em] mt-0.5 text-muted-foreground">
+              <DialogDescription className="text-xs font-normal tracking-[-0.025em] mt-0.5 text-muted-foreground">
                 {description}
               </DialogDescription>
             </div>
@@ -60,10 +63,10 @@ export function ConfirmDeleteModal({
         </DialogHeader>
 
         {itemName && (
-          <p className="text-sm font-normal tracking-[-0.07em] py-2 text-muted-foreground">
+          <p className="text-sm font-normal tracking-[-0.025em] py-2 text-muted-foreground">
             Are you sure you want to delete{" "}
             <span className="font-normal text-foreground">
-              "{itemName}"
+              &ldquo;{itemName}&rdquo;
             </span>
             ?
           </p>
@@ -74,7 +77,7 @@ export function ConfirmDeleteModal({
             onClick={onClose}
             disabled={isLoading}
             className={cn(
-              "px-3 py-1.5 text-xs font-normal tracking-[-0.07em] transition-colors border rounded-sm",
+              "ui-control-copy px-3 py-1.5    transition-colors border rounded-sm",
               "text-muted-foreground bg-muted border-border hover:bg-accent",
               isLoading && "opacity-50 cursor-not-allowed"
             )}
@@ -85,7 +88,7 @@ export function ConfirmDeleteModal({
             onClick={handleConfirm}
             disabled={isLoading}
             className={cn(
-              "px-3 py-1.5 text-xs font-normal tracking-[-0.07em] transition-colors rounded-sm",
+              "ui-control-copy px-3 py-1.5    transition-colors rounded-sm",
               "bg-red-600 text-white hover:bg-red-700",
               isLoading && "opacity-50 cursor-not-allowed"
             )}

@@ -13,8 +13,10 @@ interface Props {
 }
 
 export default function ProgressTracker({ slugParts, href, courseId, courseTitle, moduleTitle, sectionTitle }: Props) {
+  const slugKey = slugParts.join('/');
+
   useEffect(() => {
-    markVisited(slugParts, { href, courseId, courseTitle, moduleTitle, sectionTitle });
-  }, [slugParts.join('/'), href, courseId, courseTitle, moduleTitle, sectionTitle]);
+    markVisited(slugKey.split('/'), { href, courseId, courseTitle, moduleTitle, sectionTitle });
+  }, [slugKey, href, courseId, courseTitle, moduleTitle, sectionTitle]);
   return null;
 }

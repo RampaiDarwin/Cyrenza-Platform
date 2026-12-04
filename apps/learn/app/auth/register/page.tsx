@@ -37,7 +37,7 @@ export default function RegisterPage() {
       
       // For now, redirect to login
       router.push('/auth/login');
-    } catch (err) {
+    } catch {
       setError('Registration failed. Please try again.');
     } finally {
       setIsLoading(false);
@@ -48,7 +48,7 @@ export default function RegisterPage() {
     <div className="min-h-screen bg-white flex flex-col">
       {/* Header */}
       <header className="py-6 px-8">
-        <Link href="/" className="text-2xl font-normal tracking-[-0.07em] text-black">
+        <Link href="/" className="text-2xl font-normal tracking-[-0.025em] text-black">
           LearnCyrenza
         </Link>
       </header>
@@ -57,10 +57,10 @@ export default function RegisterPage() {
       <main className="flex-1 flex items-center justify-center px-4">
         <div className="w-full max-w-sm">
           <div className="text-center mb-8">
-            <h1 className="text-3xl font-normal tracking-[-0.07em] text-black mb-2">
+            <h1 className="text-3xl font-normal tracking-[-0.025em] text-black mb-2">
               Create your account
             </h1>
-            <p className="text-sm font-normal tracking-[-0.07em] text-gray-500">
+            <p className="text-sm font-normal tracking-[-0.025em] text-gray-500">
               Start your learning journey
             </p>
           </div>
@@ -73,7 +73,7 @@ export default function RegisterPage() {
             )}
 
             <div>
-              <label htmlFor="name" className="block text-sm font-normal tracking-[-0.07em] text-black mb-1">
+              <label htmlFor="name" className="block text-sm font-normal tracking-[-0.025em] text-black mb-1">
                 Full name
               </label>
               <input
@@ -82,13 +82,13 @@ export default function RegisterPage() {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 required
-                className="w-full px-3 py-2 text-sm font-normal tracking-[-0.07em] text-black bg-white border border-gray-200 focus:border-black focus:outline-none transition-colors"
+                className="w-full px-3 py-2 text-sm font-normal tracking-[-0.025em] text-black bg-white border border-gray-200 focus:border-black focus:outline-none transition-colors"
                 placeholder="John Doe"
               />
             </div>
 
             <div>
-              <label htmlFor="email" className="block text-sm font-normal tracking-[-0.07em] text-black mb-1">
+              <label htmlFor="email" className="block text-sm font-normal tracking-[-0.025em] text-black mb-1">
                 Email
               </label>
               <input
@@ -97,13 +97,13 @@ export default function RegisterPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
-                className="w-full px-3 py-2 text-sm font-normal tracking-[-0.07em] text-black bg-white border border-gray-200 focus:border-black focus:outline-none transition-colors"
+                className="w-full px-3 py-2 text-sm font-normal tracking-[-0.025em] text-black bg-white border border-gray-200 focus:border-black focus:outline-none transition-colors"
                 placeholder="you@example.com"
               />
             </div>
 
             <div>
-              <label htmlFor="password" className="block text-sm font-normal tracking-[-0.07em] text-black mb-1">
+              <label htmlFor="password" className="block text-sm font-normal tracking-[-0.025em] text-black mb-1">
                 Password
               </label>
               <input
@@ -112,16 +112,16 @@ export default function RegisterPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
-                className="w-full px-3 py-2 text-sm font-normal tracking-[-0.07em] text-black bg-white border border-gray-200 focus:border-black focus:outline-none transition-colors"
+                className="w-full px-3 py-2 text-sm font-normal tracking-[-0.025em] text-black bg-white border border-gray-200 focus:border-black focus:outline-none transition-colors"
                 placeholder="••••••••"
               />
-              <p className="mt-1 text-xs font-normal tracking-[-0.07em] text-gray-400">
+              <p className="mt-1 text-xs font-normal tracking-[-0.025em] text-gray-400">
                 Must be at least 8 characters
               </p>
             </div>
 
             <div>
-              <label htmlFor="confirmPassword" className="block text-sm font-normal tracking-[-0.07em] text-black mb-1">
+              <label htmlFor="confirmPassword" className="block text-sm font-normal tracking-[-0.025em] text-black mb-1">
                 Confirm password
               </label>
               <input
@@ -130,7 +130,7 @@ export default function RegisterPage() {
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 required
-                className="w-full px-3 py-2 text-sm font-normal tracking-[-0.07em] text-black bg-white border border-gray-200 focus:border-black focus:outline-none transition-colors"
+                className="w-full px-3 py-2 text-sm font-normal tracking-[-0.025em] text-black bg-white border border-gray-200 focus:border-black focus:outline-none transition-colors"
                 placeholder="••••••••"
               />
             </div>
@@ -138,14 +138,14 @@ export default function RegisterPage() {
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full py-2.5 text-sm font-normal tracking-[-0.07em] text-white bg-black hover:bg-gray-900 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              className="w-full py-2.5 text-sm font-normal tracking-[-0.025em] text-white bg-black hover:bg-gray-900 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
             >
               {isLoading ? 'Creating account...' : 'Create account'}
             </button>
           </form>
 
           <div className="mt-6 text-center">
-            <p className="text-sm font-normal tracking-[-0.07em] text-gray-500">
+            <p className="text-sm font-normal tracking-[-0.025em] text-gray-500">
               Already have an account?{' '}
               <Link href="/auth/login" className="text-black hover:underline">
                 Sign in
@@ -154,7 +154,7 @@ export default function RegisterPage() {
           </div>
 
           <div className="mt-8 pt-8 border-t border-gray-200">
-            <p className="text-xs font-normal tracking-[-0.07em] text-gray-400 text-center">
+            <p className="text-xs font-normal tracking-[-0.025em] text-gray-400 text-center">
               By creating an account, you agree to our{' '}
               <Link href="/terms" className="hover:text-black transition-colors">Terms of Service</Link>
               {' '}and{' '}

@@ -36,6 +36,11 @@ describe('Utility Functions', () => {
       const result = cn({ foo: true, bar: false, baz: true });
       expect(result).toBe('foo baz');
     });
+
+    it('preserves the workspace typography contract beside text colours', () => {
+      const result = cn('ui-control-copy', 'text-muted-foreground');
+      expect(result).toBe('ui-control-copy text-muted-foreground');
+    });
   });
 
   describe('formatDate', () => {

@@ -1,0 +1,2 @@
+fonttools[brotli]==4.63.0
+Pillow==12.3.0

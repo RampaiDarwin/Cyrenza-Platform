@@ -1,16 +1,7 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/data-display/card';
 import { Button } from '@/components/ui/primitives/button';
 import { Badge } from '@/components/ui/primitives/badge';
-import { 
-  Construction, 
-  Lightbulb, 
-  Settings, 
-  ArrowRight,
-  FileText,
-  BarChart3,
-  Table as TableIcon,
-  Kanban
-} from 'lucide-react';
+import { Barricade as Construction, Lightbulb, GearSix as Settings, ArrowRight, FileText, ChartBar as BarChart3, Table as TableIcon, Kanban } from '@phosphor-icons/react';
 
 interface DefaultViewProps {
   module?: string;

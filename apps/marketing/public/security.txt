@@ -1,8 +1,5 @@
 Contact: mailto:security@cyrenza.com
 Expires: 2027-06-30T23:59:59.000Z
-Policy: https://www.cyrenza.com/legal/security
-Hiring: https://www.cyrenza.com/careers
-
 # Security Policy
 # We take security seriously. If you discover a security vulnerability,
 # please report it responsibly by emailing security@cyrenza.com
